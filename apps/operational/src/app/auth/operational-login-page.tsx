@@ -15,7 +15,7 @@ interface OperationalLoginPageProps {
 
 function loginFailureMessage(error: unknown, copy: (value: string) => string) {
   if (error instanceof Error && error.message === 'INVALID_CREDENTIALS') {
-    return copy('Invalid user ID or password.');
+    return copy('Sign-in failed. Check your sign-in details and password.');
   }
   return copy('Sign in failed. Try again.');
 }
@@ -131,7 +131,9 @@ export function OperationalLoginPage({ authPort, onAuthenticated }: OperationalL
     if (isSubmitting || isLeaving) return;
 
     const missing: FieldErrors = {
-      ...(identifier.trim() ? {} : { identifier: copy('Enter your user ID.') }),
+      ...(identifier.trim()
+        ? {}
+        : { identifier: copy('Enter your username, email, or phone number.') }),
       ...(password ? {} : { password: copy('Enter your password.') }),
     };
     if (missing.identifier || missing.password) {
@@ -229,11 +231,11 @@ export function OperationalLoginPage({ authPort, onAuthenticated }: OperationalL
                     ref={identifierInput}
                     id="operational-identifier"
                     name="username"
-                    label={copy('User ID')}
+                    label={copy('Username, email, or phone number')}
                     value={identifier}
                     disabled={busy}
                     onChange={update('identifier', setIdentifier)}
-                    placeholder={copy('Username or email')}
+                    placeholder={copy('Enter your username, email, or phone number')}
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}

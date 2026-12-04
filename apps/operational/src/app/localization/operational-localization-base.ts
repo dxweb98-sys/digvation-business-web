@@ -158,11 +158,20 @@ const copy: Record<string, LocalizedLabel> = {
     'id-ID': 'Penjualan, antrian, dan pengerjaan layanan dalam satu tempat.',
     'en-US': 'Selling, queue and service work in one place.',
   },
-  'Enter your user ID.': { 'id-ID': 'Isi ID pengguna.', 'en-US': 'Enter your user ID.' },
+  'Enter your username, email, or phone number.': {
+    'id-ID': 'Isi nama pengguna, email, atau nomor HP.',
+    'en-US': 'Enter your username, email, or phone number.',
+  },
   'Enter your password.': { 'id-ID': 'Isi kata sandi.', 'en-US': 'Enter your password.' },
   'Enter your password': { 'id-ID': 'Masukkan kata sandi', 'en-US': 'Enter your password' },
-  'User ID': { 'id-ID': 'ID pengguna', 'en-US': 'User ID' },
-  'Username or email': { 'id-ID': 'Nama pengguna atau email', 'en-US': 'Username or email' },
+  'Username, email, or phone number': {
+    'id-ID': 'Nama pengguna, email, atau nomor HP',
+    'en-US': 'Username, email, or phone number',
+  },
+  'Enter your username, email, or phone number': {
+    'id-ID': 'Masukkan nama pengguna, email, atau nomor HP',
+    'en-US': 'Enter your username, email, or phone number',
+  },
   Password: { 'id-ID': 'Kata sandi', 'en-US': 'Password' },
   'Complete account details': {
     'id-ID': 'Lengkapi data akun',
@@ -172,9 +181,9 @@ const copy: Record<string, LocalizedLabel> = {
     'id-ID': 'Isi ID pengguna dan kata sandi.',
     'en-US': 'Enter your user ID and password.',
   },
-  'Invalid user ID or password.': {
-    'id-ID': 'ID pengguna atau kata sandi tidak valid.',
-    'en-US': 'Invalid user ID or password.',
+  'Sign-in failed. Check your sign-in details and password.': {
+    'id-ID': 'Belum berhasil masuk. Periksa kembali data masuk dan kata sandi Anda.',
+    'en-US': 'Sign-in failed. Check your sign-in details and password.',
   },
   'Sign in failed. Try again.': {
     'id-ID': 'Gagal masuk. Coba lagi.',
