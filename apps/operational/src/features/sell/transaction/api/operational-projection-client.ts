@@ -140,6 +140,11 @@ export interface OperationalQueuePage extends ApiPage<QueueSale> {
    * the rest is paged through `listAwaitingSettlement`.
    */
   readonly awaitingSettlementTotals?: Readonly<Record<string, number>>;
+  /**
+   * Unfinished Sales from earlier business dates per location. `items` holds at most a first page
+   * of them; Runtime offers no further paging, so the rest is reached through transaction history.
+   */
+  readonly unfinishedCarryOverTotals?: Readonly<Record<string, number>>;
 }
 
 export type OperationalAwareTransactionPort = SaleTransactionPort &

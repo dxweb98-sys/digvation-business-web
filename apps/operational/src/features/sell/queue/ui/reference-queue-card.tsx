@@ -1,5 +1,6 @@
 import { DButton, DDropdown as Dropdown } from '@digvation-labs/ui';
 import {
+  AlertTriangle,
   CreditCard,
   Eye,
   MoreHorizontal,
@@ -31,6 +32,7 @@ import {
 import { money, transactionNumber, isPositiveDecimal } from '../../transaction/model/sale-display';
 import { saleSettlement } from '../../transaction/model/sale-presentation';
 import { customerDisplayName } from '../../customer/model/sale-customer-display';
+import { carriedOverNotice, isCarriedOverSale } from '../model/carried-over-sales';
 
 /**
  * A completed transaction for an operator without `sales:read-completed`: it
@@ -154,6 +156,8 @@ export function ReferenceQueueCard({
       : hasPayment
         ? 'Partially paid'
         : 'Unpaid';
+  // A Sale from an earlier business day shows Runtime's own payment state and age.
+  const carriedOver = isCarriedOverSale(sale) ? carriedOverNotice(sale) : null;
   const customer = sale.customer ?? null;
   const canStartWork = hasStartableQueuedWork(sale);
   // Not work: an unsubmitted Sale that already received money. It is resumed at checkout, or
@@ -305,7 +309,7 @@ export function ReferenceQueueCard({
           <span
             className={`inline-flex items-center rounded-full px-2 py-1 text-[10px] font-bold ${refunded ? 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]' : paid ? 'bg-[var(--color-success)]/10 text-[var(--color-success)]' : 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]'}`}
           >
-            {copy(paymentBadge)}
+            {copy(carriedOver?.paymentLabel ?? paymentBadge)}
           </span>
           {awaiting ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warning)]/10 px-2 py-1 text-[10px] font-bold text-[var(--color-warning)]">
@@ -323,6 +327,7 @@ export function ReferenceQueueCard({
         </div>
       </div>
       <QueueCardMainItem sale={sale} />
+      {carriedOver ? <CarriedOverNoticeLine notice={carriedOver} /> : null}
       <div className="mb-3 flex items-end justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-[var(--color-text-muted)]">
@@ -404,6 +409,38 @@ export function ReferenceQueueCard({
         </div>
       ) : null}
     </article>
+  );
+}
+
+/** Age, and what happens next, of an unfinished Sale from an earlier business day. */
+function CarriedOverNoticeLine({ notice }: { notice: ReturnType<typeof carriedOverNotice> }) {
+  const { copy, formatDateOnly } = useOperationalLocalization();
+  return (
+    <div className="mb-2 space-y-1 text-xs">
+      <p className="font-semibold text-[var(--color-text-muted)]">
+        {notice.ageDays} {copy('days ago')}
+      </p>
+      {notice.autoVoidOn ? (
+        <p
+          className={
+            notice.autoVoidLastDay
+              ? 'inline-flex items-center gap-1 rounded-full bg-[var(--color-danger)]/10 px-2 py-0.5 font-bold text-[var(--color-danger)]'
+              : 'text-[var(--color-text-muted)]'
+          }
+        >
+          {notice.autoVoidLastDay ? (
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+          ) : null}
+          {copy('Cancelled automatically on')} {formatDateOnly(notice.autoVoidOn)}
+        </p>
+      ) : null}
+      {notice.overdue ? (
+        <p className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warning)]/10 px-2 py-0.5 font-bold text-[var(--color-warning)]">
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+          {copy('Over 7 days, needs to be completed')}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
