@@ -291,6 +291,12 @@ function TransactionDetailBody({
             </h2>
             <p className="mt-1 text-sm text-[var(--color-text-muted)]">
               {dateTime(sale.createdAt)}
+              {sale.completedOnDifferentBusinessDate && sale.finalizedAt ? (
+                <>
+                  {' · '}
+                  {copy('Completed on')} {dateTime(sale.finalizedAt)}
+                </>
+              ) : null}
               {sale.invoiceNumber ? (
                 <>
                   {' · '}

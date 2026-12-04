@@ -88,6 +88,7 @@ import { useSellingCatalogFilter } from '../../catalog/model/use-selling-catalog
 import { useDraftTaxPreview } from '../../cart/model/use-draft-tax-preview';
 import { useCartPricingPreview } from '../../cart/model/use-cart-pricing-preview';
 import { useQueueGroups } from '../../queue/model/use-queue-groups';
+import { carriedOverRemainder } from '../../queue/model/carried-over-sales';
 import { useAwaitingSettlementPages } from '../../queue/model/use-awaiting-settlement-pages';
 import { useCheckoutPaymentForm } from '../../payment/model/use-checkout-payment-form';
 import { useReceiptDeliveryPreview } from '../../receipt/use-receipt-delivery-preview';
@@ -894,6 +895,10 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
           onEditCustomer={openCustomerEdit}
           onResume={resumeSale}
           canRefundCancel={canRefundCancel}
+          carriedOverRemaining={carriedOverRemainder(
+            transactionsQuery.data,
+            workspace.selectedLocationId,
+          )}
           awaitingSettlementMore={
             loadMoreAwaitingSettlement && awaitingSettlement.remaining > 0
               ? {

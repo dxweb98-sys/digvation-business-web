@@ -182,6 +182,11 @@ function ReportCell({ column, row }: { column: ReportColumn; row: ReportRow }) {
             : formatReportValue(column.secondaryKind ?? 'text', secondary, format)}
         </p>
       ) : null}
+      {column.tag && row[column.tag.key] === column.tag.when ? (
+        <DBadge variant="warning" className="mt-1">
+          {copy(column.tag.label)}
+        </DBadge>
+      ) : null}
     </div>
   );
 }

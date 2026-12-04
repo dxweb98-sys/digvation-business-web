@@ -598,9 +598,9 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
       id: 'Hanya harga khusus varian yang dicatat di sini. Harga default item bukan riwayat varian.',
       en: 'Only variant-specific prices are recorded here. The item default price is not variant history.',
     },
-  'Enter your username or phone number': {
-    id: 'Masukkan nama pengguna atau nomor telepon',
-    en: 'Enter your username or phone number',
+  'Enter your username, email, or phone number': {
+    id: 'Masukkan nama pengguna, email, atau nomor HP',
+    en: 'Enter your username, email, or phone number',
   },
   'Enter your password': { id: 'Masukkan kata sandi Anda', en: 'Enter your password' },
   'Service unavailable': { id: 'Layanan belum dapat diakses', en: 'Service unavailable' },

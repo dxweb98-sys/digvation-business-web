@@ -56,6 +56,34 @@ describe('TransactionHistoryPage list', () => {
   });
 });
 
+describe('Transaction completed on a later business date', () => {
+  it('shows the completion date beside the creation date only when Runtime marks it', async () => {
+    auth.permissions = ['backoffice:access', 'sales:read', 'sales:read-completed'];
+    rows.items = [
+      {
+        ...SCENARIOS.split,
+        finalizedAt: '2026-10-03T04:00:00.000Z',
+        completedOnDifferentBusinessDate: true,
+      },
+      SCENARIOS.productOnly,
+    ];
+    renderWithProviders(<TransactionHistoryPage />);
+
+    expect((await screen.findAllByText('TRX-20261001-000005')).length).toBeGreaterThan(0);
+    expect(within(tableRow('TRX-20261001-000005')).getByText(/^Diselesaikan /)).toBeTruthy();
+    expect(within(tableRow('TRX-20261001-000007')).queryByText(/Diselesaikan/)).toBeNull();
+  });
+
+  it('shows it in the transaction detail too', async () => {
+    renderDetail({
+      ...SCENARIOS.split,
+      finalizedAt: '2026-10-03T04:00:00.000Z',
+      completedOnDifferentBusinessDate: true,
+    } as Sale);
+    expect(await screen.findByText(/Diselesaikan /)).toBeTruthy();
+  });
+});
+
 describe('TransactionDetailDialog', () => {
   it('presents billed items, quantities, performers, components, and the salesperson', async () => {
     const sale: Sale = {
