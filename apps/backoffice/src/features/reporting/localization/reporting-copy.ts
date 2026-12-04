@@ -4,6 +4,8 @@ const same = (value: string) => ({ id: value, en: value });
 /** Every Reporting string, intentionally in both Backoffice languages. */
 export const reportingCopy: Copy = {
   // Page and report catalog
+  'Completed on a later day': { id: 'Diselesaikan di hari lain', en: 'Completed on a later day' },
+  'Transaction not completed': { id: 'Transaksi belum selesai', en: 'Transaction not completed' },
   Reporting: { id: 'Pelaporan', en: 'Reporting' },
   Reports: { id: 'Laporan', en: 'Reports' },
   'Business reports from recorded sales, workforce, and finance activity.': {

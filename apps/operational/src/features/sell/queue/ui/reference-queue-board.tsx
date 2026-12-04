@@ -10,6 +10,7 @@ import {
 import type { ReceiptDeliveryIndicator } from '../../transaction/api/operational-projection-client';
 import { type QueueStatus, statusMeta } from '../model/queue-status';
 import { RestrictedCompletedQueueCard, ReferenceQueueCard } from './reference-queue-card';
+import { splitCarriedOver } from '../model/carried-over-sales';
 
 export function ReferenceQueueBoard({
   open,
@@ -33,6 +34,7 @@ export function ReferenceQueueBoard({
   onResume,
   canRefundCancel,
   awaitingSettlementMore = null,
+  carriedOverRemaining = 0,
 }: {
   open: boolean;
   onOpenChange: (value: boolean) => void;
@@ -64,11 +66,56 @@ export function ReferenceQueueBoard({
     isLoading: boolean;
     onLoadMore: () => void;
   } | null;
+  /** Earlier-day unfinished Sales Runtime counted beyond those it returned; no paging exists. */
+  carriedOverRemaining?: number;
 }) {
   const { copy, label } = useOperationalLocalization();
   const statuses = Object.keys(statusMeta) as QueueStatus[];
   const count = groups.QUEUED.length + groups.PROGRESS.length;
   const statusLabel = (status: QueueStatus) => label(statusMeta[status].value);
+  const renderCard = (sale: QueueSale, status: QueueStatus) => {
+    // A completed transaction without the permission is
+    // shown from its summary alone, even if a full copy is cached.
+    const summary = restrictedQueueSummary(sale, canReadCompleted);
+    if (summary)
+      return (
+        <RestrictedCompletedQueueCard
+          key={sale.id}
+          summary={summary}
+          locale={locale}
+          receiptDelivery={receiptDeliveries[sale.id] ?? null}
+          onSendReceipt={onSendReceipt}
+        />
+      );
+    // Every summary entry was presented above; what remains is a full Sale.
+    if (isCompletedSaleSummary(sale)) return null;
+    return (
+      <ReferenceQueueCard
+        key={sale.id}
+        sale={sale}
+        status={status}
+        locale={locale}
+        issues={issues[sale.id] ?? []}
+        onStartWork={onStartWork}
+        onAdjust={onAdjust}
+        canAdjust={canAdjust(sale)}
+        onPay={onPay}
+        onCancel={onCancel}
+        onView={onView}
+        onViewReceipt={onViewReceipt}
+        onSendReceipt={onSendReceipt}
+        onEditCustomer={onEditCustomer}
+        onResume={onResume}
+        canRefundCancel={canRefundCancel}
+        receiptDelivery={receiptDeliveries[sale.id] ?? null}
+      />
+    );
+  };
+  const cardRow = (sales: readonly QueueSale[], status: QueueStatus) => (
+    <div className="no-scrollbar cursor-grab overflow-x-auto overflow-y-hidden pb-3 select-none">
+      <div className="flex w-max gap-4 px-0.5">{sales.map((sale) => renderCard(sale, status))}</div>
+    </div>
+  );
   return (
     <div className="mb-4 shrink-0">
       <div className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
@@ -135,6 +182,7 @@ export function ReferenceQueueBoard({
               </DTabsList>
               {statuses.map((status) => {
                 const list = groups[status];
+                const { carriedOver, today } = splitCarriedOver(list);
                 const contentKey = `${status}:${list
                   .map((sale) => `${sale.id}:${sale.updatedAt}`)
                   .join('|')}`;
@@ -142,48 +190,28 @@ export function ReferenceQueueBoard({
                   <DTabsContent key={status} value={status} className="mt-3">
                     <div key={contentKey} className="pos-queue-content-enter space-y-3">
                       {list.length ? (
-                        <div className="no-scrollbar cursor-grab overflow-x-auto overflow-y-hidden pb-3 select-none">
-                          <div className="flex w-max gap-4 px-0.5">
-                            {list.map((sale) => {
-                              // A completed transaction without the permission is
-                              // shown from its summary alone, even if a full copy is cached.
-                              const summary = restrictedQueueSummary(sale, canReadCompleted);
-                              if (summary)
-                                return (
-                                  <RestrictedCompletedQueueCard
-                                    key={sale.id}
-                                    summary={summary}
-                                    locale={locale}
-                                    receiptDelivery={receiptDeliveries[sale.id] ?? null}
-                                    onSendReceipt={onSendReceipt}
-                                  />
-                                );
-                              // Every summary entry was presented above; what remains is a full Sale.
-                              if (isCompletedSaleSummary(sale)) return null;
-                              return (
-                                <ReferenceQueueCard
-                                  key={sale.id}
-                                  sale={sale}
-                                  status={status}
-                                  locale={locale}
-                                  issues={issues[sale.id] ?? []}
-                                  onStartWork={onStartWork}
-                                  onAdjust={onAdjust}
-                                  canAdjust={canAdjust(sale)}
-                                  onPay={onPay}
-                                  onCancel={onCancel}
-                                  onView={onView}
-                                  onViewReceipt={onViewReceipt}
-                                  onSendReceipt={onSendReceipt}
-                                  onEditCustomer={onEditCustomer}
-                                  onResume={onResume}
-                                  canRefundCancel={canRefundCancel}
-                                  receiptDelivery={receiptDeliveries[sale.id] ?? null}
-                                />
-                              );
-                            })}
-                          </div>
-                        </div>
+                        <>
+                          {carriedOver.length ? (
+                            <section aria-label={copy('From earlier days')} className="space-y-2">
+                              <p className="text-xs font-bold text-[var(--color-text)]">
+                                {copy('From earlier days')} ({carriedOver.length})
+                              </p>
+                              {cardRow(carriedOver, status)}
+                              {carriedOverRemaining > 0 ? (
+                                <p className="text-xs text-[var(--color-text-muted)]">
+                                  {copy('and')} {carriedOverRemaining} {copy('more')}.{' '}
+                                  {copy('Open transaction history to see them all.')}
+                                </p>
+                              ) : null}
+                            </section>
+                          ) : null}
+                          {carriedOver.length && today.length ? (
+                            <p className="text-xs font-bold text-[var(--color-text)]">
+                              {copy('Today')} ({today.length})
+                            </p>
+                          ) : null}
+                          {today.length ? cardRow(today, status) : null}
+                        </>
                       ) : (
                         <div className="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-muted)]/20 py-7 text-center">
                           <p className="text-sm font-semibold">

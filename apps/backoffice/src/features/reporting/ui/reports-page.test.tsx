@@ -213,6 +213,35 @@ describe('Payment report', () => {
   });
 });
 
+describe('Payment taken on an unfinished Sale', () => {
+  it('tags rows whose Sale Runtime marks as not completed', async () => {
+    const row = (saleNumber: string, saleCompleted: 'YES' | 'NO') => ({
+      saleNumber,
+      invoiceNumber: null,
+      occurredAt: '2026-10-01T03:00:00.000Z',
+      sellingLocation: 'Cabang utama',
+      kind: 'PAYMENT',
+      method: 'CASH',
+      status: 'SUCCEEDED',
+      saleStatus: saleCompleted === 'YES' ? 'FINALIZED' : 'OPEN',
+      saleCompleted,
+      financialAccount: 'Kas Utama',
+      currency: 'IDR',
+      appliedAmount: '50000.0000',
+    });
+    open('/?type=payments', ['payments:read'], {
+      payments: dataset('payments', {
+        summary: {},
+        items: [row('TRX-OPEN', 'NO'), row('TRX-DONE', 'YES')],
+        total: 2,
+      }),
+    });
+    await screen.findAllByText('TRX-OPEN', undefined, LOADED);
+    expect(within(tableRow('TRX-OPEN')).getByText('Transaksi belum selesai')).toBeTruthy();
+    expect(within(tableRow('TRX-DONE')).queryByText('Transaksi belum selesai')).toBeNull();
+  });
+});
+
 describe('Tax report', () => {
   it('shows the captured tax with a readable rate and opens the tax detail', async () => {
     open('/?type=tax', ['tax:read'], {

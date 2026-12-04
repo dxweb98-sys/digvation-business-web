@@ -7,6 +7,27 @@ export type OperationalLocale = 'id-ID' | 'en-US';
 type LocalizedLabel = Record<OperationalLocale, string>;
 
 const copy: Record<string, LocalizedLabel> = {
+  'From earlier days': { 'id-ID': 'Dari hari sebelumnya', 'en-US': 'From earlier days' },
+  Today: { 'id-ID': 'Hari ini', 'en-US': 'Today' },
+  and: { 'id-ID': 'dan', 'en-US': 'and' },
+  more: { 'id-ID': 'lainnya', 'en-US': 'more' },
+  'Open transaction history to see them all.': {
+    'id-ID': 'Buka riwayat transaksi untuk melihat semuanya.',
+    'en-US': 'Open transaction history to see them all.',
+  },
+  'days ago': { 'id-ID': 'hari lalu', 'en-US': 'days ago' },
+  'Cancelled automatically on': {
+    'id-ID': 'Batal otomatis',
+    'en-US': 'Cancelled automatically on',
+  },
+  'Over 7 days, needs to be completed': {
+    'id-ID': 'Lewat 7 hari, perlu diselesaikan',
+    'en-US': 'Over 7 days, needs to be completed',
+  },
+  'Already paid': { 'id-ID': 'Sudah dibayar', 'en-US': 'Already paid' },
+  'Paid in part': { 'id-ID': 'Dibayar sebagian', 'en-US': 'Paid in part' },
+  'Awaiting payment': { 'id-ID': 'Menunggu pembayaran', 'en-US': 'Awaiting payment' },
+  'Not paid yet': { 'id-ID': 'Belum dibayar', 'en-US': 'Not paid yet' },
   Sales: { 'id-ID': 'Penjualan', 'en-US': 'Sales' },
   Sell: { 'id-ID': 'Jual', 'en-US': 'Sell' },
   Operations: { 'id-ID': 'Operasional', 'en-US': 'Operations' },

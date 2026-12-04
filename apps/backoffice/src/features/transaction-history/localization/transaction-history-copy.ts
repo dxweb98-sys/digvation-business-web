@@ -35,6 +35,7 @@ export const transactionHistoryCopy: Record<string, { id: string; en: string }> 
   // Transaction status
   Open: { id: 'Terbuka', en: 'Open' },
   Completed: { id: 'Selesai', en: 'Completed' },
+  'Completed on': { id: 'Diselesaikan', en: 'Completed on' },
   Cancelled: { id: 'Dibatalkan', en: 'Cancelled' },
   // A completed Sale cancelled afterwards. Whether money went back is the separate refund state.
   'Cancelled after completion': {
