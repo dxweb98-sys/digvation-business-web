@@ -1,4 +1,4 @@
-import { DDateRangeFilter, DSelectFilter } from '@digvation/ui';
+import { DRangeDatePicker, DSelectFilter } from '@digvation/ui';
 
 import type {
   FulfillmentStatus,
@@ -68,12 +68,19 @@ export function TransactionHistoryFilters({
         }
         options={options(FULFILLMENT_STATUS_LABELS, copy)}
       />
-      <DDateRangeFilter
-        from={value.createdFrom}
-        to={value.createdTo}
-        onFromChange={(createdFrom) => onChange({ createdFrom })}
-        onToChange={(createdTo) => onChange({ createdTo })}
-        onClear={() => onChange({ createdFrom: '', createdTo: '' })}
+      <DRangeDatePicker
+        placeholder={copy('Period')}
+        value={{
+          ...(value.createdFrom ? { start: value.createdFrom } : {}),
+          ...(value.createdTo ? { end: value.createdTo } : {}),
+        }}
+        clearable
+        onChange={(range) =>
+          onChange({
+            createdFrom: range.start ?? '',
+            createdTo: range.end ?? '',
+          })
+        }
       />
     </>
   );

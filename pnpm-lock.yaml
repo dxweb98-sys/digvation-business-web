@@ -89,8 +89,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/system-states
       '@digvation/ui':
-        specifier: 1.1.0
-        version: 1.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 2.0.0
+        version: 2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tanstack/react-query':
         specifier: 5.102.8
         version: 5.102.8(react@19.2.8)
@@ -162,8 +162,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/system-states
       '@digvation/ui':
-        specifier: 1.1.0
-        version: 1.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 2.0.0
+        version: 2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tanstack/react-query':
         specifier: 5.102.8
         version: 5.102.8(react@19.2.8)
@@ -422,6 +422,16 @@ packages:
     resolution:
       {
         integrity: sha512-A628tqUj3HUv2trzFscOEz7ZW3dzJ0ejFEa6IcJLurbCbk2InFdiD3HZ3oa4+4JUboTFPRXIccwKRfzSN3WYtQ==,
+      }
+    engines: { node: '>=20' }
+    peerDependencies:
+      react: '>=18.2.0'
+      react-dom: '>=18.2.0'
+
+  '@digvation/ui@2.0.0':
+    resolution:
+      {
+        integrity: sha512-yIuP94oMGWKG/gPgVRyCoAALv4Kv6zvonM7r6qQU/tKRdpv3p+Obl+wc9YyMBhISdoCPktIozhVj1oxtIaUHFg==,
       }
     engines: { node: '>=20' }
     peerDependencies:
@@ -3112,6 +3122,13 @@ snapshots:
   '@csstools/css-tokenizer@3.0.4': {}
 
   '@digvation/ui@1.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      clsx: 2.1.1
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+      tailwind-merge: 3.6.0
+
+  '@digvation/ui@2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       clsx: 2.1.1
       react: 19.2.8
