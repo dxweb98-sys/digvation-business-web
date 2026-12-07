@@ -1,7 +1,7 @@
 import {
   DAlert,
   DButton as Button,
-  DCombobox as Combobox,
+  DAutocomplete as Combobox,
   DDialog as Dialog,
 } from '@digvation-labs/ui';
 import { X } from 'lucide-react';

@@ -130,8 +130,9 @@ export function PromotionDialog({
       open
       onClose={onClose}
       size="lg"
+      ariaLabel={promotion ? copy('edit') : copy('add')}
       title={
-        <div className="flex flex-wrap items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
           <span>{promotion ? copy('edit') : copy('add')}</span>
           {promotion?.code ? <DBadge variant="info">{promotion.code}</DBadge> : null}
@@ -140,7 +141,7 @@ export function PromotionDialog({
               {copy(statusKey[promotion.status])}
             </DBadge>
           ) : null}
-        </div>
+        </span>
       }
       footer={
         <div className="flex justify-end gap-2">

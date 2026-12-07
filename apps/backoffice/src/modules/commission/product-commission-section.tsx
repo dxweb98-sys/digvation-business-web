@@ -1,6 +1,6 @@
 import {
   DButton,
-  DCombobox,
+  DAutocomplete,
   DCurrencyInput,
   DDataTable,
   DDialog,
@@ -12,6 +12,7 @@ import { CircleOff, Package, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../app/api/backoffice-api-error';
+import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
 import { isSessionExpiredError } from '../../auth/backoffice-auth-context';
 import { RecordDialogTitle, RecordPanel } from '../../shared/ui/record-dialog';
 import type { ProductCommissionApi, ProductCommissionRule } from './product-commission-api';
@@ -54,6 +55,7 @@ export function ProductCommissionSection({
 }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const { copy } = useBackofficeLocalization();
   const [offset, setOffset] = useState(0);
   const rules = useQuery({
     queryKey: [...key, offset],
@@ -68,7 +70,8 @@ export function ProductCommissionSection({
     if (isSessionExpiredError(error)) return;
     showToast({
       variant: 'danger',
-      title: normalizeBackofficeApiError(error, 'Tidak dapat menyimpan komisi produk.').safeMessage,
+      title: normalizeBackofficeApiError(error, copy('Product commission could not be saved.'))
+        .safeMessage,
     });
     refresh();
   };
@@ -78,7 +81,7 @@ export function ProductCommissionSection({
     setRemoving(true);
     try {
       await api.removeRule(removeTarget);
-      showToast({ variant: 'success', title: 'Komisi produk dihentikan.' });
+      showToast({ variant: 'success', title: copy('Product commission stopped.') });
       setRemoveTarget(null);
       if ((rules.data?.items.length ?? 0) === 1 && offset > 0) setOffset(offset - pageSize);
       refresh();
@@ -92,7 +95,7 @@ export function ProductCommissionSection({
   const columns: TableColumn<ProductCommissionRule>[] = [
     {
       key: 'itemName',
-      label: 'Produk',
+      label: copy('Product'),
       render: (rule) => (
         <div className="min-w-0">
           <p className="font-medium text-(--color-text)">{rule.itemName}</p>
@@ -102,7 +105,7 @@ export function ProductCommissionSection({
     },
     {
       key: 'commissionPerUnit',
-      label: 'Komisi per item',
+      label: copy('Commission per item'),
       align: 'right',
       render: (rule) => (
         <span className="whitespace-nowrap tabular-nums">
@@ -113,12 +116,15 @@ export function ProductCommissionSection({
   ];
 
   return (
-    <section aria-label="Komisi produk" className="space-y-3">
+    <section aria-label={copy('Product commission')} className="space-y-3">
       <header>
-        <h2 className="text-sm font-semibold tracking-tight text-(--color-text)">Komisi produk</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-(--color-text)">
+          {copy('Product commission')}
+        </h2>
         <p className="mt-1 max-w-3xl text-sm text-(--color-text-muted)">
-          Produk di daftar ini memberi komisi tetap per item kepada karyawan penjualnya saat
-          transaksi selesai. Komisi yang sudah tercatat tidak berubah.
+          {copy(
+            'Products in this list give a fixed commission per item to the employee who sells them when the transaction is completed. Recorded commissions do not change.',
+          )}
         </p>
       </header>
 
@@ -128,14 +134,14 @@ export function ProductCommissionSection({
           data={rules.data?.items ?? []}
           loading={rules.isLoading}
           rowKey="catalogItemId"
-          emptyMessage="Belum ada produk dengan komisi."
+          emptyMessage={copy('No products with commission yet.')}
           headerActions={
             canConfigure ? (
               <DButton
                 leftIcon={<Plus className="size-4" />}
                 onClick={() => setEditor({ rule: null })}
               >
-                Tambah produk
+                {copy('Add product')}
               </DButton>
             ) : null
           }
@@ -147,13 +153,13 @@ export function ProductCommissionSection({
           onPageChange={(page) => setOffset((page - 1) * pageSize)}
           actions={[
             {
-              label: 'Ubah nominal',
+              label: copy('Change amount'),
               icon: <Pencil className="size-4" />,
               onClick: (rule) => setEditor({ rule }),
               show: () => canConfigure,
             },
             {
-              label: 'Hentikan komisi',
+              label: copy('Stop commission'),
               icon: <CircleOff className="size-4" />,
               variant: 'danger',
               onClick: (rule) => setRemoveTarget(rule),
@@ -184,14 +190,14 @@ export function ProductCommissionSection({
         onClose={() => {
           if (!removing) setRemoveTarget(null);
         }}
-        title={<RecordDialogTitle title="Hentikan komisi?" />}
+        title={<RecordDialogTitle title={copy('Stop commission?')} />}
         footer={
           <div className="flex justify-end gap-2">
             <DButton variant="secondary" onClick={() => setRemoveTarget(null)} disabled={removing}>
-              Batal
+              {copy('Cancel')}
             </DButton>
             <DButton variant="danger" loading={removing} onClick={() => void remove()}>
-              Hentikan komisi
+              {copy('Stop commission')}
             </DButton>
           </div>
         }
@@ -216,8 +222,9 @@ export function ProductCommissionSection({
                 aria-hidden="true"
               />
               <span>
-                Komisi untuk produk ini tidak akan diberikan pada transaksi berikutnya. Komisi dari
-                transaksi sebelumnya tetap tersimpan.
+                {copy(
+                  'This product gives no commission on later transactions. Commissions from earlier transactions stay recorded.',
+                )}
               </span>
             </p>
           </div>
@@ -245,6 +252,7 @@ function CommissionEditor({
   onError: (error: unknown) => void;
 }) {
   const { showToast } = useToast();
+  const { copy } = useBackofficeLocalization();
   const [search, setSearch] = useState('');
   const [productId, setProductId] = useState<string | null>(rule?.catalogItemId ?? null);
   const [amount, setAmount] = useState(trimCommissionAmount(rule?.commissionPerUnit));
@@ -272,7 +280,7 @@ function CommissionEditor({
         expectedVersion: rule?.version ?? 0,
         commissionPerUnit: amount.trim(),
       });
-      showToast({ variant: 'success', title: 'Komisi produk disimpan.' });
+      showToast({ variant: 'success', title: copy('Product commission saved.') });
       onSaved();
     } catch (failure) {
       onError(failure);
@@ -289,14 +297,18 @@ function CommissionEditor({
     <DDialog
       open
       onClose={close}
-      title={<RecordDialogTitle title={rule ? 'Ubah komisi produk' : 'Tambah produk komisi'} />}
+      title={
+        <RecordDialogTitle
+          title={rule ? copy('Edit product commission') : copy('Add commission product')}
+        />
+      }
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={close} disabled={saving}>
-            Batal
+            {copy('Cancel')}
           </DButton>
           <DButton loading={saving} disabled={!productId} onClick={() => void save()}>
-            Simpan
+            {copy('Save')}
           </DButton>
         </div>
       }
@@ -321,10 +333,10 @@ function CommissionEditor({
               </div>
             </div>
           ) : (
-            <DCombobox
-              label="Produk"
-              ariaLabel="Produk komisi"
-              placeholder="Cari produk"
+            <DAutocomplete
+              label={copy('Product')}
+              ariaLabel={copy('Commission product')}
+              placeholder={copy('Search products')}
               options={options}
               value={productId}
               loading={products.isFetching}
@@ -334,13 +346,15 @@ function CommissionEditor({
             />
           )}
           <DCurrencyInput
-            label={`Komisi per item (${currency})`}
+            label={`${copy('Commission per item')} (${currency})`}
             value={amount}
             onValueChange={setAmount}
             placeholder="5000"
             disabled={saving}
-            error={touched ? (error ?? undefined) : undefined}
-            hint="Nominal tetap per item terjual, dikalikan jumlah pada transaksi."
+            error={touched && error ? copy(error) : undefined}
+            hint={copy(
+              'A fixed amount per item sold, multiplied by the quantity in the transaction.',
+            )}
           />
         </div>
       </RecordPanel>

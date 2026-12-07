@@ -198,18 +198,17 @@ describe('Transaction detail actions', () => {
     const button = await within(parent).findByRole('button', { name: 'Batalkan transaksi' });
     expect((button as HTMLButtonElement).disabled).toBe(false);
 
+    button.focus();
     fireEvent.click(button);
     await screen.findByRole('dialog', { name: 'Batalkan transaksi' });
     expect(screen.getAllByRole('dialog')).toHaveLength(2);
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() =>
-      expect(screen.getByRole('dialog', { name: 'Batalkan transaksi' }).className).toMatch(
-        /opacity-0/,
-      ),
+      expect(screen.queryByRole('dialog', { name: 'Batalkan transaksi' })).toBeNull(),
     );
-    expect(screen.getByRole('dialog', { name: 'Detail transaksi' }).className).toMatch(
-      /opacity-100/,
-    );
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(parent.getAttribute('data-state')).toBe('open');
+    expect(document.activeElement).toBe(button);
 
     fireEvent.click(within(parent).getByRole('button', { name: 'Batalkan transaksi' }));
     const child = within(await screen.findByRole('dialog', { name: 'Batalkan transaksi' }));
@@ -226,17 +225,17 @@ describe('Transaction detail actions', () => {
   it('closing the refund dialog returns to the transaction detail', async () => {
     renderDetail(SCENARIOS.paid);
     const parent = await screen.findByRole('dialog', { name: 'Detail transaksi' });
-    fireEvent.click(await within(parent).findByRole('button', { name: 'Pengembalian dana' }));
+    const trigger = await within(parent).findByRole('button', { name: 'Pengembalian dana' });
+    trigger.focus();
+    fireEvent.click(trigger);
     const refund = within(await screen.findByRole('dialog', { name: 'Kembalikan pembayaran' }));
     fireEvent.click(refund.getByRole('button', { name: 'Batal' }));
     await waitFor(() =>
-      expect(screen.getByRole('dialog', { name: 'Kembalikan pembayaran' }).className).toMatch(
-        /opacity-0/,
-      ),
+      expect(screen.queryByRole('dialog', { name: 'Kembalikan pembayaran' })).toBeNull(),
     );
-    expect(screen.getByRole('dialog', { name: 'Detail transaksi' }).className).toMatch(
-      /opacity-100/,
-    );
+    expect(screen.getByRole('dialog', { name: 'Detail transaksi' })).toBe(parent);
+    expect(parent.getAttribute('data-state')).toBe('open');
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('sends the chosen payout route for a QRIS payment refunded by bank transfer', async () => {
@@ -429,7 +428,7 @@ describe('Transaction detail stability', () => {
 
     fireEvent.click(within(first).getByRole('button', { name: 'Tutup' }));
     // During the exit transition the same transaction stays rendered.
-    expect(first.className).toMatch(/opacity-0/);
+    expect(first.getAttribute('data-state')).toBe('closed');
     expect(within(first).getAllByText('TRX-20261001-000004').length).toBeGreaterThan(0);
     expect(within(first).queryByRole('status')).toBeNull();
 
@@ -472,7 +471,7 @@ describe('Composed Service price presentation', () => {
   it('reconciles the composed amount instead of adding the addition on top of it', async () => {
     const items = await itemsOf(composedSale());
     expect(items.getByText('Rincian harga')).toBeTruthy();
-    expect(items.getByText('Harga layanan')).toBeTruthy();
+    expect(items.getByText('Harga jasa')).toBeTruthy();
     expect(items.getByText(/^Rp\s200\.000$/)).toBeTruthy();
     expect(items.getByText(/^\+Rp\s10\.000$/)).toBeTruthy();
     expect(items.getByText('Total item')).toBeTruthy();

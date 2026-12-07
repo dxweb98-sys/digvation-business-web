@@ -1,7 +1,7 @@
 import {
   DButton,
   DCheckbox,
-  DCombobox,
+  DAutocomplete,
   DCurrencyInput,
   DDecimalInput,
   DRadio,
@@ -22,14 +22,12 @@ import {
 } from '../model/service-composition-draft';
 
 const issueMessage: Record<ComponentDraftIssue, string> = {
-  PRODUCT_REQUIRED: 'Pilih produk.',
-  VARIANT_REQUIRED: 'Pilih variant produk.',
-  QUANTITY_INVALID: 'Jumlah harus lebih dari nol, maksimal 4 angka desimal.',
-  FIXED_PRICE_INVALID: 'Isi harga khusus per unit.',
-  DUPLICATE: 'Produk dan variant yang sama sudah ada di komponen ini.',
+  PRODUCT_REQUIRED: 'Choose a product.',
+  VARIANT_REQUIRED: 'Choose a product variant.',
+  QUANTITY_INVALID: 'Quantity must be greater than zero, with up to 4 decimal places.',
+  FIXED_PRICE_INVALID: 'Enter the custom price per unit.',
+  DUPLICATE: 'The same product and variant is already in these materials.',
 };
-
-const COMPONENT_ONLY_LABEL = 'Khusus Komponen';
 
 export function CompositionComponentRow({
   component,
@@ -54,12 +52,13 @@ export function CompositionComponentRow({
   onChange: (change: Partial<CompositionComponentDraft>) => void;
   onRemove: () => void;
 }) {
-  const { formatMoney } = useCatalogLocalization();
+  const { copy, formatMoney } = useCatalogLocalization();
+  const componentOnlyLabel = copy('Service material only');
   const [search, setSearch] = useState('');
   const requirement = info?.requirement ?? 'NONE';
   const issue = componentDraftIssue(component, requirement, duplicateKeys);
   const visibleIssue =
-    issue && (showIssues || issue === 'DUPLICATE') ? issueMessage[issue] : undefined;
+    issue && (showIssues || issue === 'DUPLICATE') ? copy(issueMessage[issue]) : undefined;
   const following = component.addsPrice && component.priceSource === 'FOLLOW_PRODUCT_PRICE';
   const fixed = component.addsPrice && component.priceSource === 'FIXED_COMPONENT_PRICE';
 
@@ -93,10 +92,16 @@ export function CompositionComponentRow({
       value,
       label:
         product.usage === 'COMPONENT_ONLY'
-          ? `${product.label} · ${COMPONENT_ONLY_LABEL}`
+          ? `${product.label} · ${componentOnlyLabel}`
           : product.label,
     }));
-  }, [component.productId, component.productLabel, component.productUsage, products.data]);
+  }, [
+    component.productId,
+    component.productLabel,
+    component.productUsage,
+    componentOnlyLabel,
+    products.data,
+  ]);
 
   const referenceReady =
     following &&
@@ -136,10 +141,10 @@ export function CompositionComponentRow({
   return (
     <li className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_auto] md:items-start">
-        <DCombobox
-          label="Produk"
-          ariaLabel="Produk komponen"
-          placeholder="Cari produk"
+        <DAutocomplete
+          label={copy('Product')}
+          ariaLabel={copy('Material product')}
+          placeholder={copy('Search products')}
           options={productOptions}
           value={component.productId}
           loading={products.isFetching}
@@ -160,10 +165,14 @@ export function CompositionComponentRow({
 
         {variantOptions.length ? (
           <DSelect
-            label="Variant"
+            label={copy('Variant')}
             value={component.productVariantId}
             options={variantOptions}
-            placeholder={requirement === 'REQUIRED' ? 'Pilih variant' : 'Produk utama'}
+            placeholder={
+              requirement === 'REQUIRED'
+                ? copy('Choose a variant')
+                : copy('Product without variant')
+            }
             clearable={requirement !== 'REQUIRED'}
             disabled={disabled}
             error={issue === 'VARIANT_REQUIRED' ? visibleIssue : undefined}
@@ -176,7 +185,7 @@ export function CompositionComponentRow({
         )}
 
         <DDecimalInput
-          label="Jumlah"
+          label={copy('Quantity')}
           value={component.quantity}
           scale={4}
           disabled={disabled}
@@ -187,7 +196,7 @@ export function CompositionComponentRow({
         <DButton
           variant="ghost"
           size="sm"
-          aria-label="Hapus komponen"
+          aria-label={copy('Remove material')}
           className="md:mt-6"
           disabled={disabled}
           onClick={onRemove}
@@ -212,11 +221,11 @@ export function CompositionComponentRow({
           />
           <span className="min-w-0">
             <span className="block text-sm font-medium text-[var(--color-text)]">
-              Tambahkan harga komponen ke harga jasa
+              {copy('Add the material price to the service price')}
             </span>
             {!component.addsPrice ? (
               <span className="mt-0.5 block text-xs leading-5 text-[var(--color-text-muted)]">
-                Komponen sudah termasuk dalam harga jasa.
+                {copy('The material is included in the service price.')}
               </span>
             ) : null}
           </span>
@@ -226,7 +235,7 @@ export function CompositionComponentRow({
           <div className="mt-3 space-y-3 pl-7">
             <fieldset disabled={disabled} className="flex flex-wrap gap-x-5 gap-y-2">
               <legend className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">
-                Sumber harga
+                {copy('Price source')}
               </legend>
               <label className="flex items-center gap-2 text-sm">
                 <DRadio
@@ -234,7 +243,7 @@ export function CompositionComponentRow({
                   checked={following}
                   onChange={() => onChange({ priceSource: 'FOLLOW_PRODUCT_PRICE' })}
                 />
-                Ikuti harga produk
+                {copy('Follow the product price')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <DRadio
@@ -242,26 +251,28 @@ export function CompositionComponentRow({
                   checked={fixed}
                   onChange={() => onChange({ priceSource: 'FIXED_COMPONENT_PRICE' })}
                 />
-                Harga khusus
+                {copy('Custom price')}
               </label>
             </fieldset>
 
             {following ? (
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-[var(--color-text-muted)]">Harga produk saat ini</dt>
+                  <dt className="text-xs text-[var(--color-text-muted)]">
+                    {copy('Current product price')}
+                  </dt>
                   <dd data-testid="component-reference-price" className="font-medium">
                     {referencePrice.data
                       ? formatMoney(referencePrice.data.amount, currency)
                       : referencePrice.isError
-                        ? 'Belum ada harga'
+                        ? copy('No price yet')
                         : referenceReady
-                          ? 'Memuat...'
+                          ? copy('Loading...')
                           : '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[var(--color-text-muted)]">Kontribusi</dt>
+                  <dt className="text-xs text-[var(--color-text-muted)]">{copy('Contribution')}</dt>
                   <dd data-testid="component-contribution" className="font-medium">
                     {contribution ? formatMoney(contribution, currency) : '—'}
                   </dd>
@@ -272,7 +283,7 @@ export function CompositionComponentRow({
             {fixed ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <DCurrencyInput
-                  label="Harga khusus per unit"
+                  label={copy('Custom price per unit')}
                   value={component.fixedPrice}
                   placeholder="Rp 0"
                   disabled={disabled}
@@ -280,7 +291,7 @@ export function CompositionComponentRow({
                   error={issue === 'FIXED_PRICE_INVALID' ? visibleIssue : undefined}
                 />
                 <div className="text-sm">
-                  <p className="text-xs text-[var(--color-text-muted)]">Kontribusi</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{copy('Contribution')}</p>
                   <p data-testid="component-contribution" className="mt-2 font-medium">
                     {contribution ? formatMoney(contribution, currency) : '—'}
                   </p>

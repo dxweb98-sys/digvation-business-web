@@ -1,22 +1,13 @@
 import { formatMoney } from '@digvation/pos-money';
 import {
   DButton as Button,
-  DCombobox as Combobox,
+  DAutocomplete as Combobox,
   DDialog as Dialog,
   DSelect as Select,
   DToggle as Toggle,
 } from '@digvation-labs/ui';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Minus,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Minus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -146,8 +137,8 @@ function QuantityStepper({
         aria-invalid={!valid}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-11 w-20 rounded-xl border bg-[var(--color-surface)] text-center text-base font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]/30 ${
-          valid ? 'border-[var(--color-border)]' : 'border-[var(--color-danger)]'
+        className={`h-11 w-20 rounded-xl border bg-(--color-surface) text-center text-base font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-(--color-brand)/30 ${
+          valid ? 'border-(--color-border)' : 'border-(--color-danger)'
         } ${compact ? 'h-10 w-16' : ''}`}
       />
       <button
@@ -210,7 +201,7 @@ function AdditionalItemRow({
   const price = additionalUnitPrice(row, selected);
 
   return (
-    <li className="space-y-3 rounded-xl border border-[var(--color-border)] p-3">
+    <li className="space-y-3 rounded-xl border border-(--color-border) p-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Combobox
@@ -221,14 +212,14 @@ function AdditionalItemRow({
             loading={results.isFetching}
             onSearchChange={setSearch}
             idleMessage={copy('Search by item name or code.')}
-            onChange={(value) =>
+            onChange={(value) => {
+              const candidateId = typeof value === 'string' ? value : null;
               onChange({
-                candidateId: typeof value === 'string' ? value : null,
+                candidateId,
                 variantId: null,
-                // A different item is different work: who performs it is decided again later.
-                ...(value !== row.candidateId ? { decided: undefined } : {}),
-              })
-            }
+                ...(candidateId !== row.candidateId ? { decided: undefined } : {}),
+              });
+            }}
           />
         </div>
         <button
@@ -270,9 +261,7 @@ function AdditionalItemRow({
           />
           <p
             className={`text-sm font-semibold ${
-              issue === 'PRICE_UNAVAILABLE'
-                ? 'text-[var(--color-danger)]'
-                : 'text-[var(--color-text)]'
+              issue === 'PRICE_UNAVAILABLE' ? 'text-(--color-danger)' : 'text-(--color-text)'
             }`}
           >
             {price
@@ -530,7 +519,7 @@ export function ItemConfigurator({
           <p className="mb-2 text-sm font-semibold">
             {copy(itemOption ? 'Select option' : 'Select variant')}
           </p>
-          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)]">
+          <div className="divide-y divide-(--color-border) overflow-hidden rounded-xl border border-(--color-border)">
             {choices.map((entry) => {
               const selected = choice === entry.id;
               return (
@@ -542,14 +531,14 @@ export function ItemConfigurator({
                   aria-pressed={selected}
                   className={`flex min-h-12 w-full items-center justify-between gap-4 px-3.5 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                     selected
-                      ? 'bg-[var(--color-brand)]/7 shadow-[inset_2px_0_0_var(--color-brand)]'
-                      : 'bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]/60'
+                      ? 'bg-(--color-brand)/7 shadow-[inset_2px_0_0_var(--color-brand)]'
+                      : 'bg-(--color-surface) hover:bg-(--color-surface-muted)/60'
                   }`}
                 >
                   <span className="min-w-0 truncate text-sm font-semibold">{entry.name}</span>
                   <span className="flex shrink-0 items-center gap-3">
                     {entry.unavailable ? (
-                      <span className="text-xs font-semibold text-[var(--color-text-muted)]">
+                      <span className="text-xs font-semibold text-(--color-text-muted)">
                         {copy('Price unavailable')}
                       </span>
                     ) : entry.price ? (
@@ -558,8 +547,8 @@ export function ItemConfigurator({
                     <span
                       className={`grid size-4 place-items-center rounded-full border ${
                         selected
-                          ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-white'
-                          : 'border-[var(--color-border)] text-transparent'
+                          ? 'border-(--color-brand) bg-(--color-brand) text-white'
+                          : 'border-(--color-border) text-transparent'
                       }`}
                       aria-hidden="true"
                     >
@@ -614,11 +603,11 @@ export function ItemConfigurator({
           <div className="flex items-baseline justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold">{copy('Configure each unit')}</p>
-              <p className="text-xs text-[var(--color-text-muted)]">
+              <p className="text-xs text-(--color-text-muted)">
                 {copy('Each unit can have different additional items.')}
               </p>
             </div>
-            <p className="shrink-0 text-xs font-semibold tabular-nums text-[var(--color-text-muted)]">
+            <p className="shrink-0 text-xs font-semibold tabular-nums text-(--color-text-muted)">
               {unitIssue.filter((issue) => !issue).length} {copy('of')} {unitCount}{' '}
               {copy('units ready')}
             </p>
@@ -626,7 +615,7 @@ export function ItemConfigurator({
           {/* One row per unit, scrolling inside its own box: it stays compact at any quantity. */}
           <ol
             aria-label={copy('Units')}
-            className="max-h-44 divide-y divide-[var(--color-border)] overflow-y-auto overscroll-contain rounded-xl border border-[var(--color-border)]"
+            className="max-h-44 divide-y divide-(--color-border) overflow-y-auto overscroll-contain rounded-xl border border-(--color-border)"
           >
             {effectiveUnits.map((unit, index) => {
               const incomplete = unitIssue[index];
@@ -640,27 +629,27 @@ export function ItemConfigurator({
                     onClick={() => setActiveUnit(index)}
                     className={`flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm transition-colors ${
                       active
-                        ? 'bg-[var(--color-brand)]/7 shadow-[inset_2px_0_0_var(--color-brand)]'
-                        : 'bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]/60'
+                        ? 'bg-(--color-brand)/7 shadow-[inset_2px_0_0_var(--color-brand)]'
+                        : 'bg-(--color-surface) hover:bg-(--color-surface-muted)/60'
                     }`}
                   >
                     <span
-                      className={`shrink-0 font-semibold ${active ? 'text-[var(--color-brand)]' : ''}`}
+                      className={`shrink-0 font-semibold ${active ? 'text-(--color-brand)' : ''}`}
                     >
                       {copy('Unit')} {index + 1}
                     </span>
                     <span
                       className={`flex min-w-0 items-center gap-1.5 text-xs ${
                         incomplete
-                          ? 'font-semibold text-[var(--color-warning)]'
-                          : 'text-[var(--color-text-muted)]'
+                          ? 'font-semibold text-(--color-warning)'
+                          : 'text-(--color-text-muted)'
                       }`}
                     >
                       {incomplete ? (
                         <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
                       ) : chosen.length ? (
                         <Check
-                          className="size-3.5 shrink-0 text-[var(--color-success)]"
+                          className="size-3.5 shrink-0 text-(--color-success)"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -706,7 +695,7 @@ export function ItemConfigurator({
       {fixed.length ? (
         <section aria-label={copy('Included components')}>
           <p className="mb-1.5 text-sm font-semibold">{copy('Included components')}</p>
-          <ul className="space-y-0.5 text-sm text-[var(--color-text-muted)]">
+          <ul className="space-y-0.5 text-sm text-(--color-text-muted)">
             {fixed.map((component) => (
               <li key={`${component.componentItemId}:${component.componentVariantId ?? ''}`}>
                 {component.itemName}
@@ -727,7 +716,7 @@ export function ItemConfigurator({
                 {unitCount > 1 ? ` · ${copy('Unit')} ${unitIndex + 1}` : ''}
               </span>
               {additionalRequired ? (
-                <span className="block text-xs text-[var(--color-text-muted)]">
+                <span className="block text-xs text-(--color-text-muted)">
                   {copy('Additional items are required for this item.')}
                 </span>
               ) : null}
@@ -740,12 +729,12 @@ export function ItemConfigurator({
             />
           </div>
           {useAdditions && readiness.additionalMissing && !noEligibleCandidates ? (
-            <p className="text-xs text-[var(--color-warning)]">
+            <p className="text-xs text-(--color-warning)">
               {copy('Choose at least one additional item.')}
             </p>
           ) : null}
           {useAdditions && additionalRequired && noEligibleCandidates ? (
-            <p role="alert" className="text-xs text-[var(--color-danger)]">
+            <p role="alert" className="text-xs text-(--color-danger)">
               {copy(NO_ELIGIBLE_ADDITIONS)}
             </p>
           ) : null}
@@ -797,12 +786,12 @@ export function ItemConfigurator({
       {showSummary && summary && total !== null ? (
         <dl
           aria-label={copy('Item total')}
-          className="space-y-1 rounded-xl bg-[var(--color-surface-muted)]/60 p-3 text-sm"
+          className="space-y-1 rounded-xl bg-(--color-surface-muted)/60 p-3 text-sm"
         >
           {unitSummary ? (
             unitSummary.unitAmounts.map((amount, index) => (
               <div key={index} className="flex justify-between gap-4">
-                <dt className="text-[var(--color-text-muted)]">
+                <dt className="text-(--color-text-muted)">
                   {copy('Unit')} {index + 1}
                 </dt>
                 <dd>{money(amount)}</dd>
@@ -811,15 +800,15 @@ export function ItemConfigurator({
           ) : additional.length ? (
             <>
               <div className="flex justify-between gap-4">
-                <dt className="text-[var(--color-text-muted)]">{copy('Item price')}</dt>
+                <dt className="text-(--color-text-muted)">{copy('Item price')}</dt>
                 <dd>{money(selectionPrice ?? '0')}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[var(--color-text-muted)]">{copy('Additional items total')}</dt>
+                <dt className="text-(--color-text-muted)">{copy('Additional items total')}</dt>
                 <dd>+ {money(summary.additionalUnit)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[var(--color-text-muted)]">{copy('Price per unit')}</dt>
+                <dt className="text-(--color-text-muted)">{copy('Price per unit')}</dt>
                 <dd>{money(summary.unit)}</dd>
               </div>
             </>
@@ -838,7 +827,7 @@ export function ItemConfigurator({
       <div className="space-y-4">
         {sections}
         {blocker ? (
-          <p role="status" className="text-xs text-[var(--color-text-muted)]">
+          <p role="status" className="text-xs text-(--color-text-muted)">
             {blocker}
           </p>
         ) : null}
@@ -849,41 +838,36 @@ export function ItemConfigurator({
     <Dialog
       open
       onClose={() => onClose?.()}
-      ariaLabelledBy="item-configurator-title"
+      ariaLabel={item.name}
+      title={
+        <span className="flex items-center gap-2">
+          <span className="text-lg font-bold leading-snug">{item.name}</span>
+          {hasVariants && choice !== null ? (
+            <span className="text-sm text-(--color-text-muted)">
+              | {choices.find((entry) => entry.id === choice)?.name}
+            </span>
+          ) : null}
+        </span>
+      }
+      description={
+        <span className="text-lg font-semibold text-(--color-brand)">
+          {selectionPrice !== null ? money(selectionPrice) : ''}
+        </span>
+      }
       closeOnEscape
       closeOnOverlay
-      showClose={false}
       noPadding
       overlayClassName="grid place-items-end bg-slate-950/25 backdrop-blur-[2px] sm:place-items-center sm:p-6"
-      className="animate-[pos-dialog-in_170ms_ease-out] w-full overflow-hidden rounded-t-3xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl sm:min-w-[26rem] sm:max-w-lg sm:rounded-3xl"
+      className="animate-[pos-dialog-in_170ms_ease-out] w-full overflow-hidden rounded-t-3xl border border-(--color-border) bg-(--color-surface) shadow-2xl sm:min-w-104 sm:max-w-lg sm:rounded-3xl"
     >
       <div className="flex max-h-[80dvh] min-h-0 flex-col">
-        <div className="flex items-start justify-between gap-4 px-4 pt-4">
-          <div className="min-w-0">
-            <h2 id="item-configurator-title" className="text-lg font-bold leading-snug">
-              {item.name}
-            </h2>
-            <p className="mt-0.5 text-lg font-semibold text-[var(--color-brand)]">
-              {selectionPrice !== null ? money(selectionPrice) : ' '}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label={copy('Close')}
-            onClick={() => onClose?.()}
-            className="grid size-11 shrink-0 place-items-center rounded-xl text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)]"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
           {sections}
         </div>
 
-        <div className="border-t border-[var(--color-border)] px-4 pb-4 pt-3">
+        <div className="border-t border-(--color-border) px-4 pb-4 pt-3">
           {blocker ? (
-            <p role="status" className="mb-2 text-xs text-[var(--color-text-muted)]">
+            <p role="status" className="mb-2 text-xs text-(--color-text-muted)">
               {blocker}
             </p>
           ) : null}
