@@ -91,11 +91,11 @@ export function FinancialAccountStatementDialog({
       label: copy('Activity'),
       render: (movement) => (
         <div className="min-w-0">
-          <p className="font-medium text-[var(--color-text)]">
+          <p className="font-medium text-(--color-text)">
             {copy(MOVEMENT_SOURCE_LABELS[movement.source])}
           </p>
           {movement.nature === 'REATTRIBUTION' ? (
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            <p className="mt-0.5 text-xs text-(--color-text-muted)">
               {copy('Adjusts which account an earlier payment was recorded to.')}
             </p>
           ) : null}
@@ -107,7 +107,7 @@ export function FinancialAccountStatementDialog({
       label: copy('Reference'),
       render: (movement) => (
         <span
-          className="block max-w-32 truncate font-mono text-xs text-[var(--color-text-muted)]"
+          className="block max-w-32 truncate font-mono text-xs text-(--color-text-muted)"
           title={movement.sourceId}
         >
           {movement.sourceId}
@@ -153,21 +153,21 @@ export function FinancialAccountStatementDialog({
       <div className="space-y-5">
         <RecordPanel flat ariaLabel={copy('Account')}>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
+            <h2 className="wrap-break-word text-xl font-semibold tracking-tight text-(--color-text)">
               {account.name}
             </h2>
             <RecordStatusBadge status={account.status} />
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--color-text-muted)">
             <CodeChip code={account.code} />
             <span aria-hidden="true">•</span>
-            <span className="font-medium text-[var(--color-brand)]">
+            <span className="font-medium text-(--color-brand)">
               {copy(ACCOUNT_TYPE_LABELS[account.type])}
             </span>
             <span aria-hidden="true">•</span>
             <span>{account.currency}</span>
           </div>
-          <p className="mt-3 text-sm text-[var(--color-text-muted)]">
+          <p className="mt-3 text-sm text-(--color-text-muted)">
             {accountDestinationSummary(account) ?? copy('On-site cash')}
           </p>
         </RecordPanel>
@@ -217,7 +217,7 @@ export function FinancialAccountStatementDialog({
                 </div>
               </div>
             )}
-            <p className="text-xs leading-5 text-[var(--color-text-muted)] sm:text-right">
+            <p className="text-xs leading-5 text-(--color-text-muted) sm:text-right">
               {copy(
                 'Money in minus money out recorded in the system. This is not the current account balance.',
               )}
@@ -227,7 +227,7 @@ export function FinancialAccountStatementDialog({
 
         <section aria-label={copy('Movement history')} className="space-y-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold tracking-tight text-[var(--color-text)]">
+            <h3 className="text-sm font-semibold tracking-tight text-(--color-text)">
               {copy('Movement history')}
             </h3>
             {data ? <DBadge variant="secondary">{data.total}</DBadge> : null}

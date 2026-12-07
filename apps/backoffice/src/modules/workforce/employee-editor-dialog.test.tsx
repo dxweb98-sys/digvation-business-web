@@ -102,9 +102,7 @@ describe('Employee editor', () => {
 
     expect(dialog.getByText('Tambah karyawan')).toBeTruthy();
     expect(
-      dialog.getByText(
-        'Tidak muncul di pilihan pelaksana layanan Operational. Jabatan belum diatur.',
-      ),
+      dialog.getByText('Tidak muncul di pilihan pelaksana jasa Operational. Jabatan belum diatur.'),
     ).toBeTruthy();
     fireEvent.change(dialog.getByLabelText('Nama tampilan'), { target: { value: ' Sari ' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
@@ -126,7 +124,7 @@ describe('Employee editor', () => {
     await waitFor(() =>
       expect(
         dialog.getByText(
-          'Tidak muncul di pilihan pelaksana layanan Operational. Jabatan tidak mengizinkan penugasan layanan.',
+          'Tidak muncul di pilihan pelaksana jasa Operational. Jabatan tidak mengizinkan penugasan jasa.',
         ),
       ).toBeTruthy(),
     );
@@ -146,11 +144,11 @@ describe('Employee editor', () => {
       canPerformServices: true,
     });
 
-    expect(dialog.getByText('Muncul di pilihan pelaksana layanan Operational.')).toBeTruthy();
-    fireEvent.click(dialog.getByRole('checkbox', { name: /pelaksana layanan/i }));
+    expect(dialog.getByText('Muncul di pilihan pelaksana jasa Operational.')).toBeTruthy();
+    fireEvent.click(dialog.getByRole('checkbox', { name: /pelaksana jasa/i }));
     expect(
       dialog.getByText(
-        'Tidak muncul di pilihan pelaksana layanan Operational. Belum diaktifkan sebagai pelaksana layanan.',
+        'Tidak muncul di pilihan pelaksana jasa Operational. Belum diaktifkan sebagai pelaksana jasa.',
       ),
     ).toBeTruthy();
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));

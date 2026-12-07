@@ -275,7 +275,7 @@ describe('PaymentRouteDialog', () => {
     const { api, dialog, onSaved } = renderDialog();
     await waitFor(() => expect(api.listLocations).toHaveBeenCalled());
 
-    fireEvent.click(dialog.getByRole('button', { name: /Lokasi penjualan/ }));
+    fireEvent.click(dialog.getByRole('button', { name: /Lokasi/ }));
     fireEvent.click(await screen.findByRole('option', { name: /Toko Pusat/ }));
     await chooseMethod(dialog, 'QRIS');
     fireEvent.click(dialog.getByRole('button', { name: /Akun keuangan/ }));
@@ -298,7 +298,7 @@ describe('PaymentRouteDialog', () => {
     await waitFor(() => expect(api.listAccounts).toHaveBeenCalled());
 
     expect(dialog.getByText('Ubah rute')).toBeTruthy();
-    expect(dialog.getByLabelText('Lokasi penjualan').hasAttribute('disabled')).toBe(true);
+    expect(dialog.getByLabelText('Lokasi').hasAttribute('disabled')).toBe(true);
     expect(dialog.getByRole('button', { name: /Metode pembayaran/ }).hasAttribute('disabled')).toBe(
       true,
     );

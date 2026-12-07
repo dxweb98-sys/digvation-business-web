@@ -101,7 +101,7 @@ describe('Promotion audience field', () => {
     const { api, dialog } = renderDialog(null, true);
 
     openAudience(dialog);
-    fireEvent.click(await screen.findByRole('option', { name: 'Khusus Member' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Khusus member' }));
     expect(
       dialog.getByText('Promo hanya diterapkan jika transaksi memiliki pelanggan member aktif.'),
     ).toBeTruthy();
@@ -120,7 +120,7 @@ describe('Promotion audience field', () => {
 
     expect(dialog.getByText('Aktifkan Membership untuk membuat promo khusus member.')).toBeTruthy();
     openAudience(dialog);
-    const option = await screen.findByRole('option', { name: 'Khusus Member' });
+    const option = await screen.findByRole('option', { name: 'Khusus member' });
     expect(option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')).toBe(
       true,
     );
@@ -131,7 +131,7 @@ describe('Promotion audience field', () => {
   it('edits an existing member-only promotion and keeps its audience', async () => {
     const { api, dialog } = renderDialog(memberPromotion, true);
 
-    expect(audienceSelect(dialog).textContent).toContain('Khusus Member');
+    expect(audienceSelect(dialog).textContent).toContain('Khusus member');
     fireEvent.change(dialog.getByLabelText('Nama'), { target: { value: 'Member Sunday' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
 

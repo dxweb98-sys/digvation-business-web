@@ -185,7 +185,9 @@ export function CatalogPage() {
             </p>
             <p className="mt-0.5 text-xs text-(--color-text-muted)">
               {candidate.code}
-              {candidate.productUsage === 'COMPONENT_ONLY' ? ' · Khusus Komponen' : ''}
+              {candidate.productUsage === 'COMPONENT_ONLY'
+                ? ` · ${copy('Service material only')}`
+                : ''}
             </p>
           </div>
         </div>
@@ -204,7 +206,7 @@ export function CatalogPage() {
       // Follow the selling model: an item that requires a variant has no price of its own to sell.
       render: (candidate) =>
         candidate.variantCount > 0 && candidate.variantSelectionMode === 'REQUIRED' ? (
-          <span className="text-sm text-[var(--color-text-muted)]">Harga per varian</span>
+          <span className="text-sm text-(--color-text-muted)">Harga per varian</span>
         ) : (
           <div>
             <PriceLabel
@@ -213,7 +215,7 @@ export function CatalogPage() {
               available={can('viewPricing')}
             />
             {candidate.variantCount > 0 ? (
-              <p className="text-xs text-[var(--color-text-muted)]">+ pilihan varian</p>
+              <p className="text-xs text-(--color-text-muted)">+ pilihan varian</p>
             ) : null}
           </div>
         ),
@@ -246,7 +248,7 @@ export function CatalogPage() {
         eyebrow={copy('Master Data')}
         title={copy('Catalog')}
         description={copy(
-          'Manage items, categories, pricing, and variants from one catalog workspace.',
+          'Manage items, categories, pricing, variants, and tax assignment from one catalog workspace.',
         )}
       />
 

@@ -3,6 +3,7 @@ import { DButton } from '@digvation/ui';
 import { createBrowserRouter, useNavigate } from 'react-router';
 
 import { AuthenticatedRoute } from '../../auth/authenticated-route';
+import { useBackofficeLocalization } from '../localization/backoffice-localization-base';
 import {
   ACCOUNT_ACTIVATION_PATH,
   BackofficeAccountActivationPage,
@@ -37,13 +38,14 @@ import { NotificationsPage } from '../../modules/notifications';
 
 function BackofficeNotFoundRoute() {
   const navigate = useNavigate();
+  const { copy } = useBackofficeLocalization();
   return (
     <SystemStatePage
       state="not-found"
       variant="content"
       action={
         <DButton variant="secondary" size="sm" onClick={() => navigate('/')}>
-          Kembali ke dashboard
+          {copy('Back to dashboard')}
         </DButton>
       }
     />
@@ -51,12 +53,13 @@ function BackofficeNotFoundRoute() {
 }
 
 function BackofficeApplicationErrorRoute() {
+  const { copy } = useBackofficeLocalization();
   return (
     <SystemStatePage
       state="application-error"
       action={
         <DButton variant="secondary" size="sm" onClick={() => window.location.reload()}>
-          Coba lagi
+          {copy('Try again')}
         </DButton>
       }
     />

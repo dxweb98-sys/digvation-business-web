@@ -168,7 +168,7 @@ describe('ExpensesPage filters', () => {
     // The table may render its search per layout; every text input is that one search field.
     const search = screen.getAllByPlaceholderText('Cari deskripsi, akun, atau lokasi...');
     expect(screen.getAllByRole('textbox')).toEqual(search);
-    for (const filter of ['Status', 'Lokasi penjualan', 'Kategori', 'Sumber dana'])
+    for (const filter of ['Status', 'Lokasi', 'Kategori', 'Sumber dana'])
       expect(screen.getAllByRole('button', { name: new RegExp(filter) }).length).toBeGreaterThan(0);
     for (const deferred of ['Asal', 'Diajukan oleh'])
       expect(screen.queryByRole('button', { name: new RegExp(deferred) })).toBeNull();
@@ -187,7 +187,7 @@ describe('ExpensesPage filters', () => {
         '/api/v1/expenses?categoryCode=TRANSPORT&limit=20&offset=0',
       ),
     );
-    await choose('Lokasi penjualan', 'Toko Pusat');
+    await choose('Lokasi', 'Toko Pusat');
     await choose('Sumber dana', 'BCA');
     await choose('Status', 'Menunggu');
     await waitFor(() =>
@@ -200,7 +200,7 @@ describe('ExpensesPage filters', () => {
   it('clears one filter while keeping the others', async () => {
     rows.items = [testExpense()];
     await renderPage();
-    await choose('Lokasi penjualan', 'Toko Pusat');
+    await choose('Lokasi', 'Toko Pusat');
     await choose('Kategori', 'Transportasi');
     await waitFor(() => expect(lastExpenseRequest()).toContain('categoryCode=TRANSPORT'));
 
@@ -223,7 +223,7 @@ describe('ExpensesPage filters', () => {
       testExpense({ financialAccountId: 'old-account', financialAccountName: 'BNI Lama' }),
     ];
     await renderPage('BNI Lama');
-    fireEvent.click(screen.getAllByRole('button', { name: /Lokasi penjualan/ })[0]!);
+    fireEvent.click(screen.getAllByRole('button', { name: /Lokasi/ })[0]!);
     expect(await screen.findByRole('option', { name: 'Toko Lama (Nonaktif)' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: /Sumber dana/ })[0]!);
     expect(await screen.findByRole('option', { name: 'BNI Lama' })).toBeTruthy();

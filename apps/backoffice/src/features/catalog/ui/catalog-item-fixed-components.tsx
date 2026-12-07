@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Boxes } from 'lucide-react';
 
 import type { CatalogApi, Item, ServiceCompositionComponent, Variant } from '../api/catalog-api';
+import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import { CatalogPanel, CatalogPanelHeader } from './catalog-shared';
 
 const plainQuantity = (value: string) =>
@@ -47,6 +48,7 @@ export function CatalogItemFixedComponents({
   api: CatalogApi;
   variants: readonly Variant[];
 }) {
+  const { copy } = useCatalogLocalization();
   const composition = useQuery({
     queryKey: ['catalog', 'service-composition', item.id],
     queryFn: () => api.getServiceComposition(item.id),
@@ -66,37 +68,43 @@ export function CatalogItemFixedComponents({
   const empty = data && data.default.length === 0 && overridden.length === 0;
 
   return (
-    <CatalogPanel ariaLabel="Komponen tetap">
+    <CatalogPanel ariaLabel={copy('Service materials')}>
       <CatalogPanelHeader
         icon={<Boxes className="size-4" aria-hidden="true" />}
-        title="Komponen Tetap"
-        description="Konfigurasi saat ini. Dicatat pada setiap transaksi jasa ini, tidak tampil ke pelanggan dan tidak menambah harga."
+        title={copy('Service materials')}
+        description={copy(
+          'Current setup. Recorded on every sale of this service; not shown to the customer and does not add to the price.',
+        )}
         compact
       />
       <div className="space-y-4 p-4">
         {composition.isLoading ? (
-          <p className="text-sm text-[var(--color-text-muted)]">Memuat komponen tetap…</p>
+          <p className="text-sm text-[var(--color-text-muted)]">
+            {copy('Loading service materials…')}
+          </p>
         ) : composition.isError ? (
           <p role="alert" className="text-sm text-[var(--color-danger)]">
-            Komponen tetap belum dapat dimuat.
+            {copy('Service materials could not be loaded.')}
           </p>
         ) : empty ? (
           <p className="text-sm text-[var(--color-text-muted)]">
-            Belum ada komponen tetap. Tambahkan lewat Edit Item bila jasa ini memakai produk
-            tertentu setiap kali dikerjakan.
+            {copy(
+              'No service materials yet. Add them in Edit item when this service uses specific products every time.',
+            )}
           </p>
         ) : data ? (
           <>
-            <section aria-label="Komposisi bawaan jasa">
+            <section aria-label={copy('Primary materials')}>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
-                Bawaan jasa
+                {copy('Primary materials')}
               </p>
               {data.default.length ? (
                 <ComponentList components={data.default} />
               ) : (
                 <p className="text-sm text-[var(--color-text-muted)]">
-                  Tidak ada komponen bawaan
-                  {overridden.length ? '; hanya varian tertentu yang memakai komponen.' : '.'}
+                  {overridden.length
+                    ? copy('No primary materials; only some variants use materials.')
+                    : copy('No primary materials.')}
                 </p>
               )}
             </section>
@@ -104,13 +112,13 @@ export function CatalogItemFixedComponents({
             {overridden.map((variant) => (
               <section
                 key={variant.id}
-                aria-label={`Komposisi khusus varian ${variant.name}`}
+                aria-label={`${copy('Custom materials')} ${variant.name}`}
                 className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 p-3"
               >
                 <p className="mb-2 text-sm font-semibold text-[var(--color-text)]">
-                  Varian {variant.name}
+                  {copy('Variant')} {variant.name}
                   <span className="ml-2 rounded-full border border-[var(--color-brand)]/40 bg-[var(--color-brand)]/[.08] px-1.5 py-px align-middle text-[10px] font-semibold text-[var(--color-brand)]">
-                    Komposisi khusus
+                    {copy('Custom materials')}
                   </span>
                 </p>
                 <ComponentList components={overrides.get(variant.id) ?? []} />
@@ -119,7 +127,7 @@ export function CatalogItemFixedComponents({
 
             {overridden.length && usingDefault.length ? (
               <p className="text-xs text-[var(--color-text-muted)]">
-                Varian lain memakai komposisi bawaan:{' '}
+                {copy('Other variants use the primary materials')}:{' '}
                 {usingDefault.map((variant) => variant.name).join(', ')}.
               </p>
             ) : null}

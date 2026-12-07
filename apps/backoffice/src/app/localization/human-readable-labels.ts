@@ -28,7 +28,7 @@ const technicalLabels: Record<string, LocalizedLabel> = {
   RESOLVED: { id: 'Selesai ditangani', en: 'Resolved' },
   DISCREPANCY: { id: 'Ada selisih', en: 'Discrepancy' },
   PRODUCT: { id: 'Produk', en: 'Product' },
-  SERVICE: { id: 'Layanan', en: 'Service' },
+  SERVICE: { id: 'Jasa', en: 'Service' },
   REQUIRED: { id: 'Wajib', en: 'Required' },
   OPTIONAL: { id: 'Opsional', en: 'Optional' },
   NONE: { id: 'Tidak diperlukan', en: 'Not required' },
@@ -200,7 +200,7 @@ const activityTargetLabels: Record<string, LocalizedLabel> = {
 
 const activityNamespaceLabels: Record<string, LocalizedLabel> = {
   PRODUCT: { id: 'Produk', en: 'Product' },
-  SERVICE: { id: 'Layanan', en: 'Service' },
+  SERVICE: { id: 'Jasa', en: 'Service' },
   CATEGORY: { id: 'Kategori', en: 'Category' },
   VARIANT: { id: 'Varian', en: 'Variant' },
   EMPLOYEE: { id: 'Karyawan', en: 'Employee' },

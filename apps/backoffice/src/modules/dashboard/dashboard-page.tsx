@@ -103,7 +103,7 @@ function welcomeCopy(locale: 'id' | 'en', name: string, hour: number) {
       greeting: `${greeting}, ${name}!`,
       title: 'Berikut ringkasan bisnis Anda',
       description:
-        'Pantau performa cabang hari ini dan aktivitas bisnis terbaru dalam satu tampilan.',
+        'Pantau performa lokasi hari ini dan aktivitas bisnis terbaru dalam satu tampilan.',
     };
   }
 
@@ -112,7 +112,7 @@ function welcomeCopy(locale: 'id' | 'en', name: string, hour: number) {
     greeting: `${greeting}, ${name}!`,
     title: "Here's your business overview",
     description:
-      'See how your branch is performing today and catch up on the latest business activity.',
+      'See how your location is performing today and catch up on the latest business activity.',
   };
 }
 

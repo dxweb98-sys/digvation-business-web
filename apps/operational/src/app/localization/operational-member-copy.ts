@@ -14,7 +14,7 @@ const memberCopy: Record<string, LocalizedCopy> = {
     'id-ID': 'Cari nama, nomor member, atau telepon',
     'en-US': 'Search member name, number, or phone',
   },
-  'Member number': { 'id-ID': 'Nomor Member', 'en-US': 'Member number' },
+  'Member number': { 'id-ID': 'Nomor member', 'en-US': 'Member number' },
   'No members yet.': { 'id-ID': 'Belum ada member.', 'en-US': 'No members yet.' },
   'No members match your search.': {
     'id-ID': 'Tidak ada member yang cocok dengan pencarian.',
@@ -28,7 +28,7 @@ const memberCopy: Record<string, LocalizedCopy> = {
     'id-ID': 'Coba muat ulang daftar member.',
     'en-US': 'Try loading members again.',
   },
-  'Member detail': { 'id-ID': 'Detail Member', 'en-US': 'Member detail' },
+  'Member detail': { 'id-ID': 'Detail member', 'en-US': 'Member detail' },
   'Could not load member detail.': {
     'id-ID': 'Detail member tidak dapat dimuat.',
     'en-US': 'Could not load member detail.',
@@ -39,7 +39,7 @@ const memberCopy: Record<string, LocalizedCopy> = {
   },
   'Member since': { 'id-ID': 'Member sejak', 'en-US': 'Member since' },
   'Current points': { 'id-ID': 'Poin saat ini', 'en-US': 'Current points' },
-  'Point activity': { 'id-ID': 'Aktivitas Poin', 'en-US': 'Point activity' },
+  'Point activity': { 'id-ID': 'Aktivitas poin', 'en-US': 'Point activity' },
   Transactions: { 'id-ID': 'Transaksi', 'en-US': 'Transactions' },
   'No point activity yet.': {
     'id-ID': 'Belum ada aktivitas poin.',

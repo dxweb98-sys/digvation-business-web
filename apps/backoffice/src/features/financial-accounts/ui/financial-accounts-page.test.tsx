@@ -56,7 +56,7 @@ describe('FinancialAccountsPage', () => {
     ];
     renderWithProviders(<FinancialAccountsPage />);
 
-    expect(screen.getByRole('heading', { name: 'Akun Keuangan' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Akun keuangan' })).toBeTruthy();
     expect((await screen.findAllByText('QRIS Toko')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Tambah akun' })).toBeTruthy();
 

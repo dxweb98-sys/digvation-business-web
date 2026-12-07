@@ -4,7 +4,7 @@ export const expensesCopy: Record<string, { id: string; en: string }> = {
     id: 'Catat, tinjau, dan setujui pengeluaran keuangan.',
     en: 'Record, review, and approve Finance expenses.',
   },
-  'Selling location': { id: 'Lokasi penjualan', en: 'Selling location' },
+  'Selling location': { id: 'Lokasi', en: 'Location' },
   'Source account': { id: 'Sumber dana', en: 'Source account' },
   'No matching expenses found.': {
     id: 'Tidak ada pengeluaran yang sesuai.',
@@ -37,7 +37,7 @@ export const expensesCopy: Record<string, { id: string; en: string }> = {
   'Expense context': { id: 'Konteks pengeluaran', en: 'Expense context' },
   'Payment source': { id: 'Sumber pembayaran', en: 'Payment source' },
   '(optional)': { id: '(opsional)', en: '(optional)' },
-  'Select selling location': { id: 'Pilih lokasi penjualan', en: 'Select selling location' },
+  'Select selling location': { id: 'Pilih lokasi', en: 'Select location' },
   'Select source financial account': {
     id: 'Pilih sumber dana',
     en: 'Select source financial account',

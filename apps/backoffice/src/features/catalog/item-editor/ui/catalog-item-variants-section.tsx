@@ -1,3 +1,4 @@
+import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import { sellsItemItself, type SellingModel } from '../../model/catalog-selling';
 import type { useCatalogItemEditor } from '../model/use-catalog-item-editor';
 import { VariantPriceEditor } from './catalog-variant-price-editor';
@@ -30,6 +31,7 @@ export function CatalogItemVariantsSection({
   const { variants, defaultPrice } = editor.form;
   const { showIssues } = editor.ui;
   const { setFormField } = editor.actions;
+  const { copy } = useCatalogLocalization();
   const hasVariants = variants.length > 0;
   const showVariants = canCreateVariants || (canViewPricing && hasVariants);
 
@@ -41,13 +43,16 @@ export function CatalogItemVariantsSection({
     <div className="mt-3">
       {inactiveVariantCount ? (
         <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-          {inactiveVariantCount} varian nonaktif tidak ditampilkan di editor ini.
+          {copy('{count} inactive variants are not shown in this editor.').replace(
+            '{count}',
+            String(inactiveVariantCount),
+          )}
         </p>
       ) : null}
 
       {variantPricesLoading && !fresh ? (
         <div className="rounded-xl border border-[var(--color-border)] px-4 py-5 text-sm text-[var(--color-text-muted)]">
-          Memuat varian...
+          {copy('Loading variants...')}
         </div>
       ) : (
         <VariantPriceEditor
@@ -60,7 +65,7 @@ export function CatalogItemVariantsSection({
           variantRequired={model === 'VARIANT_REQUIRED'}
           seed={
             sellsItemItself(model) && hasVariants
-              ? { label: 'Pakai harga tanpa varian', amount: defaultPrice }
+              ? { label: copy('Use the base price'), amount: defaultPrice }
               : null
           }
           showIssues={showIssues}

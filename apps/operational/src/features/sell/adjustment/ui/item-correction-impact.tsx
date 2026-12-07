@@ -1,6 +1,8 @@
 import { createDecimal } from '@digvation/pos-money';
 import type { Ref } from 'react';
 
+import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
+
 import type { ReplaceLinePreview } from '../../transaction/api/cashier-transaction.adapter';
 import { money, quantity } from '../../transaction/model/sale-display';
 
@@ -34,15 +36,16 @@ export function CorrectionImpactPreview({
   locale: string;
   ref: Ref<HTMLElement>;
 }) {
+  const { copy } = useOperationalLocalization();
   return (
     <section
       ref={ref}
-      aria-label="Dampak koreksi"
+      aria-label={copy('Correction impact')}
       aria-live="polite"
       className="rounded-xl bg-[var(--color-surface-muted)] p-3 text-sm"
     >
       <ul
-        aria-label="Hasil koreksi"
+        aria-label={copy('Correction result')}
         className="mb-3 space-y-2 border-b border-[var(--color-border)] pb-3"
       >
         {preview.replacements.map((replacement, index) => (
@@ -69,18 +72,18 @@ export function CorrectionImpactPreview({
       </ul>
       <dl className="space-y-1.5 text-[var(--color-text-muted)]">
         <SettlementFigure
-          label="Total sebelumnya"
+          label={copy('Previous total')}
           value={preview.currentTotalAmount}
           locale={locale}
         />
         <SettlementFigure
-          label="Total setelah koreksi"
+          label={copy('Total after correction')}
           value={preview.correctedTotalAmount}
           className="font-semibold text-[var(--color-text)]"
           locale={locale}
         />
         <SettlementFigure
-          label="Sudah dibayar"
+          label={copy('Already paid')}
           value={preview.netSuccessfulPaidAmount}
           locale={locale}
         />
@@ -91,7 +94,7 @@ export function CorrectionImpactPreview({
         createDecimal(preview.refundAmount).greaterThan(createDecimal('0')) ? (
           <dl>
             <SettlementFigure
-              label="Dikembalikan ke pelanggan"
+              label={copy('Refunded to customer')}
               value={preview.refundAmount}
               className="font-semibold text-[var(--color-warning)]"
               locale={locale}
@@ -100,7 +103,7 @@ export function CorrectionImpactPreview({
         ) : (
           <dl>
             <SettlementFigure
-              label="Sisa pembayaran"
+              label={copy('Remaining payment')}
               value={preview.remainingPaymentAmount}
               className="font-semibold text-[var(--color-text)]"
               locale={locale}

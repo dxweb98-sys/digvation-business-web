@@ -127,7 +127,7 @@ describe('Operational canonical Customers', () => {
       expect(api.list).toHaveBeenCalledWith({ q: '0812', offset: 0 }, expect.anything()),
     );
     fireEvent.click(screen.getByLabelText('Jenis pelanggan'));
-    fireEvent.click(await screen.findByRole('option', { name: 'Pelanggan Umum' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Pelanggan umum' }));
     await waitFor(() =>
       expect(api.list).toHaveBeenCalledWith(
         { q: '0812', type: 'REGULAR', offset: 0 },
