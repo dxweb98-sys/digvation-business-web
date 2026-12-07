@@ -9,6 +9,18 @@ export {
 export { ConnectivityProvider, useConnectivity } from './connectivity-context';
 export type { ConnectivityState } from './connectivity-context';
 export {
+  defaultLiveUpdateBackoff,
+  LiveUpdateStream,
+  type LiveUpdateEvent,
+  type LiveUpdateStatus,
+} from './live-update-stream';
+export {
+  LIVE_FALLBACK_POLL_INTERVAL_MS,
+  LiveUpdatesProvider,
+  useLiveUpdates,
+  useLivePollingInterval,
+} from './live-updates-context';
+export {
   AuthenticatedRuntimeProjectionProvider,
   DeploymentBootstrapProvider,
   useDeploymentBootstrap,

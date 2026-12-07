@@ -1,5 +1,5 @@
 import { DButton } from '@digvation-labs/ui';
-import { Pencil, PlayCircle, ShoppingBag, UserPlus } from 'lucide-react';
+import { BadgePercent, Pencil, PlayCircle, ShoppingBag, UserPlus } from 'lucide-react';
 import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
 import { additionWork, saleLineAdditions, saleLineBase } from '../model/sale-line-additions';
 import { saleLineWorkStatus } from '../../queue/model/queued-sale-work';
@@ -273,6 +273,9 @@ function ReferenceTransactionOrderLine({
 }
 
 /** The read-only Order section: every active Sale line with its pricing, work and discounts. */
+
+const orderActionClassName =
+  'inline-flex min-h-8 items-center gap-1 rounded-lg border border-[var(--color-border)] px-2 py-1 text-xs font-semibold text-[var(--color-brand)] transition-colors hover:bg-[var(--color-brand)]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]/30 disabled:cursor-not-allowed disabled:opacity-50';
 export function ReferenceTransactionOrder({
   sale,
   activeLines,
@@ -283,10 +286,13 @@ export function ReferenceTransactionOrder({
   onAssignAddition,
   onStartLineWork,
   onAdjustOrder,
+  onDiscount,
 }: Omit<OrderLineProps, 'line'> & {
   activeLines: readonly SaleLine[];
   /** Opens the shared Adjust Order editor; omitted when the Sale may not be adjusted. */
   onAdjustOrder?: () => void;
+  /** Opens "Diskon & promo"; omitted unless the session may discount this queued Sale. */
+  onDiscount?: () => void;
 }) {
   const { copy } = useOperationalLocalization();
   return (
@@ -295,16 +301,31 @@ export function ReferenceTransactionOrder({
       icon={<ShoppingBag className="size-4" />}
       aside={`${activeLines.length} ${copy('items')}`}
       action={
-        onAdjustOrder ? (
-          <button
-            type="button"
-            onClick={onAdjustOrder}
-            disabled={isMutating}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[var(--color-border)] px-2 py-1 text-xs font-semibold text-[var(--color-brand)] transition-colors hover:bg-[var(--color-brand)]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]/30 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Pencil className="size-3" aria-hidden="true" />
-            {copy('Adjust order')}
-          </button>
+        onAdjustOrder || onDiscount ? (
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {onDiscount ? (
+              <button
+                type="button"
+                onClick={onDiscount}
+                disabled={isMutating}
+                className={orderActionClassName}
+              >
+                <BadgePercent className="size-3" aria-hidden="true" />
+                {copy('Discounts & promotions')}
+              </button>
+            ) : null}
+            {onAdjustOrder ? (
+              <button
+                type="button"
+                onClick={onAdjustOrder}
+                disabled={isMutating}
+                className={orderActionClassName}
+              >
+                <Pencil className="size-3" aria-hidden="true" />
+                {copy('Adjust order')}
+              </button>
+            ) : null}
+          </div>
         ) : null
       }
     >

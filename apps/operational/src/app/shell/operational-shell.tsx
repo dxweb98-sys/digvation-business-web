@@ -1,5 +1,10 @@
 import { hasSessionFeature, useAuth } from '@digvation/business-auth';
-import { useConnectivity, useDeploymentBootstrap } from '@digvation/business-runtime';
+import {
+  LiveUpdatesProvider,
+  useConnectivity,
+  useDeploymentBootstrap,
+} from '@digvation/business-runtime';
+import { ApiClient } from '@digvation/business-api';
 import { DAvatar, DButton, DDialog, DDropdown, useToast } from '@digvation/ui';
 import {
   Building2,
@@ -11,7 +16,7 @@ import {
   UserCircle,
   UserRound,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 
 import { operationalApplicationCopy } from '../localization/operational-application-identity';
@@ -52,6 +57,16 @@ export function OperationalShell({ navigationSections }: OperationalShellProps) 
   const connectivity = useConnectivity();
   const { copy, label } = useOperationalLocalization();
   const { session, logout, authPort } = useAuth();
+  const issueLiveTicket = useCallback(async () => {
+    const client = new ApiClient({
+      baseUrl: bootstrap.apiBaseUrl,
+      ...(authPort.getAccessToken
+        ? { getAccessToken: authPort.getAccessToken.bind(authPort) }
+        : {}),
+    });
+    const issued = await client.post<{ ticket: string }>('/api/v1/live-updates/tickets', {});
+    return issued.ticket;
+  }, [authPort, bootstrap.apiBaseUrl]);
   const { showToast } = useToast();
   const [isLoggingOut, setLoggingOut] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -243,168 +258,172 @@ export function OperationalShell({ navigationSections }: OperationalShellProps) 
     copy(operationalAccessQuery.isLoading ? 'Loading branch' : 'Choose branch');
 
   return (
-    <div className="operational-shell flex h-screen w-full min-w-0 overflow-hidden bg-(--color-background)">
-      <aside className="operational-shell__sidebar hidden min-h-0 shrink-0 flex-col border-r border-(--color-border) bg-(--color-surface) shadow-[1px_0_0_var(--color-border)] md:flex md:w-58 lg:w-70">
-        <div className="flex min-h-16 items-center gap-3 border-b border-(--color-border) px-5 py-3">
-          <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-(--radius-control) bg-(--color-brand)/10 text-(--color-brand)">
-            {bootstrap.branding.logoUrl ? (
-              <img
-                src={bootstrap.branding.logoUrl}
-                alt={`${bootstrap.branding.productName} logo`}
-                className="size-full object-contain p-1"
-              />
-            ) : (
-              <Building2 className="size-4.5" strokeWidth={2.2} />
-            )}
+    <LiveUpdatesProvider apiBaseUrl={bootstrap.apiBaseUrl} issueTicket={issueLiveTicket}>
+      <div className="operational-shell flex h-screen w-full min-w-0 overflow-hidden bg-(--color-background)">
+        <aside className="operational-shell__sidebar hidden min-h-0 shrink-0 flex-col border-r border-(--color-border) bg-(--color-surface) shadow-[1px_0_0_var(--color-border)] md:flex md:w-58 lg:w-70">
+          <div className="flex min-h-16 items-center gap-3 border-b border-(--color-border) px-5 py-3">
+            <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-(--radius-control) bg-(--color-brand)/10 text-(--color-brand)">
+              {bootstrap.branding.logoUrl ? (
+                <img
+                  src={bootstrap.branding.logoUrl}
+                  alt={`${bootstrap.branding.productName} logo`}
+                  className="size-full object-contain p-1"
+                />
+              ) : (
+                <Building2 className="size-4.5" strokeWidth={2.2} />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-5 text-(--color-text)">
+                {bootstrap.branding.productName}
+              </p>
+              <p className="truncate text-xs leading-4 text-(--color-text-muted)">
+                {brandSubtitle}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold leading-5 text-(--color-text)">
-              {bootstrap.branding.productName}
-            </p>
-            <p className="truncate text-xs leading-4 text-(--color-text-muted)">{brandSubtitle}</p>
+
+          <div className="px-3 pt-3">
+            <BranchButton
+              branchLabel={branchLabel}
+              canChoose={locations.length > 1}
+              onClick={openBranchPicker}
+            />
           </div>
-        </div>
 
-        <div className="px-3 pt-3">
-          <BranchButton
-            branchLabel={branchLabel}
-            canChoose={locations.length > 1}
-            onClick={openBranchPicker}
-          />
-        </div>
+          <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+            <OperationalNavigationGroups navigationSections={navigationSections} />
+          </nav>
+        </aside>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-          <OperationalNavigationGroups navigationSections={navigationSections} />
-        </nav>
-      </aside>
-
-      <main className="operational-shell__main flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
-        <header className="flex h-16 w-full shrink-0 items-center justify-between gap-4 border-b border-(--color-border) bg-(--color-surface) px-5 shadow-[0_1px_0_var(--color-border)] md:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 md:gap-3">
-            <div className="operational-shell__mobile-navigation md:hidden">
-              <DDropdown
-                placement="bottom-start"
-                contentPadding={false}
-                closeOnItemClick
-                minWidth={0}
-                contentClassName="w-[min(320px,calc(100vw-24px))] max-h-[calc(100vh-88px)] overflow-y-auto"
-                trigger={() => (
-                  <DButton variant="ghost" size="icon" aria-label={copy('Open navigation')}>
-                    <Menu className="size-4.5" />
-                  </DButton>
-                )}
+        <main className="operational-shell__main flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
+          <header className="flex h-16 w-full shrink-0 items-center justify-between gap-4 border-b border-(--color-border) bg-(--color-surface) px-5 shadow-[0_1px_0_var(--color-border)] md:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2 md:gap-3">
+              <div className="operational-shell__mobile-navigation md:hidden">
+                <DDropdown
+                  placement="bottom-start"
+                  contentPadding={false}
+                  closeOnItemClick
+                  minWidth={0}
+                  contentClassName="w-[min(320px,calc(100vw-24px))] max-h-[calc(100vh-88px)] overflow-y-auto"
+                  trigger={() => (
+                    <DButton variant="ghost" size="icon" aria-label={copy('Open navigation')}>
+                      <Menu className="size-4.5" />
+                    </DButton>
+                  )}
+                >
+                  <div className="border-b border-(--color-border) p-3">
+                    <BranchButton
+                      branchLabel={branchLabel}
+                      canChoose={locations.length > 1}
+                      onClick={openBranchPicker}
+                    />
+                  </div>
+                  <nav className="p-3">
+                    <OperationalNavigationGroups navigationSections={navigationSections} />
+                  </nav>
+                </DDropdown>
+              </div>
+              <span
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${
+                  connectivity.state === 'OFFLINE'
+                    ? 'bg-(--color-accent-coral)/45'
+                    : 'bg-(--color-accent-mint)/55'
+                }`}
               >
-                <div className="border-b border-(--color-border) p-3">
-                  <BranchButton
-                    branchLabel={branchLabel}
-                    canChoose={locations.length > 1}
-                    onClick={openBranchPicker}
-                  />
-                </div>
-                <nav className="p-3">
-                  <OperationalNavigationGroups navigationSections={navigationSections} />
-                </nav>
-              </DDropdown>
+                <span className="size-1.5 rounded-full bg-current" /> {label(connectivity.state)}
+              </span>
+              <span className="operational-shell__header-date hidden text-xs text-(--color-text-muted) md:inline">
+                {formatCurrentDate(session.preferences.locale)}
+              </span>
             </div>
-            <span
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${
-                connectivity.state === 'OFFLINE'
-                  ? 'bg-(--color-accent-coral)/45'
-                  : 'bg-(--color-accent-mint)/55'
-              }`}
-            >
-              <span className="size-1.5 rounded-full bg-current" /> {label(connectivity.state)}
-            </span>
-            <span className="operational-shell__header-date hidden text-xs text-(--color-text-muted) md:inline">
-              {formatCurrentDate(session.preferences.locale)}
-            </span>
-          </div>
 
-          <div className="flex min-w-0 items-center gap-1.5">
-            <OperationalNotificationBell />
-            {accountMenu}
-          </div>
-        </header>
-
-        <div className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-contain">
-          <Outlet />
-        </div>
-      </main>
-
-      <DDialog
-        open={isBranchPickerOpen}
-        onClose={closeBranchPicker}
-        ariaLabel={copy('Choose active branch')}
-        closeOnEscape
-        closeOnOverlay
-        showClose={false}
-        noPadding
-        className="w-full max-w-md rounded-t-(--radius-panel) bg-(--color-surface) shadow-2xl sm:rounded-(--radius-panel)"
-      >
-        <div className="border-b border-(--color-border) px-5 py-4">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-(--color-brand)">
-            {copy('Branch')}
-          </p>
-          <h2 className="mt-1 text-lg font-bold">{copy('Choose active branch')}</h2>
-          <p className="mt-1 text-sm text-(--color-text-muted)">
-            {copy('Select the location used for your active operation.')}
-          </p>
-        </div>
-        <div className="max-h-[min(420px,60vh)] overflow-y-auto p-3">
-          {operationalAccessQuery.isLoading ? (
-            <p className="p-3 text-sm text-(--color-text-muted)">{copy('Loading branches...')}</p>
-          ) : locations.length === 0 ? (
-            <div className="p-3 text-sm text-(--color-text-muted)">
-              {copy('No active branches are available for this workspace.')}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <OperationalNotificationBell />
+              {accountMenu}
             </div>
-          ) : (
-            <div className="space-y-1">
-              {locations.map((location) => {
-                const isSelected = location.id === selectedLocationId;
-                return (
-                  <DButton
-                    variant="ghost"
-                    key={location.id}
-                    type="button"
-                    onClick={() => handleLocationSelect(location.id)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-(--radius-control) px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-focus) ${
-                      isSelected
-                        ? 'bg-(--color-brand)/10 text-(--color-brand)'
-                        : 'hover:bg-(--color-surface-muted)'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <MapPin className="size-4 shrink-0" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">
-                          {location.name}
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-(--color-text-muted)">
-                          {location.code}
+          </header>
+
+          <div className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-contain">
+            <Outlet />
+          </div>
+        </main>
+
+        <DDialog
+          open={isBranchPickerOpen}
+          onClose={closeBranchPicker}
+          ariaLabel={copy('Choose active branch')}
+          closeOnEscape
+          closeOnOverlay
+          showClose={false}
+          noPadding
+          className="w-full max-w-md rounded-t-(--radius-panel) bg-(--color-surface) shadow-2xl sm:rounded-(--radius-panel)"
+        >
+          <div className="border-b border-(--color-border) px-5 py-4">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-(--color-brand)">
+              {copy('Branch')}
+            </p>
+            <h2 className="mt-1 text-lg font-bold">{copy('Choose active branch')}</h2>
+            <p className="mt-1 text-sm text-(--color-text-muted)">
+              {copy('Select the location used for your active operation.')}
+            </p>
+          </div>
+          <div className="max-h-[min(420px,60vh)] overflow-y-auto p-3">
+            {operationalAccessQuery.isLoading ? (
+              <p className="p-3 text-sm text-(--color-text-muted)">{copy('Loading branches...')}</p>
+            ) : locations.length === 0 ? (
+              <div className="p-3 text-sm text-(--color-text-muted)">
+                {copy('No active branches are available for this workspace.')}
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {locations.map((location) => {
+                  const isSelected = location.id === selectedLocationId;
+                  return (
+                    <DButton
+                      variant="ghost"
+                      key={location.id}
+                      type="button"
+                      onClick={() => handleLocationSelect(location.id)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-(--radius-control) px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-focus) ${
+                        isSelected
+                          ? 'bg-(--color-brand)/10 text-(--color-brand)'
+                          : 'hover:bg-(--color-surface-muted)'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <MapPin className="size-4 shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold">
+                            {location.name}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-(--color-text-muted)">
+                            {location.code}
+                          </span>
                         </span>
                       </span>
-                    </span>
-                    {isSelected ? <Check className="size-4 shrink-0" /> : null}
-                  </DButton>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <div className="border-t border-(--color-border) px-5 py-3 text-right">
-          <DButton variant="secondary" onClick={closeBranchPicker}>
-            {copy('Close')}
-          </DButton>
-        </div>
-      </DDialog>
+                      {isSelected ? <Check className="size-4 shrink-0" /> : null}
+                    </DButton>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className="border-t border-(--color-border) px-5 py-3 text-right">
+            <DButton variant="secondary" onClick={closeBranchPicker}>
+              {copy('Close')}
+            </DButton>
+          </div>
+        </DDialog>
 
-      <OperationalProfileDialog
-        open={isProfileOpen}
-        onClose={() => setProfileOpen(false)}
-        apiBaseUrl={bootstrap.apiBaseUrl}
-        getAccessToken={() => authPort.getAccessToken?.() ?? Promise.resolve(null)}
-      />
-    </div>
+        <OperationalProfileDialog
+          open={isProfileOpen}
+          onClose={() => setProfileOpen(false)}
+          apiBaseUrl={bootstrap.apiBaseUrl}
+          getAccessToken={() => authPort.getAccessToken?.() ?? Promise.resolve(null)}
+        />
+      </div>
+    </LiveUpdatesProvider>
   );
 }
 

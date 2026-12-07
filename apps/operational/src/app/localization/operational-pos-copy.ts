@@ -1545,6 +1545,15 @@ const posCopy: Record<string, LocalizedCopy> = {
     'id-ID': 'Status transaksi harian',
     'en-US': 'Daily transaction status',
   },
+  'Discounts & promotions': { 'id-ID': 'Diskon & promo', 'en-US': 'Discounts & promotions' },
+  'Transaction could not be updated': {
+    'id-ID': 'Transaksi tidak dapat diperbarui',
+    'en-US': 'Transaction could not be updated',
+  },
+  'Applying discounts or promotions to a queued transaction is not permitted.': {
+    'id-ID': 'Anda tidak memiliki izin memberi diskon atau promo pada transaksi di antrian.',
+    'en-US': 'Applying discounts or promotions to a queued transaction is not permitted.',
+  },
 };
 
 export function operationalPosCopy(value: string, locale: OperationalLocale): string | undefined {

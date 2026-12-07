@@ -1,6 +1,10 @@
 import { ApiClient } from '@digvation/business-api';
 import { useAuth } from '@digvation/business-auth';
-import { useDeploymentBootstrap } from '@digvation/business-runtime';
+import {
+  useDeploymentBootstrap,
+  useLivePollingInterval,
+  useLiveUpdates,
+} from '@digvation/business-runtime';
 import { DButton, DDropdown, useToast } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
@@ -49,7 +53,11 @@ export function OperationalNotificationBell() {
     queryKey: ['notifications', notificationScope, 'unread-count'],
     queryFn: () => api.unreadCount(),
     ...liveQueryPolicy,
-    refetchInterval: NOTIFICATION_REFRESH_INTERVAL_MS,
+    refetchInterval: useLivePollingInterval(NOTIFICATION_REFRESH_INTERVAL_MS),
+  });
+  useLiveUpdates((event) => {
+    if (event.type === 'notifications.changed' || event.type === 'resync')
+      void queryClient.invalidateQueries({ queryKey: ['notifications', notificationScope] });
   });
   const recent = useQuery({
     queryKey: ['notifications', notificationScope, 'recent'],
