@@ -596,7 +596,7 @@ describe('ReferenceTransactionDetail opening and closing', () => {
       expect(screen.getByRole('heading', { name: 'Pratinjau struk' })).toBeTruthy();
 
       // Closing clears the Sale and everything derived from it in one batch.
-      rerender(receipt(null, 'Cabang utama'));
+      rerender(receipt(null, 'Lokasi utama'));
       expect(screen.getByRole('dialog')).toBe(opened);
       expect(screen.getByRole('dialog').textContent).toBe(shown);
       expect(screen.getByRole('heading', { name: 'Pratinjau struk' })).toBeTruthy();
@@ -866,7 +866,7 @@ describe('ReferenceTransactionDetail selected additions', () => {
     expect(rows[0]!.textContent).toContain('10.000');
     // Nobody has decided who performs it yet: said plainly, never assumed, never a seller.
     expect(rows[0]!.textContent).toContain('Belum ditentukan');
-    expect(rows[0]!.textContent).not.toContain('Sama dengan layanan utama');
+    expect(rows[0]!.textContent).not.toContain('Sama dengan jasa utama');
     expect(rows[0]!.textContent).not.toContain('Dijual oleh');
     expect(additionsList().closest('li.pos-line-item')?.textContent).toContain('Hair Color');
     // The line total stays the line amount (200.000 + 10.000).
@@ -939,9 +939,9 @@ describe('ReferenceTransactionDetail selected additions', () => {
     const [inherited, own] = within(additionsList()).getAllByRole('listitem');
     expect(inherited!.textContent).toContain('Dikerjakan oleh');
     expect(inherited!.textContent).toContain('Andini');
-    expect(inherited!.textContent).toContain('Mengikuti layanan utama');
+    expect(inherited!.textContent).toContain('Mengikuti jasa utama');
     expect(own!.textContent).toContain('Rindu Putri');
-    expect(own!.textContent).not.toContain('Sama dengan layanan utama');
+    expect(own!.textContent).not.toContain('Sama dengan jasa utama');
     expect(own!.textContent).not.toContain('Andini');
   });
 
@@ -975,16 +975,16 @@ describe('ReferenceTransactionDetail selected additions', () => {
     const [differentShares, same] = within(additionsList()).getAllByRole('listitem');
     expect(differentShares!.textContent).toContain('Karyawan sama, porsi berbeda');
     expect(differentShares!.textContent).toMatch(/70%.*30%/);
-    expect(differentShares!.textContent).not.toContain('Sama dengan layanan utama');
-    expect(same!.textContent).toContain('Sama dengan layanan utama');
-    expect(same!.textContent).not.toContain('Mengikuti layanan utama');
+    expect(differentShares!.textContent).not.toContain('Sama dengan jasa utama');
+    expect(same!.textContent).toContain('Sama dengan jasa utama');
+    expect(same!.textContent).not.toContain('Mengikuti jasa utama');
   });
 
   it('says the main Service performer is not chosen yet instead of naming nobody', () => {
     renderRuntimeDetail(withUsage([{ ...redBrand, performerAssignment: 'SERVICE' }]));
     const [row] = within(additionsList()).getAllByRole('listitem');
-    expect(row!.textContent).toContain('Pelaksana layanan utama belum dipilih');
-    expect(row!.textContent).toContain('Mengikuti layanan utama');
+    expect(row!.textContent).toContain('Pelaksana jasa utama belum dipilih');
+    expect(row!.textContent).toContain('Mengikuti jasa utama');
   });
 
   describe('deciding who performs an addition', () => {
@@ -1184,9 +1184,9 @@ describe('ReferenceTransactionDetail discounts and promotions', () => {
     return sale;
   };
 
-  it('groups each item discount under "Diskon dan Promo" with an information affordance', () => {
+  it('groups each item discount under "Diskon dan promo" with an information affordance', () => {
     renderRuntimeDetail(twoLines());
-    const groups = screen.getAllByRole('group', { name: 'Diskon dan Promo' });
+    const groups = screen.getAllByRole('group', { name: 'Diskon dan promo' });
     expect(groups.length).toBeGreaterThanOrEqual(2);
     expect(groups[0]!.textContent).toContain('kilat (10%)');
     expect(groups[0]!.textContent).toContain('22.000');
@@ -1197,7 +1197,7 @@ describe('ReferenceTransactionDetail discounts and promotions', () => {
 
   it('shows the promotion facts from the Sale snapshot when the information button is opened', () => {
     renderRuntimeDetail(twoLines());
-    const group = screen.getAllByRole('group', { name: 'Diskon dan Promo' })[0]!;
+    const group = screen.getAllByRole('group', { name: 'Diskon dan promo' })[0]!;
     fireEvent.click(within(group).getByRole('button', { name: 'Rincian diskon dan promo' }));
     expect(document.body.textContent).toContain('Diskon: 10%');
     expect(document.body.textContent).toContain('Per item');
@@ -1238,21 +1238,21 @@ describe('ReferenceTransactionDetail discounts and promotions', () => {
 
   it('receipt: names the promotion under each item without amounts, and sums it once in the summary', () => {
     renderReceipt(twoLines());
-    expect(screen.getAllByText('Diskon dan Promo')).toHaveLength(3); // two items + summary
+    expect(screen.getAllByText('Diskon dan promo')).toHaveLength(3); // two items + summary
     expect(screen.getAllByText(/kilat \(10%\)/)).toHaveLength(3);
     expect(document.body.textContent).toContain('43.200');
     expect(document.body.textContent).not.toContain('22.000');
     expect(document.body.textContent).toContain('73.872');
   });
 
-  it('receipt summary reads Subtotal, Pajak, Diskon dan Promo, Total in that order', () => {
+  it('receipt summary reads Subtotal, Pajak, Diskon dan promo, Total in that order', () => {
     const sale = twoLines();
     sale.taxAmount = '34000.5600';
     renderReceipt(sale, true);
     const text = document.body.textContent ?? '';
     const subtotal = text.indexOf('Subtotal');
     const tax = text.indexOf('Pajak', subtotal);
-    const discounts = text.indexOf('Diskon dan Promo', tax);
+    const discounts = text.indexOf('Diskon dan promo', tax);
     const total = text.indexOf('TOTAL', discounts);
     expect(subtotal).toBeGreaterThan(-1);
     expect(tax).toBeGreaterThan(subtotal);
@@ -1834,7 +1834,7 @@ describe('ReferenceTransactionDetail payment correction', () => {
       const rows = panel().querySelectorAll('ul')[0]!.querySelectorAll(':scope > li');
       expect(rows).toHaveLength(1);
       expect(rows[0]!.textContent).toMatch(/BCA.*Transfer bank.*205[.,]350/);
-      expect(within(panel()).queryByText(/Split Payment/)).toBeNull();
+      expect(within(panel()).queryByText(/Split payment/)).toBeNull();
     });
 
     it('counts the split badge from the effective routes, not from the payment rows', () => {
@@ -1847,7 +1847,7 @@ describe('ReferenceTransactionDetail payment correction', () => {
           sameRoutePayments(),
         ),
       );
-      expect(within(panel()).getByText(/Split Payment · 2 metode/)).toBeTruthy();
+      expect(within(panel()).getByText(/Split payment · 2 metode/)).toBeTruthy();
     });
 
     it('keeps two accounts of the same method as two separate routes', () => {
@@ -1864,7 +1864,7 @@ describe('ReferenceTransactionDetail payment correction', () => {
       expect(list.querySelectorAll(':scope > li')).toHaveLength(2);
       expect(list.textContent).toContain('BCA Operasional');
       expect(list.textContent).toContain('BNI Operasional');
-      expect(within(panel()).getByText(/Split Payment · 2 metode/)).toBeTruthy();
+      expect(within(panel()).getByText(/Split payment · 2 metode/)).toBeTruthy();
     });
 
     it('keeps the correction action visible for a single effective route', () => {
@@ -2002,7 +2002,7 @@ describe('ReferenceTransactionDetail payment correction', () => {
       const rows = panel().querySelectorAll('ul')[0]!.querySelectorAll(':scope > li');
       expect(rows).toHaveLength(1);
       expect(rows[0]!.textContent).toMatch(/BCA.*Transfer bank.*205[.,]350/);
-      expect(within(panel()).queryByText(/Split Payment/)).toBeNull();
+      expect(within(panel()).queryByText(/Split payment/)).toBeNull();
     });
 
     it('counts the split badge from the effective routes, not from the payment rows', () => {
@@ -2015,7 +2015,7 @@ describe('ReferenceTransactionDetail payment correction', () => {
           sameRoutePayments(),
         ),
       );
-      expect(within(panel()).getByText(/Split Payment · 2 metode/)).toBeTruthy();
+      expect(within(panel()).getByText(/Split payment · 2 metode/)).toBeTruthy();
     });
 
     it('keeps two accounts of the same method as two separate routes', () => {
@@ -2032,7 +2032,7 @@ describe('ReferenceTransactionDetail payment correction', () => {
       expect(list.querySelectorAll(':scope > li')).toHaveLength(2);
       expect(list.textContent).toContain('BCA Operasional');
       expect(list.textContent).toContain('BNI Operasional');
-      expect(within(panel()).getByText(/Split Payment · 2 metode/)).toBeTruthy();
+      expect(within(panel()).getByText(/Split payment · 2 metode/)).toBeTruthy();
     });
 
     it('keeps the correction action visible for a single effective route', () => {

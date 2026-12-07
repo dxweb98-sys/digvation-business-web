@@ -501,7 +501,7 @@ async function openCorrection(
   lineName = 'Smoothing Curly',
 ) {
   fireEvent.click(screen.getByRole('button', { name: `Koreksi item ${lineName}` }));
-  if (replacement) await choose('Item koreksi', replacement.query, replacement.option);
+  if (replacement) await choose('Item pengganti', replacement.query, replacement.option);
   await screen.findByRole('textbox', { name: 'Jumlah' });
   // A different item with variants starts fresh, so its variant is chosen like at the counter.
   const variants = screen.queryByRole('region', { name: 'Pilih varian' });
@@ -531,7 +531,7 @@ async function previewAndConfirm() {
 
 async function addThroughDialog(query: string, option: RegExp, quantity?: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-  await choose('Cari produk atau layanan', query, option);
+  await choose('Cari produk atau jasa', query, option);
   const dialog = screen.getByRole('dialog', { name: 'Tambahkan item' });
   const field = await within(dialog).findByRole('textbox', { name: 'Jumlah' });
   const variants = within(dialog).queryByRole('region', { name: 'Pilih varian' });
@@ -986,7 +986,7 @@ describe('ReferenceOrderAdjustmentDialog — adding a new item', () => {
     renderDialog({ sale: queued() });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
     const dialog = addDialog();
-    expect(within(dialog).getByRole('combobox', { name: 'Cari produk atau layanan' })).toBeTruthy();
+    expect(within(dialog).getByRole('combobox', { name: 'Cari produk atau jasa' })).toBeTruthy();
     // Nothing to configure, and nothing to add, before an item is chosen.
     expect(within(dialog).queryByRole('textbox', { name: 'Jumlah' })).toBeNull();
     expect(
@@ -1001,13 +1001,11 @@ describe('ReferenceOrderAdjustmentDialog — adding a new item', () => {
   it('finds Services and Products alike, with compact suggestions, never a COMPONENT_ONLY Product', async () => {
     renderDialog({ sale: queued() });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-    expect(await suggestions('Cari produk atau layanan', 'hair')).toEqual([
-      'Hair ColorRPL · Layanan',
-    ]);
-    expect(await suggestions('Cari produk atau layanan', 'shampoo')).toEqual([
+    expect(await suggestions('Cari produk atau jasa', 'hair')).toEqual(['Hair ColorRPL · Jasa']);
+    expect(await suggestions('Cari produk atau jasa', 'shampoo')).toEqual([
       'Shampoo PremiumSHP · Produk',
     ]);
-    expect(await suggestions('Cari produk atau layanan', 'r')).not.toContain(
+    expect(await suggestions('Cari produk atau jasa', 'r')).not.toContain(
       expect.stringContaining('Resin Komponen'),
     );
   });
@@ -1015,10 +1013,8 @@ describe('ReferenceOrderAdjustmentDialog — adding a new item', () => {
   it('matches by item code and by active variant, as the selling catalog does', async () => {
     renderDialog({ sale: queued() });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-    expect(await suggestions('Cari produk atau layanan', 'rpl')).toEqual([
-      'Hair ColorRPL · Layanan',
-    ]);
-    expect(await suggestions('Cari produk atau layanan', '500ml')).toEqual([
+    expect(await suggestions('Cari produk atau jasa', 'rpl')).toEqual(['Hair ColorRPL · Jasa']);
+    expect(await suggestions('Cari produk atau jasa', '500ml')).toEqual([
       'Shampoo PremiumSHP · Produk',
     ]);
   });
@@ -1031,7 +1027,7 @@ describe('ReferenceOrderAdjustmentDialog — adding a new item', () => {
     async ({ query, option, id }) => {
       const view = renderDialog({ sale: sale('OPEN', 'IN_PROGRESS') });
       fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-      await choose('Cari produk atau layanan', query, option);
+      await choose('Cari produk atau jasa', query, option);
       const quantity = await within(addDialog()).findByRole('textbox', { name: 'Jumlah' });
       // An item with variants is configured like at the counter: its variant is chosen first.
       const variants = within(addDialog()).queryByRole('region', { name: 'Pilih varian' });
@@ -1064,11 +1060,11 @@ describe('ReferenceOrderAdjustmentDialog — adding a new item', () => {
   it('starts a fresh configuration when a different item is chosen', async () => {
     renderDialog({ sale: queued() });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-    await choose('Cari produk atau layanan', 'hair', /Hair Color/);
+    await choose('Cari produk atau jasa', 'hair', /Hair Color/);
     fireEvent.change(await screen.findByRole('textbox', { name: 'Jumlah' }), {
       target: { value: '4' },
     });
-    await choose('Cari produk atau layanan', 'smoothing', /Smoothing Curly/);
+    await choose('Cari produk atau jasa', 'smoothing', /Smoothing Curly/);
     await waitFor(() =>
       expect((screen.getByRole('textbox', { name: 'Jumlah' }) as HTMLInputElement).value).toBe('1'),
     );
@@ -1176,9 +1172,9 @@ describe('ReferenceOrderAdjustmentDialog — IN_PROGRESS correction', () => {
       screen.getByText('Pekerjaan yang sudah berjalan tetap tercatat pada item ini.'),
     ).toBeTruthy();
     // The current item is selected from the start.
-    expect((screen.getByRole('combobox', { name: 'Item koreksi' }) as HTMLInputElement).value).toBe(
-      'Smoothing Curly',
-    );
+    expect(
+      (screen.getByRole('combobox', { name: 'Item pengganti' }) as HTMLInputElement).value,
+    ).toBe('Smoothing Curly');
     await openCorrection({ query: 'shampoo', option: /Shampoo Premium/ }, 'Salah pilih layanan');
     fireEvent.click(screen.getByRole('button', { name: 'Lihat dampak' }));
     await screen.findByLabelText('Dampak koreksi');
@@ -1225,7 +1221,7 @@ describe('ReferenceOrderAdjustmentDialog — IN_PROGRESS correction', () => {
     });
     await openCorrection();
     expect((screen.getByRole('textbox', { name: 'Jumlah' }) as HTMLInputElement).value).toBe('3');
-    await choose('Item koreksi', 'hair', /Hair Color/);
+    await choose('Item pengganti', 'hair', /Hair Color/);
     await waitFor(() =>
       expect((screen.getByRole('textbox', { name: 'Jumlah' }) as HTMLInputElement).value).toBe('1'),
     );
@@ -1253,9 +1249,9 @@ describe('ReferenceOrderAdjustmentDialog — IN_PROGRESS correction', () => {
   it('corrects only the variant of the same item, Red → Blue, without searching again', async () => {
     const view = renderDialog({ sale: colorLine() });
     await openCorrection(undefined, 'Salah warna', 'Color Treatment');
-    expect((screen.getByRole('combobox', { name: 'Item koreksi' }) as HTMLInputElement).value).toBe(
-      'Color Treatment',
-    );
+    expect(
+      (screen.getByRole('combobox', { name: 'Item pengganti' }) as HTMLInputElement).value,
+    ).toBe('Color Treatment');
     expect(variantChoice('Red').getAttribute('aria-pressed')).toBe('true');
     expect(view.loadConfiguratorState).toHaveBeenCalledTimes(1);
     fireEvent.click(variantChoice('Blue'));
@@ -1345,7 +1341,7 @@ describe('ReferenceOrderAdjustmentDialog — IN_PROGRESS correction', () => {
     await openCorrection();
     fireEvent.click(screen.getByRole('button', { name: 'Lihat dampak' }));
     const shown = await screen.findByLabelText('Dampak koreksi');
-    expect(shown.textContent).toContain('Dikembalikan ke pelanggan');
+    expect(shown.textContent).toContain('Dana dikembalikan');
     expect(shown.textContent).toContain('40.000');
     expect(shown.textContent).not.toContain('Sisa pembayaran');
   });
@@ -1534,7 +1530,7 @@ describe('ReferenceOrderAdjustmentDialog — new Product upsell and its seller',
   it('offers "Dijual oleh" for a Product added to an IN_PROGRESS Sale and proposes the chosen seller', async () => {
     const view = renderDialog({ sale: sale('OPEN', 'IN_PROGRESS') });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-    await choose('Cari produk atau layanan', 'qa item', /QA Item Tunggal/);
+    await choose('Cari produk atau jasa', 'qa item', /QA Item Tunggal/);
     await screen.findByRole('textbox', { name: 'Jumlah' });
     expect(field()).not.toBeNull();
     fireEvent.click(field()!);
@@ -1557,7 +1553,7 @@ describe('ReferenceOrderAdjustmentDialog — new Product upsell and its seller',
   it('never shows the Product seller for a Service', async () => {
     renderDialog({ sale: sale('OPEN', 'IN_PROGRESS') });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-    await choose('Cari produk atau layanan', 'hair', /Hair Color/);
+    await choose('Cari produk atau jasa', 'hair', /Hair Color/);
     await screen.findByRole('textbox', { name: 'Jumlah' });
     expect(field()).toBeNull();
   });
@@ -1565,7 +1561,7 @@ describe('ReferenceOrderAdjustmentDialog — new Product upsell and its seller',
   it('lets a Product added in the draft be fixed directly, and shows its seller', async () => {
     const view = renderDialog({ sale: sale('OPEN', 'IN_PROGRESS') });
     fireEvent.click(screen.getByRole('button', { name: 'Tambahkan item' }));
-    await choose('Cari produk atau layanan', 'qa item', /QA Item Tunggal/);
+    await choose('Cari produk atau jasa', 'qa item', /QA Item Tunggal/);
     await screen.findByRole('textbox', { name: 'Jumlah' });
     fireEvent.click(field()!);
     fireEvent.click(await screen.findByRole('option', { name: 'Andini' }));

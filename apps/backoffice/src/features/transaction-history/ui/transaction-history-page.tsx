@@ -64,7 +64,7 @@ export function TransactionHistoryPage() {
             {formatDate(new Date(sale.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}
           </span>
           {sale.completedOnDifferentBusinessDate && sale.finalizedAt ? (
-            <p className="mt-0.5 whitespace-nowrap text-xs text-[var(--color-text-muted)]">
+            <p className="mt-0.5 whitespace-nowrap text-xs text-(--color-text-muted)">
               {copy('Completed on')}{' '}
               {formatDate(new Date(sale.finalizedAt), { dateStyle: 'medium' })}
             </p>
@@ -79,7 +79,7 @@ export function TransactionHistoryPage() {
         <div className="min-w-0">
           <p className="font-mono text-xs font-semibold">{sale.saleNumber}</p>
           {sale.invoiceNumber ? (
-            <p className="mt-0.5 font-mono text-xs text-[var(--color-text-muted)]">
+            <p className="mt-0.5 font-mono text-xs text-(--color-text-muted)">
               {sale.invoiceNumber}
             </p>
           ) : null}
@@ -112,7 +112,7 @@ export function TransactionHistoryPage() {
       render: (sale) => {
         const work = workSummary(sale);
         return work.kind === 'NONE' ? (
-          <span className="text-sm text-[var(--color-text-muted)]">{copy(work.label)}</span>
+          <span className="text-sm text-(--color-text-muted)">{copy(work.label)}</span>
         ) : (
           <SummaryBadge summary={work} />
         );

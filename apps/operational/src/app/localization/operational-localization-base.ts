@@ -6,7 +6,7 @@ import { operationalPosCopy } from './operational-pos-copy';
 export type OperationalLocale = 'id-ID' | 'en-US';
 type LocalizedLabel = Record<OperationalLocale, string>;
 
-const copy: Record<string, LocalizedLabel> = {
+export const operationalBaseCopy: Record<string, LocalizedLabel> = {
   'From earlier days': { 'id-ID': 'Dari hari sebelumnya', 'en-US': 'From earlier days' },
   Today: { 'id-ID': 'Hari ini', 'en-US': 'Today' },
   and: { 'id-ID': 'dan', 'en-US': 'and' },
@@ -58,16 +58,16 @@ const copy: Record<string, LocalizedLabel> = {
     'en-US': 'Try loading transaction history again.',
   },
   'Operational transaction history for the active authorized location.': {
-    'id-ID': 'Riwayat transaksi untuk cabang aktif.',
-    'en-US': 'Transaction history for the active branch.',
+    'id-ID': 'Riwayat transaksi untuk lokasi aktif.',
+    'en-US': 'Transaction history for the active location.',
   },
   'My operational expenses': {
     'id-ID': 'Pengeluaran operasional saya',
     'en-US': 'My operational expenses',
   },
   'Expenses submitted from Operational for the active authorized location.': {
-    'id-ID': 'Pengeluaran untuk cabang aktif.',
-    'en-US': 'Expenses for the active branch.',
+    'id-ID': 'Pengeluaran untuk lokasi aktif.',
+    'en-US': 'Expenses for the active location.',
   },
   'New expense': { 'id-ID': 'Pengeluaran baru', 'en-US': 'New expense' },
   Amount: { 'id-ID': 'Jumlah', 'en-US': 'Amount' },
@@ -136,22 +136,23 @@ const copy: Record<string, LocalizedLabel> = {
     'id-ID': 'Pengeluaran tidak dapat diajukan.',
     'en-US': 'Could not submit expense.',
   },
-  'Active branch': { 'id-ID': 'Cabang aktif', 'en-US': 'Active branch' },
-  'Choose branch': { 'id-ID': 'Pilih cabang', 'en-US': 'Choose branch' },
-  'Loading branch': { 'id-ID': 'Memuat cabang', 'en-US': 'Loading branch' },
-  'Choose active branch': { 'id-ID': 'Pilih cabang aktif', 'en-US': 'Choose active branch' },
+  'Active branch': { 'id-ID': 'Lokasi aktif', 'en-US': 'Active location' },
+  'Choose branch': { 'id-ID': 'Pilih lokasi', 'en-US': 'Choose location' },
+  'Loading branch': { 'id-ID': 'Memuat lokasi', 'en-US': 'Loading location' },
+  'Choose active branch': { 'id-ID': 'Pilih lokasi aktif', 'en-US': 'Choose active location' },
   'Select the location used for your active operation.': {
-    'id-ID': 'Pilih cabang untuk operasional saat ini.',
-    'en-US': 'Select the branch for current operations.',
+    'id-ID': 'Pilih lokasi untuk operasional saat ini.',
+    'en-US': 'Select the location for current operations.',
   },
-  'Loading branches...': { 'id-ID': 'Memuat cabang...', 'en-US': 'Loading branches...' },
+  'Loading branches...': { 'id-ID': 'Memuat lokasi...', 'en-US': 'Loading locations...' },
   'No active branches are available for this workspace.': {
-    'id-ID': 'Tidak ada cabang aktif untuk bisnis ini.',
-    'en-US': 'No active branches are available for this business.',
+    'id-ID': 'Tidak ada lokasi aktif untuk bisnis ini.',
+    'en-US': 'No active locations are available for this business.',
   },
   'Changing branch leaves the current transaction open and starts a new transaction. Continue?': {
-    'id-ID': 'Ganti cabang? Transaksi saat ini tetap berjalan dan transaksi baru akan dimulai.',
-    'en-US': 'Change branch? The current transaction stays open and a new transaction will start.',
+    'id-ID': 'Ganti lokasi? Transaksi saat ini tetap berjalan dan transaksi baru akan dimulai.',
+    'en-US':
+      'Change location? The current transaction stays open and a new transaction will start.',
   },
   'Open navigation': { 'id-ID': 'Buka navigasi', 'en-US': 'Open navigation' },
   'Open account information': {
@@ -164,7 +165,7 @@ const copy: Record<string, LocalizedLabel> = {
     'en-US': 'Account used for this session.',
   },
   'Request password change': { 'id-ID': 'Ubah kata sandi', 'en-US': 'Change password' },
-  Branch: { 'id-ID': 'Cabang', 'en-US': 'Branch' },
+  Branch: { 'id-ID': 'Lokasi', 'en-US': 'Location' },
   'Sign in to Operational': { 'id-ID': 'Masuk ke Operational', 'en-US': 'Sign in to Operational' },
   'Sign in to POS Salon': { 'id-ID': 'Masuk ke POS Salon', 'en-US': 'Sign in to POS Salon' },
   'Use your account to start working.': {
@@ -176,7 +177,7 @@ const copy: Record<string, LocalizedLabel> = {
     'en-US': 'Run the business today.',
   },
   'Selling, queue and service work in one place.': {
-    'id-ID': 'Penjualan, antrian, dan pengerjaan layanan dalam satu tempat.',
+    'id-ID': 'Penjualan, antrian, dan pengerjaan jasa dalam satu tempat.',
     'en-US': 'Selling, queue and service work in one place.',
   },
   'Enter your username, email, or phone number.': {
@@ -279,7 +280,7 @@ const copy: Record<string, LocalizedLabel> = {
   Cart: { 'id-ID': 'Keranjang', 'en-US': 'Cart' },
   Checkout: { 'id-ID': 'Pembayaran', 'en-US': 'Checkout' },
   Product: { 'id-ID': 'Produk', 'en-US': 'Product' },
-  Service: { 'id-ID': 'Layanan', 'en-US': 'Service' },
+  Service: { 'id-ID': 'Jasa', 'en-US': 'Service' },
   All: { 'id-ID': 'Semua', 'en-US': 'All' },
   'Search item or variant...': {
     'id-ID': 'Cari item atau varian...',
@@ -306,7 +307,7 @@ const copy: Record<string, LocalizedLabel> = {
     'en-US': 'Transactions appear here after they are created.',
   },
   'Select products or services from the catalog.': {
-    'id-ID': 'Pilih produk atau layanan dari katalog.',
+    'id-ID': 'Pilih produk atau jasa dari katalog.',
     'en-US': 'Select products or services from the catalog.',
   },
   'Cart is empty': { 'id-ID': 'Keranjang kosong', 'en-US': 'Cart is empty' },
@@ -661,7 +662,7 @@ const technicalLabels: Record<string, LocalizedLabel> = {
   APPROVED: { 'id-ID': 'Disetujui', 'en-US': 'Approved' },
   EXPIRED: { 'id-ID': 'Kedaluwarsa', 'en-US': 'Expired' },
   PRODUCT: { 'id-ID': 'Produk', 'en-US': 'Product' },
-  SERVICE: { 'id-ID': 'Layanan', 'en-US': 'Service' },
+  SERVICE: { 'id-ID': 'Jasa', 'en-US': 'Service' },
   REQUIRED: { 'id-ID': 'Wajib', 'en-US': 'Required' },
   OPTIONAL: { 'id-ID': 'Opsional', 'en-US': 'Optional' },
   NONE: { 'id-ID': 'Tidak diperlukan', 'en-US': 'Not required' },
@@ -697,7 +698,7 @@ export function resolveOperationalLocale(locale: string | undefined): Operationa
 
 export function operationalCopy(value: string, locale: OperationalLocale): string {
   return (
-    copy[value]?.[locale] ??
+    operationalBaseCopy[value]?.[locale] ??
     operationalPosCopy(value, locale) ??
     operationalMemberCopy(value, locale) ??
     value

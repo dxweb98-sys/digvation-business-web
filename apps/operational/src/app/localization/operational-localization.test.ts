@@ -25,8 +25,8 @@ describe('operational localization', () => {
       'Keranjang belum siap dibayar',
     );
     expect(operationalCopy('Refund required', 'id-ID')).toBe('Pengembalian dana diperlukan');
-    expect(operationalCopy('Employees for service', 'id-ID')).toBe('Karyawan untuk layanan');
-    expect(operationalCopy('Main branch', 'id-ID')).toBe('Cabang utama');
+    expect(operationalCopy('Employees for service', 'id-ID')).toBe('Karyawan untuk jasa');
+    expect(operationalCopy('Main branch', 'id-ID')).toBe('Lokasi utama');
     expect(operationalCopy('Cart is not ready for payment', 'en-US')).toBe(
       'Cart is not ready for payment',
     );

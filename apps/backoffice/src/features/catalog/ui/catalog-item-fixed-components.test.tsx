@@ -1,7 +1,12 @@
+import {
+  DeploymentBootstrapProvider,
+  type DeploymentBootstrapConfig,
+} from '@digvation/business-runtime';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { BackofficeLocalizationProvider } from '../../../app/localization/backoffice-localization-base';
 import type {
   CatalogApi,
   ServiceComposition,
@@ -9,6 +14,21 @@ import type {
   Variant,
 } from '../api/catalog-api';
 import { CatalogItemFixedComponents } from './catalog-item-fixed-components';
+
+vi.mock('../../../auth/backoffice-auth-context', () => ({
+  useBackofficeAuth: () => ({ status: 'authenticated', session: null }),
+  isSessionExpiredError: () => false,
+}));
+
+const bootstrap = {
+  apiBaseUrl: '',
+  deploymentProfile: 'DEDICATED',
+  workspaceResolution: { mode: 'FIXED', workspace: 'test' },
+  applications: { backoffice: true, operational: true },
+  branding: { mode: 'DIGVATION_DEFAULT', productName: 'Digvation Business' },
+  theme: { preset: 'DIGVATION_LIGHT', radius: 'SOFT' },
+  defaults: { locale: 'id-ID', country: 'ID' },
+} satisfies DeploymentBootstrapConfig;
 
 const variant = (id: string, name: string, status: Variant['status'] = 'ACTIVE'): Variant => ({
   id,
@@ -44,11 +64,15 @@ function renderPanel(
   } as unknown as CatalogApi;
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CatalogItemFixedComponents
-        item={{ id: 'svc', type: options.type ?? 'SERVICE' }}
-        api={api}
-        variants={options.variants ?? [variant('red', 'Red'), variant('blue', 'Blue')]}
-      />
+      <BackofficeLocalizationProvider>
+        <DeploymentBootstrapProvider config={bootstrap}>
+          <CatalogItemFixedComponents
+            item={{ id: 'svc', type: options.type ?? 'SERVICE' }}
+            api={api}
+            variants={options.variants ?? [variant('red', 'Red'), variant('blue', 'Blue')]}
+          />
+        </DeploymentBootstrapProvider>
+      </BackofficeLocalizationProvider>
     </QueryClientProvider>,
   );
   return api;
@@ -61,7 +85,7 @@ afterEach(cleanup);
 describe('Catalog item detail — fixed components (current configuration)', () => {
   it('explains an empty state instead of omitting the concept', async () => {
     renderPanel({ ...base, default: [], variantOverrides: [] });
-    expect(await screen.findByText(/Belum ada komponen tetap/)).toBeTruthy();
+    expect(await screen.findByText(/Belum ada bahan layanan/)).toBeTruthy();
   });
 
   it('lists the Service default composition with Product, Variant and quantity', async () => {
@@ -78,13 +102,13 @@ describe('Catalog item detail — fixed components (current configuration)', () 
       ],
       variantOverrides: [],
     });
-    const list = await screen.findByRole('region', { name: 'Komposisi bawaan jasa' });
+    const list = await screen.findByRole('region', { name: 'Bahan utama' });
     expect(within(list).getByText('Developer 20 vol')).toBeTruthy();
     expect(within(list).getByText('× 1')).toBeTruthy();
     expect(within(list).getByText(/Hair Dye/)).toBeTruthy();
     expect(within(list).getByText(/\/ Red/)).toBeTruthy();
     expect(within(list).getByText('× 2.5')).toBeTruthy();
-    expect(screen.queryByText(/Komposisi khusus/)).toBeNull();
+    expect(screen.queryByText(/Bahan khusus/)).toBeNull();
   });
 
   it('keeps a Variant recipe distinct from the default and says which variants use the default', async () => {
@@ -100,15 +124,15 @@ describe('Catalog item detail — fixed components (current configuration)', () 
         { catalogVariantId: 'blue', components: [] },
       ],
     });
-    const defaults = await screen.findByRole('region', { name: 'Komposisi bawaan jasa' });
+    const defaults = await screen.findByRole('region', { name: 'Bahan utama' });
     expect(within(defaults).getByText('Developer 20 vol')).toBeTruthy();
     expect(within(defaults).queryByText('Developer 30 vol')).toBeNull();
 
-    const red = screen.getByRole('region', { name: 'Komposisi khusus varian Red' });
+    const red = screen.getByRole('region', { name: 'Bahan khusus Red' });
     expect(within(red).getByText('Developer 30 vol')).toBeTruthy();
-    expect(within(red).getByText('Komposisi khusus')).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Komposisi khusus varian Blue' })).toBeNull();
-    expect(screen.getByText(/Varian lain memakai komposisi bawaan: Blue/)).toBeTruthy();
+    expect(within(red).getByText('Bahan khusus')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Bahan khusus Blue' })).toBeNull();
+    expect(screen.getByText(/Varian lain memakai bahan utama: Blue/)).toBeTruthy();
   });
 
   it('does not invent a default when only a variant has components', async () => {
@@ -122,13 +146,13 @@ describe('Catalog item detail — fixed components (current configuration)', () 
         },
       ],
     });
-    expect(await screen.findByText(/Tidak ada komponen bawaan/)).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Komposisi khusus varian Red' })).toBeTruthy();
+    expect(await screen.findByText(/Tidak ada bahan utama/)).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Bahan khusus Red' })).toBeTruthy();
   });
 
   it('is a Service-only concept: a Product never loads or shows a fixed BOM', () => {
     const api = renderPanel({ ...base, default: [], variantOverrides: [] }, { type: 'PRODUCT' });
-    expect(screen.queryByRole('region', { name: 'Komponen tetap' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Bahan layanan' })).toBeNull();
     expect(api.getServiceComposition).not.toHaveBeenCalled();
   });
 
@@ -140,9 +164,17 @@ describe('Catalog item detail — fixed components (current configuration)', () 
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <CatalogItemFixedComponents item={{ id: 'svc', type: 'SERVICE' }} api={api} variants={[]} />
+        <BackofficeLocalizationProvider>
+          <DeploymentBootstrapProvider config={bootstrap}>
+            <CatalogItemFixedComponents
+              item={{ id: 'svc', type: 'SERVICE' }}
+              api={api}
+              variants={[]}
+            />
+          </DeploymentBootstrapProvider>
+        </BackofficeLocalizationProvider>
       </QueryClientProvider>,
     );
-    expect((await screen.findByRole('alert')).textContent).toContain('belum dapat dimuat');
+    expect((await screen.findByRole('alert')).textContent).toContain('tidak dapat dimuat');
   });
 });

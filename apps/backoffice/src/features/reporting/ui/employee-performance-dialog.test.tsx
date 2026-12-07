@@ -151,7 +151,7 @@ async function openDetail() {
   fireEvent.click(row.querySelector('[data-ds-component="dropdown-trigger"] > *')!);
   fireEvent.click((await screen.findAllByText('Lihat detail')).at(-1)!);
   const dialog = await screen.findByRole('dialog', { name: 'Detail kinerja karyawan' });
-  await within(dialog).findByText('Kontribusi per layanan', undefined, LOADED);
+  await within(dialog).findByText('Kontribusi per jasa', undefined, LOADED);
   return { dialog: within(dialog), element: dialog, requests };
 }
 
@@ -179,10 +179,10 @@ describe('Employee performance detail', () => {
 
   it('breaks contribution down by Service, separating main work from additional items', async () => {
     const { dialog } = await openDetail();
-    const services = within(dialog.getByRole('region', { name: 'Kontribusi per layanan' }));
+    const services = within(dialog.getByRole('region', { name: 'Kontribusi per jasa' }));
     expect(services.getByText(longService)).toBeTruthy();
     expect(services.getByText('Potong Rambut')).toBeTruthy();
-    expect(services.getAllByText('Layanan utama')).toHaveLength(2);
+    expect(services.getAllByText('Jasa utama')).toHaveLength(2);
     expect(services.getByText('Item tambahan · Red Coloring BRAND · Copper')).toBeTruthy();
     expect(services.getByText(/72,2%/)).toBeTruthy();
   });
@@ -263,7 +263,7 @@ describe('Employee performance detail reliability', () => {
       `/api/v1/reports/employee-performance/employees/${EMPLOYEE_ID}?dateFrom=2026-09-01&dateTo=2026-09-30&page=1&pageSize=10`,
     );
     calls[0]!.resolve(detail());
-    await dialog.findByText('Kontribusi per layanan');
+    await dialog.findByText('Kontribusi per jasa');
     expect(dialog.queryByRole('status', { name: 'Memuat kontribusi…' })).toBeNull();
   });
 
@@ -283,7 +283,7 @@ describe('Employee performance detail reliability', () => {
     fireEvent.click(dialog.getByRole('button', { name: /Coba lagi/i }));
     await waitFor(() => expect(calls).toHaveLength(3));
     calls[2]!.resolve(detail());
-    expect(await dialog.findByText('Kontribusi per layanan')).toBeTruthy();
+    expect(await dialog.findByText('Kontribusi per jasa')).toBeTruthy();
   });
 
   it('never shows the previous employee while another one loads, and reopens cleanly', async () => {
@@ -291,7 +291,7 @@ describe('Employee performance detail reliability', () => {
     let dialog = await openRow(longName);
     await waitFor(() => expect(calls).toHaveLength(1));
     calls[0]!.resolve(detail());
-    await dialog.findByText('Kontribusi per layanan');
+    await dialog.findByText('Kontribusi per jasa');
     close(dialog);
 
     dialog = await openRow('Bagas Pratama');
@@ -306,7 +306,7 @@ describe('Employee performance detail reliability', () => {
 
     // Reopening the first employee serves its own cached detail immediately.
     dialog = await openRow(longName);
-    expect(await dialog.findByText('Kontribusi per layanan')).toBeTruthy();
+    expect(await dialog.findByText('Kontribusi per jasa')).toBeTruthy();
     expect(dialog.queryByText('Bagas Pratama')).toBeNull();
   });
 });

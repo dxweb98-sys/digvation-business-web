@@ -287,7 +287,7 @@ describe('Locations tab', () => {
 
     expect((await screen.findAllByText('Toko Pusat')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('PUSAT').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Cabang utama').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Lokasi utama').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Tambah lokasi' })).toBeNull();
   });
 });

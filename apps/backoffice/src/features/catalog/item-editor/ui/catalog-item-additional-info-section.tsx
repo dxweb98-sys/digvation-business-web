@@ -5,6 +5,7 @@ import type {
   LoyaltyEarningRule,
 } from '../../../../modules/loyalty/loyalty-api';
 import type { Category, Item } from '../../api/catalog-api';
+import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import type { SellingModel } from '../../model/catalog-selling';
 import type { useCatalogItemEditor } from '../model/use-catalog-item-editor';
 import { CatalogItemLoyaltySection } from './catalog-item-loyalty-section';
@@ -48,28 +49,35 @@ export function CatalogItemAdditionalInfoSection({
     requireAdditionalItemAtSale,
   } = editor.form;
   const { setFormField } = editor.actions;
+  const { copy } = useCatalogLocalization();
 
   return (
-    <section aria-label="Informasi Tambahan" className="p-5">
+    <section aria-label={copy('Additional information')} className="p-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <DSelect
-          label="Tipe"
+          label={copy('Type')}
           value={type}
           onChange={(value) => setFormField('type', value as Item['type'])}
           disabled={!fresh}
           options={[
-            { label: canSellProducts ? 'Produk' : 'Produk (komponen jasa)', value: 'PRODUCT' },
-            ...(canSellServices ? [{ label: 'Layanan / Jasa', value: 'SERVICE' }] : []),
+            {
+              label: canSellProducts ? copy('Product') : copy('Product (service material)'),
+              value: 'PRODUCT',
+            },
+            ...(canSellServices ? [{ label: copy('Service'), value: 'SERVICE' }] : []),
           ]}
         />
 
         <DSelect
-          label="Kategori"
+          label={copy('Category')}
           value={categoryId}
           onChange={(value) => setFormField('categoryId', value as string | null)}
           clearable
           options={categoryOptions.map((category) => ({
-            label: category.status === 'ACTIVE' ? category.name : `${category.name} · Nonaktif`,
+            label:
+              category.status === 'ACTIVE'
+                ? category.name
+                : `${category.name} · ${copy('Inactive')}`,
             value: category.id,
           }))}
         />
@@ -78,21 +86,23 @@ export function CatalogItemAdditionalInfoSection({
       {type === 'SERVICE' ? (
         <div className="mt-4 max-w-sm">
           <DInput
-            label="Durasi Layanan (menit)"
+            label={copy('Service duration (minutes)')}
             value={defaultDurationMinutes}
             onChange={(value) => setFormField('defaultDurationMinutes', value)}
             type="number"
             min={1}
             placeholder="30"
-            error={validDefaultDuration ? undefined : 'Durasi harus berupa angka bulat positif.'}
-            hint="Opsional"
+            error={
+              validDefaultDuration ? undefined : copy('Duration must be a positive whole number.')
+            }
+            hint={copy('Optional')}
           />
         </div>
       ) : null}
 
-      <fieldset className="mt-4" aria-label="Item tambahan saat transaksi">
+      <fieldset className="mt-4" aria-label={copy('Add-on items at sale')}>
         <legend className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
-          Item tambahan saat transaksi
+          {copy('Add-on items at sale')}
         </legend>
         <label className="flex items-start gap-3">
           <DCheckbox
@@ -104,21 +114,23 @@ export function CatalogItemAdditionalInfoSection({
           />
           <span className="min-w-0">
             <span className="block text-sm font-medium text-[var(--color-text)]">
-              Wajib menggunakan item tambahan saat transaksi
+              {copy('Require an add-on item at sale')}
             </span>
             <span className="mt-0.5 block text-xs leading-5 text-[var(--color-text-muted)]">
-              Operator harus memilih minimal satu item tambahan sebelum{' '}
-              {type === 'SERVICE' ? 'jasa' : 'produk'} dapat dimasukkan ke keranjang. Jika tidak
-              dicentang, item tambahan tetap bisa dipakai secara opsional.
+              {copy(
+                type === 'SERVICE'
+                  ? 'The cashier must choose at least one add-on item before the service can be added to the cart. When unchecked, add-on items stay optional.'
+                  : 'The cashier must choose at least one add-on item before the product can be added to the cart. When unchecked, add-on items stay optional.',
+              )}
             </span>
           </span>
         </label>
       </fieldset>
 
       {type === 'PRODUCT' ? (
-        <fieldset className="mt-4" aria-label="Penggunaan Produk">
+        <fieldset className="mt-4" aria-label={copy('Usage')}>
           <legend className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
-            Penggunaan Produk
+            {copy('Usage')}
           </legend>
           <label className="flex items-start gap-3">
             <DCheckbox
@@ -129,14 +141,16 @@ export function CatalogItemAdditionalInfoSection({
             />
             <span className="min-w-0">
               <span className="block text-sm font-medium text-[var(--color-text)]">
-                Dapat dijual langsung
+                {copy('Sold at checkout')}
               </span>
               <span className="mt-0.5 block text-xs leading-5 text-[var(--color-text-muted)]">
                 {!canSellProducts
-                  ? 'Penjualan produk tidak aktif; produk hanya digunakan sebagai komponen jasa.'
+                  ? copy(
+                      'Product sales are not active; the product is used only as a service material.',
+                    )
                   : directlySellable
-                    ? 'Produk tersedia di kasir dan dapat dipakai sebagai komponen jasa.'
-                    : 'Produk hanya digunakan sebagai komponen jasa.'}
+                    ? copy('Shown at checkout and usable as a service material.')
+                    : copy('Used as a service material, not shown at checkout.')}
               </span>
             </span>
           </label>
@@ -156,10 +170,10 @@ export function CatalogItemAdditionalInfoSection({
 
       <div className="mt-5 border-t border-[var(--color-border)] pt-5">
         <DTextarea
-          label="Deskripsi"
+          label={copy('Description')}
           value={description}
           onChange={(value) => setFormField('description', value)}
-          placeholder="Deskripsi item (opsional)"
+          placeholder={copy('Item description (optional)')}
           className="min-h-28"
         />
       </div>

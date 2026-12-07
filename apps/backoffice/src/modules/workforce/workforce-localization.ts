@@ -1,6 +1,6 @@
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
 
-const workforceCopy: Record<string, { id: string; en: string }> = {
+export const workforceCopy: Record<string, { id: string; en: string }> = {
   Position: { id: 'Jabatan', en: 'Position' },
   Positions: { id: 'Jabatan', en: 'Positions' },
   Attendance: { id: 'Absensi', en: 'Attendance' },
@@ -36,14 +36,14 @@ const workforceCopy: Record<string, { id: string; en: string }> = {
   'Record version': { id: 'Versi data', en: 'Record version' },
   'Position not set': { id: 'Jabatan belum diatur', en: 'Position not set' },
   'Not set': { id: 'Belum diatur', en: 'Not set' },
-  'Service assignment': { id: 'Penugasan layanan', en: 'Service assignment' },
+  'Service assignment': { id: 'Penugasan jasa', en: 'Service assignment' },
   'Work eligibility': { id: 'Kelayakan kerja', en: 'Work eligibility' },
   'Eligible as Service performer': {
-    id: 'Dapat menjadi pelaksana layanan',
+    id: 'Dapat menjadi pelaksana jasa',
     en: 'Eligible as Service performer',
   },
   'The employee can be assigned to service work when the position allows it.': {
-    id: 'Karyawan dapat ditugaskan pada layanan jika jabatannya mengizinkan.',
+    id: 'Karyawan dapat ditugaskan pada jasa jika jabatannya mengizinkan.',
     en: 'The employee can be assigned to service work when the position allows it.',
   },
   'Eligible for Product sales attribution': {
@@ -57,13 +57,13 @@ const workforceCopy: Record<string, { id: string; en: string }> = {
   'Product sales': { id: 'Penjualan produk', en: 'Product sales' },
   'Can sell products': { id: 'Dapat menjual produk', en: 'Can sell products' },
   'Cannot sell products': { id: 'Tidak dapat menjual produk', en: 'Cannot sell products' },
-  'Can perform services': { id: 'Dapat mengerjakan layanan', en: 'Can perform services' },
+  'Can perform services': { id: 'Dapat mengerjakan jasa', en: 'Can perform services' },
   'Cannot perform services': {
-    id: 'Tidak dapat mengerjakan layanan',
+    id: 'Tidak dapat mengerjakan jasa',
     en: 'Cannot perform services',
   },
   'Allow employees in this position to be assigned to service work.': {
-    id: 'Izinkan karyawan dengan jabatan ini mengerjakan layanan.',
+    id: 'Izinkan karyawan dengan jabatan ini mengerjakan jasa.',
     en: 'Allow employees in this position to perform services.',
   },
   'Add position': { id: 'Tambah jabatan', en: 'Add position' },
@@ -188,31 +188,31 @@ const workforceCopy: Record<string, { id: string; en: string }> = {
   },
   'Identity & employment': { id: 'Identitas & kepegawaian', en: 'Identity & employment' },
   'Service work and Product sales attribution are set separately.': {
-    id: 'Pekerjaan layanan dan atribusi penjualan produk diatur terpisah.',
+    id: 'Pekerjaan jasa dan atribusi penjualan produk diatur terpisah.',
     en: 'Service work and Product sales attribution are set separately.',
   },
   'Shown in Operational Service performer selection.': {
-    id: 'Muncul di pilihan pelaksana layanan Operational.',
+    id: 'Muncul di pilihan pelaksana jasa Operational.',
     en: 'Shown in Operational Service performer selection.',
   },
   'Not shown in Operational Service performer selection.': {
-    id: 'Tidak muncul di pilihan pelaksana layanan Operational.',
+    id: 'Tidak muncul di pilihan pelaksana jasa Operational.',
     en: 'Not shown in Operational Service performer selection.',
   },
   'Employee is inactive.': { id: 'Karyawan nonaktif.', en: 'Employee is inactive.' },
   'Not enabled as a Service performer.': {
-    id: 'Belum diaktifkan sebagai pelaksana layanan.',
+    id: 'Belum diaktifkan sebagai pelaksana jasa.',
     en: 'Not enabled as a Service performer.',
   },
   'No position assigned.': { id: 'Jabatan belum diatur.', en: 'No position assigned.' },
   'Position is inactive.': { id: 'Jabatan nonaktif.', en: 'Position is inactive.' },
   'Position does not allow Service assignment.': {
-    id: 'Jabatan tidak mengizinkan penugasan layanan.',
+    id: 'Jabatan tidak mengizinkan penugasan jasa.',
     en: 'Position does not allow Service assignment.',
   },
   'Service work needs an active employee enabled as a Service performer, with an active position that allows Service assignment.':
     {
-      id: 'Pekerjaan layanan memerlukan karyawan aktif yang diaktifkan sebagai pelaksana layanan, dengan jabatan aktif yang mengizinkan penugasan layanan.',
+      id: 'Pekerjaan jasa memerlukan karyawan aktif yang diaktifkan sebagai pelaksana jasa, dengan jabatan aktif yang mengizinkan penugasan jasa.',
       en: 'Service work needs an active employee enabled as a Service performer, with an active position that allows Service assignment.',
     },
 };

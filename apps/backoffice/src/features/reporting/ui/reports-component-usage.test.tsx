@@ -43,7 +43,7 @@ const usage = dataset('component-usage', {
     {
       saleNumber: 'TRX-20260920-000001',
       occurredAt: '2026-09-20T03:00:00.000Z',
-      sellingLocation: 'Cabang utama',
+      sellingLocation: 'Lokasi utama',
       parentItemType: 'SERVICE',
       parentItemCode: 'HC',
       parentItemName: 'Hair Color',
@@ -62,7 +62,7 @@ const usage = dataset('component-usage', {
     {
       saleNumber: 'TRX-20260921-000002',
       occurredAt: '2026-09-21T03:00:00.000Z',
-      sellingLocation: 'Cabang utama',
+      sellingLocation: 'Lokasi utama',
       parentItemType: 'SERVICE',
       parentItemCode: 'HL',
       parentItemName: 'Highlight',
@@ -150,7 +150,7 @@ describe('Component usage report', () => {
     const fake = open();
     await screen.findAllByText('TRX-20260920-000001', undefined, LOADED);
     expect(screen.getAllByText('Sumber pemakaian').length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByLabelText('Cari komponen atau layanan'), {
+    fireEvent.change(screen.getByLabelText('Cari komponen atau jasa'), {
       target: { value: 'Red' },
     });
     await waitFor(() =>
@@ -166,7 +166,7 @@ describe('Component usage report', () => {
     );
     fireEvent.click((await screen.findAllByText('Lihat detail')).at(-1)!);
     const dialog = within(await screen.findByRole('dialog', { name: 'Detail pemakaian komponen' }));
-    expect(dialog.getByRole('region', { name: 'Layanan induk' })).toBeTruthy();
+    expect(dialog.getByRole('region', { name: 'Jasa induk' })).toBeTruthy();
     expect(dialog.getAllByText('Highlight').length).toBeGreaterThan(0);
     expect(dialog.getAllByText('Intense').length).toBeGreaterThan(0);
     expect(dialog.getByText(/Rp\s?10\.000/)).toBeTruthy();

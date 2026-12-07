@@ -234,7 +234,7 @@ export function PaymentReview({
             ) : reference ? (
               <div className="rounded-xl bg-[var(--color-surface-muted)]/55 px-3 py-2.5">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                  Reference
+                  {copy('Reference')}
                 </p>
                 <p className="mt-1 truncate font-mono text-xs font-medium text-[var(--color-text)]">
                   {reference}

@@ -64,7 +64,7 @@ describe('unsettled finalization recovery', () => {
     const { hook } = coordinator(legacySale(), ['sales:read', 'sales:create']);
     await act(() => hook.result.current.recoverFailure(unsettled, 'sale-1'));
     expect(hook.result.current.notice).toMatch(
-      /^Total transaksi perlu diperbarui.*Minta Manajer atau Pemilik/,
+      /^Total transaksi perlu diperbarui.*Minta manajer atau pemilik/,
     );
   });
 

@@ -1,5 +1,5 @@
 export const catalogWorkspaceCopy: Record<string, { id: string; en: string }> = {
-  'Master Data': { id: 'Data utama', en: 'Master data' },
+  'Master Data': { id: 'Data Master', en: 'Master data' },
   Items: { id: 'Item', en: 'Items' },
   Categories: { id: 'Kategori', en: 'Categories' },
   'Manage items, categories, pricing, variants, and tax assignment from one catalog workspace.': {
@@ -11,7 +11,7 @@ export const catalogWorkspaceCopy: Record<string, { id: string; en: string }> = 
     en: 'Complete the main information, then add pricing and variants if needed.',
   },
   'Update item identity, tax assignment, and service behavior.': {
-    id: 'Perbarui informasi item, pajak, dan pengaturan layanan.',
+    id: 'Perbarui informasi item, pajak, dan pengaturan jasa.',
     en: 'Update item information, tax, and service settings.',
   },
   'Identity and selling behavior for this catalog item.': {
@@ -41,7 +41,7 @@ export const catalogWorkspaceCopy: Record<string, { id: string; en: string }> = 
     en: 'Price must be greater than zero with up to four decimal places.',
   },
   'Define how this service is staffed and fulfilled.': {
-    id: 'Atur cara layanan dikerjakan.',
+    id: 'Atur cara jasa dikerjakan.',
     en: 'Configure how this service is performed.',
   },
   'Initial variants': { id: 'Varian awal', en: 'Initial variants' },
@@ -53,8 +53,8 @@ export const catalogWorkspaceCopy: Record<string, { id: string; en: string }> = 
   'For example, Large': { id: 'Contoh: Besar', en: 'For example: Large' },
   'Remove variant': { id: 'Hapus varian', en: 'Remove variant' },
   'No initial variants. The item will use its default price directly.': {
-    id: 'Belum ada varian. Item menggunakan harga default.',
-    en: 'No variants yet. The item uses its default price.',
+    id: 'Belum ada varian. Item menggunakan harga dasar.',
+    en: 'No variants yet. The item uses its base price.',
   },
   'Each configured variant needs a name and any entered price must be valid.': {
     id: 'Setiap varian harus memiliki nama dan harga yang valid bila diisi.',

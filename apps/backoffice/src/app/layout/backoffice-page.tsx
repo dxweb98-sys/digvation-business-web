@@ -25,7 +25,7 @@ export function BackofficePageHeader({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow ? (
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-brand)]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-(--color-brand)">
             {eyebrow}
           </p>
         ) : null}
@@ -39,7 +39,7 @@ export function BackofficePageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-(--color-text-muted)">
             {description}
           </p>
         ) : null}

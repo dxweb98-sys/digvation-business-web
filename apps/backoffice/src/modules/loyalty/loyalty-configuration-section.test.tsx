@@ -1,10 +1,14 @@
-import { DToastProvider } from '@digvation/ui';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { renderWithProviders } from '../../features/financial-accounts/ui/financial-accounts-test-harness';
 import type { LoyaltyApi, LoyaltyConfiguration } from './loyalty-api';
 import { LoyaltyConfigurationSection } from './loyalty-configuration-section';
+
+vi.mock('../../auth/backoffice-auth-context', () => ({
+  useBackofficeAuth: () => ({ status: 'authenticated', session: null }),
+  isSessionExpiredError: () => false,
+}));
 
 afterEach(cleanup);
 
@@ -26,24 +30,15 @@ function renderSection(configuration: LoyaltyConfiguration = perItem, canConfigu
     getConfiguration: vi.fn().mockResolvedValue(configuration),
     updateConfiguration: vi.fn().mockResolvedValue(configuration),
   };
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <DToastProvider>
-        <LoyaltyConfigurationSection
-          api={api as unknown as LoyaltyApi}
-          canConfigure={canConfigure}
-        />
-      </DToastProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <LoyaltyConfigurationSection api={api as unknown as LoyaltyApi} canConfigure={canConfigure} />,
   );
   return api;
 }
 
 const openDialog = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Ubah pengaturan' }));
-  return within(await screen.findByRole('dialog', { name: 'Pengaturan Loyalty' }));
+  return within(await screen.findByRole('dialog', { name: 'Pengaturan poin' }));
 };
 const modeRadio = (dialog: ReturnType<typeof within>, name: string | RegExp) =>
   dialog.getByRole('radio', { name }) as HTMLInputElement;
@@ -54,10 +49,10 @@ describe('Loyalty configuration: summary', () => {
   it('shows an existing tenant as Per Item, not earning while redeeming', async () => {
     renderSection();
 
-    expect(await screen.findByText('Per Item')).toBeTruthy();
-    expect(screen.getByText('Perolehan poin default')).toBeTruthy();
+    expect(await screen.findByText('Per item')).toBeTruthy();
+    expect(screen.getByText('Perolehan poin standar')).toBeTruthy();
     expect(screen.getByText('2 poin / unit')).toBeTruthy();
-    expect(screen.getByText('Saat transaksi menggunakan poin')).toBeTruthy();
+    expect(screen.getByText('Saat transaksi memakai poin')).toBeTruthy();
     expect(screen.getByText('Tidak dapat poin baru')).toBeTruthy();
     expect(screen.getByText('Nilai penukaran poin')).toBeTruthy();
     expect(screen.getByText('1 poin = Rp1.000')).toBeTruthy();
@@ -86,14 +81,14 @@ describe('Loyalty configuration: summary', () => {
       earnWhileRedeemingPolicy: 'EARN_WHEN_REDEEMING',
     });
 
-    expect(await screen.findByText('Berdasarkan Total Transaksi')).toBeTruthy();
+    expect(await screen.findByText('Berdasarkan total transaksi')).toBeTruthy();
     expect(screen.getByText('Setiap Rp200.000 → 1 poin')).toBeTruthy();
     expect(screen.getByText('Tetap dapat poin')).toBeTruthy();
   });
 
   it('offers no edit action without the configure permission', async () => {
     renderSection(perItem, false);
-    await screen.findByText('Per Item');
+    await screen.findByText('Per item');
 
     expect(screen.queryByRole('button', { name: 'Ubah pengaturan' })).toBeNull();
   });
@@ -104,10 +99,10 @@ describe('Loyalty configuration: dialog', () => {
     renderSection();
     const dialog = await openDialog();
 
-    expect(modeRadio(dialog, /Per Item/).checked).toBe(true);
-    expect(modeRadio(dialog, /Berdasarkan Total Transaksi/).checked).toBe(false);
+    expect(modeRadio(dialog, /Per item/).checked).toBe(true);
+    expect(modeRadio(dialog, /Berdasarkan total transaksi/).checked).toBe(false);
     expect((dialog.getByLabelText('Poin per unit') as HTMLInputElement).value).toBe('2');
-    expect(dialog.getByText('Perolehan poin default')).toBeTruthy();
+    expect(dialog.getByText('Perolehan poin standar')).toBeTruthy();
     expect(dialog.queryByLabelText('Nominal transaksi per langkah')).toBeNull();
     expect(dialog.queryByLabelText('Poin per langkah')).toBeNull();
   });
@@ -116,14 +111,14 @@ describe('Loyalty configuration: dialog', () => {
     renderSection();
     const dialog = await openDialog();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
     fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
       target: { value: '200000' },
     });
     fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1' } });
 
     expect(dialog.queryByLabelText('Poin per unit')).toBeNull();
-    expect(dialog.queryByText('Perolehan poin default')).toBeNull();
+    expect(dialog.queryByText('Perolehan poin standar')).toBeNull();
     expect(dialog.getByText('Setiap Rp200.000 → 1 poin')).toBeTruthy();
     expect(dialog.getByText('Contoh: Rp400.000 → 2 poin')).toBeTruthy();
   });
@@ -131,7 +126,7 @@ describe('Loyalty configuration: dialog', () => {
   it('blocks saving a non-positive amount or a non-integer points step', async () => {
     renderSection();
     const dialog = await openDialog();
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
 
     expect(save(dialog).disabled).toBe(true);
     fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1.5' } });
@@ -139,7 +134,7 @@ describe('Loyalty configuration: dialog', () => {
       target: { value: '0' },
     });
     expect(save(dialog).disabled).toBe(true);
-    expect(dialog.getByText('Isi bilangan bulat lebih dari 0.')).toBeTruthy();
+    expect(dialog.getByText('Isi angka bulat lebih dari 0.')).toBeTruthy();
 
     fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1' } });
     fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
@@ -153,15 +148,15 @@ describe('Loyalty configuration: dialog', () => {
     const dialog = await openDialog();
 
     fireEvent.change(dialog.getByLabelText('Poin per unit'), { target: { value: '5' } });
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
     fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '2' } });
     fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
       target: { value: '50000' },
     });
-    fireEvent.click(modeRadio(dialog, /Per Item/));
+    fireEvent.click(modeRadio(dialog, /Per item/));
     expect((dialog.getByLabelText('Poin per unit') as HTMLInputElement).value).toBe('5');
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
     expect((dialog.getByLabelText('Poin per langkah') as HTMLInputElement).value).toBe('2');
     expect(dialog.getByText('Setiap Rp50.000 → 2 poin')).toBeTruthy();
   });
@@ -169,16 +164,15 @@ describe('Loyalty configuration: dialog', () => {
   it('toggles earning while redeeming independently of the mode, with clear copy for both states', async () => {
     renderSection();
     const dialog = await openDialog();
-    const toggle = () =>
-      dialog.getByRole('switch', { name: 'Tetap dapat poin saat menggunakan poin' });
+    const toggle = () => dialog.getByRole('switch', { name: 'Tetap dapat poin saat memakai poin' });
 
     expect(
-      dialog.getByText(/Nonaktif: transaksi yang menggunakan poin tidak mendapatkan poin baru/),
+      dialog.getByText(/Nonaktif: transaksi yang memakai poin tidak mendapat poin baru/),
     ).toBeTruthy();
     fireEvent.click(toggle());
     expect(dialog.getByText(/Aktif: menukarkan poin tidak menghalangi/)).toBeTruthy();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
     expect(dialog.getByText(/Aktif: menukarkan poin tidak menghalangi/)).toBeTruthy();
     expect(toggle().getAttribute('aria-checked')).toBe('true');
   });
@@ -187,7 +181,7 @@ describe('Loyalty configuration: dialog', () => {
     renderSection();
     const dialog = await openDialog();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
     fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
       target: { value: '200000' },
     });
@@ -201,12 +195,12 @@ describe('Loyalty configuration: dialog', () => {
     const api = renderSection();
     const dialog = await openDialog();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan Total Transaksi/));
+    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
     fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
       target: { value: '200000' },
     });
     fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1' } });
-    fireEvent.click(dialog.getByRole('switch', { name: 'Tetap dapat poin saat menggunakan poin' }));
+    fireEvent.click(dialog.getByRole('switch', { name: 'Tetap dapat poin saat memakai poin' }));
     fireEvent.click(save(dialog));
 
     await waitFor(() =>
@@ -231,12 +225,12 @@ describe('Loyalty configuration: dialog', () => {
     fireEvent.click(save(dialog));
 
     await waitFor(() => expect(api.updateConfiguration).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('dialog', { name: 'Pengaturan Loyalty' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Pengaturan poin' })).toBeTruthy();
 
     fireEvent.click(save(dialog));
     await waitFor(() => expect(api.updateConfiguration).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Pengaturan Loyalty' })).toBeNull(),
+      expect(screen.queryByRole('dialog', { name: 'Pengaturan poin' })).toBeNull(),
     );
   });
 });

@@ -131,7 +131,7 @@ const posCopy: Record<string, LocalizedCopy> = {
       'The link was handed to WhatsApp for delivery. If it does not arrive, try again shortly.',
   },
   'Pay later': { 'id-ID': 'Bayar nanti', 'en-US': 'Pay later' },
-  'Payment timing': { 'id-ID': 'Waktu & Cara Pembayaran', 'en-US': 'Payment timing' },
+  'Payment timing': { 'id-ID': 'Waktu & cara pembayaran', 'en-US': 'Payment timing' },
   'Pay and add to queue': {
     'id-ID': 'Bayar dan masukkan ke antrian',
     'en-US': 'Pay and add to queue',
@@ -141,7 +141,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'minute-short': { 'id-ID': 'mnt', 'en-US': 'min' },
   Role: { 'id-ID': 'Peran', 'en-US': 'Role' },
   'App version': { 'id-ID': 'Versi aplikasi', 'en-US': 'App version' },
-  'Switch branch': { 'id-ID': 'Ganti cabang', 'en-US': 'Switch branch' },
+  'Switch branch': { 'id-ID': 'Ganti lokasi', 'en-US': 'Switch location' },
   'Send reset link via WhatsApp': {
     'id-ID': 'Kirim tautan lewat WhatsApp',
     'en-US': 'Send reset link via WhatsApp',
@@ -186,7 +186,7 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'This promotion has ended.',
   },
   'This promo code is not valid at this location.': {
-    'id-ID': 'Kode promo tidak berlaku di cabang ini.',
+    'id-ID': 'Kode promo tidak berlaku di lokasi ini.',
     'en-US': 'This promo code is not valid at this location.',
   },
   'This promo code is not valid for the transaction currency.': {
@@ -226,7 +226,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   },
   'Manage adjustments': { 'id-ID': 'Atur', 'en-US': 'Manage' },
   'Add adjustment': { 'id-ID': 'Tambah', 'en-US': 'Add' },
-  'Add promotion': { 'id-ID': 'Tambah Promo', 'en-US': 'Add promotion' },
+  'Add promotion': { 'id-ID': 'Tambah promo', 'en-US': 'Add promotion' },
   'Applied adjustments': { 'id-ID': 'Sedang diterapkan', 'en-US': 'Currently applied' },
   'Total after adjustments': {
     'id-ID': 'Total setelah penyesuaian',
@@ -259,7 +259,7 @@ const posCopy: Record<string, LocalizedCopy> = {
     'id-ID': 'Hasil tindakan belum dapat dipastikan. Coba lagi dari transaksi saat ini.',
     'en-US': 'The result could not be confirmed. Try again from the current transaction.',
   },
-  'Main branch': { 'id-ID': 'Cabang utama', 'en-US': 'Main branch' },
+  'Main branch': { 'id-ID': 'Lokasi utama', 'en-US': 'Main location' },
   items: { 'id-ID': 'item', 'en-US': 'items' },
   Quantity: { 'id-ID': 'Jumlah', 'en-US': 'Quantity' },
   'Decrease quantity': { 'id-ID': 'Kurangi jumlah', 'en-US': 'Decrease quantity' },
@@ -280,7 +280,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'for all work units': { 'id-ID': 'untuk semua pengerjaan', 'en-US': 'for all work units' },
   'Not assigned': { 'id-ID': 'Belum ditentukan', 'en-US': 'Not assigned' },
   'Each service unit must have employee contribution totaling 100%.': {
-    'id-ID': 'Setiap pengerjaan layanan harus memiliki total kontribusi karyawan 100%.',
+    'id-ID': 'Setiap pengerjaan jasa harus memiliki total kontribusi karyawan 100%.',
     'en-US': 'Each service unit must have employee contribution totaling 100%.',
   },
   'Cart is not ready for payment': {
@@ -321,7 +321,7 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'No work can be started',
   },
   'This transaction has no services waiting to be worked on.': {
-    'id-ID': 'Transaksi ini tidak memiliki layanan yang menunggu pengerjaan.',
+    'id-ID': 'Transaksi ini tidak memiliki jasa yang menunggu pengerjaan.',
     'en-US': 'This transaction has no services waiting to be worked on.',
   },
   'is now being worked on.': {
@@ -337,7 +337,7 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'The transaction remains in the queue.',
   },
   'The service was not started. Try again.': {
-    'id-ID': 'Layanan belum dimulai. Coba lagi.',
+    'id-ID': 'Jasa belum dimulai. Coba lagi.',
     'en-US': 'The service was not started. Try again.',
   },
   'Complete employee assignment': {
@@ -349,7 +349,7 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'Work assignment updated',
   },
   'Employee assignments were saved for each service unit.': {
-    'id-ID': 'Penugasan karyawan tersimpan untuk setiap pengerjaan layanan.',
+    'id-ID': 'Penugasan karyawan tersimpan untuk setiap pengerjaan jasa.',
     'en-US': 'Employee assignments were saved for each service unit.',
   },
   'Could not update work assignment': {
@@ -419,7 +419,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   },
   'Employee updated': { 'id-ID': 'Karyawan diperbarui', 'en-US': 'Employee updated' },
   'Service assignment saved for this transaction.': {
-    'id-ID': 'Penugasan layanan disimpan untuk transaksi ini.',
+    'id-ID': 'Penugasan jasa disimpan untuk transaksi ini.',
     'en-US': 'Service assignment saved for this transaction.',
   },
   'Could not update employee': {
@@ -437,13 +437,13 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'Review the items before payment.',
   },
   'POS payment': { 'id-ID': 'Pembayaran POS', 'en-US': 'POS Payment' },
-  'Transaction ID': { 'id-ID': 'ID Transaksi', 'en-US': 'Transaction ID' },
+  'Transaction ID': { 'id-ID': 'ID transaksi', 'en-US': 'Transaction ID' },
   Points: { 'id-ID': 'Poin', 'en-US': 'Points' },
   'Point preview': { 'id-ID': 'Perkiraan poin', 'en-US': 'Point preview' },
   'Points earned': { 'id-ID': 'Poin diperoleh', 'en-US': 'Points earned' },
   'Receipt point balance': { 'id-ID': 'Saldo', 'en-US': 'Balance' },
   'Points gained': { 'id-ID': 'Diperoleh', 'en-US': 'Earned' },
-  'Net total': { 'id-ID': 'Total Bersih', 'en-US': 'Net total' },
+  'Net total': { 'id-ID': 'Total bersih', 'en-US': 'Net total' },
   'Ready to pay': { 'id-ID': 'Siap bayar', 'en-US': 'Ready to pay' },
   'Payment total': { 'id-ID': 'Total pembayaran', 'en-US': 'Payment total' },
   'Show details': { 'id-ID': 'Lihat rincian', 'en-US': 'Show details' },
@@ -460,7 +460,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'points used': { 'id-ID': 'poin digunakan', 'en-US': 'points used' },
   'Use loyalty points': { 'id-ID': 'Gunakan poin', 'en-US': 'Use loyalty points' },
   'Change points': { 'id-ID': 'Ubah poin', 'en-US': 'Change points' },
-  'Points to use': { 'id-ID': 'Jumlah Poin Ditukarkan', 'en-US': 'Points to use' },
+  'Points to use': { 'id-ID': 'Jumlah poin ditukarkan', 'en-US': 'Points to use' },
   'Available balance': { 'id-ID': 'Saldo tersedia', 'en-US': 'Available balance' },
   points: { 'id-ID': 'poin', 'en-US': 'points' },
   'Enter the number of points to use for this transaction.': {
@@ -528,7 +528,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'Tax included': { 'id-ID': 'Pajak termasuk', 'en-US': 'Tax included' },
   'Paid amount': { 'id-ID': 'Dibayar', 'en-US': 'Paid amount' },
   'Cash received': { 'id-ID': 'Uang tunai diterima', 'en-US': 'Physical cash received' },
-  'Discounts and promotions': { 'id-ID': 'Diskon dan Promo', 'en-US': 'Discounts and promotions' },
+  'Discounts and promotions': { 'id-ID': 'Diskon dan promo', 'en-US': 'Discounts and promotions' },
   'Discount details': { 'id-ID': 'Rincian diskon dan promo', 'en-US': 'Discount details' },
   'Return to order': { 'id-ID': 'Ubah pesanan', 'en-US': 'Edit order' },
   'Exact amount': { 'id-ID': 'Pas', 'en-US': 'Exact' },
@@ -601,7 +601,7 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'Payment is preserved. Try completing the transaction again.',
   },
   'Search product or service': {
-    'id-ID': 'Cari produk atau layanan',
+    'id-ID': 'Cari produk atau jasa',
     'en-US': 'Search product or service',
   },
   'Add to order': { 'id-ID': 'Tambahkan ke pesanan', 'en-US': 'Add to order' },
@@ -639,7 +639,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   },
   Back: { 'id-ID': 'Kembali', 'en-US': 'Back' },
   'Confirm cancellation': { 'id-ID': 'Batalkan transaksi', 'en-US': 'Confirm cancellation' },
-  'Employees for service': { 'id-ID': 'Karyawan untuk layanan', 'en-US': 'Employees for service' },
+  'Employees for service': { 'id-ID': 'Karyawan untuk jasa', 'en-US': 'Employees for service' },
   'Set employees and contribution shares before completing the transaction.': {
     'id-ID': 'Atur karyawan dan porsi kontribusi sebelum menyelesaikan transaksi.',
     'en-US': 'Set employees and contribution shares before completing the transaction.',
@@ -902,17 +902,17 @@ const posCopy: Record<string, LocalizedCopy> = {
   },
   'Same for every service': { 'id-ID': 'Sama untuk semua', 'en-US': 'Same for every service' },
   'Different for each service': {
-    'id-ID': 'Berbeda tiap layanan',
+    'id-ID': 'Berbeda tiap jasa',
     'en-US': 'Different for each service',
   },
-  'Service being set': { 'id-ID': 'Layanan yang sedang diatur', 'en-US': 'Service being set' },
-  'services set': { 'id-ID': 'layanan sudah diatur', 'en-US': 'services set' },
-  'Previous service': { 'id-ID': 'Layanan sebelumnya', 'en-US': 'Previous service' },
-  'Next service': { 'id-ID': 'Layanan berikutnya', 'en-US': 'Next service' },
+  'Service being set': { 'id-ID': 'Jasa yang sedang diatur', 'en-US': 'Service being set' },
+  'services set': { 'id-ID': 'jasa sudah diatur', 'en-US': 'services set' },
+  'Previous service': { 'id-ID': 'Jasa sebelumnya', 'en-US': 'Previous service' },
+  'Next service': { 'id-ID': 'Jasa berikutnya', 'en-US': 'Next service' },
   Set: { 'id-ID': 'Sudah diatur', 'en-US': 'Set' },
   'Check the percentages': { 'id-ID': 'Periksa persentase', 'en-US': 'Check the percentages' },
   'Employees for this service': {
-    'id-ID': 'Karyawan untuk layanan ini',
+    'id-ID': 'Karyawan untuk jasa ini',
     'en-US': 'Employees for this service',
   },
   employees: { 'id-ID': 'karyawan', 'en-US': 'employees' },
@@ -931,18 +931,18 @@ const posCopy: Record<string, LocalizedCopy> = {
     'en-US': 'Percentages must total 100%.',
   },
   'Each service has its own setting. Replace them all with the setting of': {
-    'id-ID': 'Tiap layanan punya pengaturan sendiri. Ganti semuanya dengan pengaturan',
+    'id-ID': 'Tiap jasa punya pengaturan sendiri. Ganti semuanya dengan pengaturan',
     'en-US': 'Each service has its own setting. Replace them all with the setting of',
   },
   Replace: { 'id-ID': 'Ganti', 'en-US': 'Replace' },
   'The service line is no longer available.': {
-    'id-ID': 'Layanan ini sudah tidak tersedia.',
+    'id-ID': 'Jasa ini sudah tidak tersedia.',
     'en-US': 'The service line is no longer available.',
   },
-  'Use for all services': { 'id-ID': 'Pakai untuk semua layanan', 'en-US': 'Use for all services' },
+  'Use for all services': { 'id-ID': 'Pakai untuk semua jasa', 'en-US': 'Use for all services' },
   'Use for all work': { 'id-ID': 'Pakai untuk semua pengerjaan', 'en-US': 'Use for all work' },
   'Applies to': { 'id-ID': 'Berlaku untuk', 'en-US': 'Applies to' },
-  services: { 'id-ID': 'layanan', 'en-US': 'services' },
+  services: { 'id-ID': 'jasa', 'en-US': 'services' },
   Employees: { 'id-ID': 'Karyawan', 'en-US': 'Employees' },
   'employees selected': { 'id-ID': 'dipilih', 'en-US': 'employees selected' },
   'Search employee': { 'id-ID': 'Cari karyawan', 'en-US': 'Search employee' },
@@ -980,7 +980,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'work set': { 'id-ID': 'pengerjaan sudah diatur', 'en-US': 'work set' },
   'Paper width': { 'id-ID': 'Lebar kertas', 'en-US': 'Paper width' },
   'Send receipt': { 'id-ID': 'Kirim struk', 'en-US': 'Send receipt' },
-  'Edit customer': { 'id-ID': 'Edit pelanggan', 'en-US': 'Edit customer' },
+  'Edit customer': { 'id-ID': 'Ubah pelanggan', 'en-US': 'Edit customer' },
   'Customer updated': { 'id-ID': 'Pelanggan diperbarui', 'en-US': 'Customer updated' },
   'Send receipt to customer': {
     'id-ID': 'Kirim struk ke customer',
@@ -1170,7 +1170,7 @@ const posCopy: Record<string, LocalizedCopy> = {
       'en-US':
         'Received payments cannot be edited or removed here. If one is wrong, do not record it again; tell your manager so it can be corrected.',
     },
-  'Split Payment': { 'id-ID': 'Split Payment', 'en-US': 'Split Payment' },
+  'Split Payment': { 'id-ID': 'Split payment', 'en-US': 'Split Payment' },
   methods: { 'id-ID': 'metode', 'en-US': 'methods' },
   'Total paid': { 'id-ID': 'Total dibayar', 'en-US': 'Total paid' },
   'Payment attempts': {
@@ -1180,22 +1180,22 @@ const posCopy: Record<string, LocalizedCopy> = {
   'Item quantity': { 'id-ID': 'Jumlah', 'en-US': 'Quantity' },
   'Sold by': { 'id-ID': 'Dijual oleh', 'en-US': 'Sold by' },
   'No salesperson': { 'id-ID': 'Tanpa penjual', 'en-US': 'No salesperson' },
-  'Same as main service': { 'id-ID': 'Sama dengan layanan utama', 'en-US': 'Same as main service' },
+  'Same as main service': { 'id-ID': 'Sama dengan jasa utama', 'en-US': 'Same as main service' },
   'Main service performer not chosen yet': {
-    'id-ID': 'Pelaksana layanan utama belum dipilih',
+    'id-ID': 'Pelaksana jasa utama belum dipilih',
     'en-US': 'Main service performer not chosen yet',
   },
   'Choose other employees': { 'id-ID': 'Pilih karyawan lain', 'en-US': 'Choose other employees' },
   'Done by whoever performs the main service.': {
-    'id-ID': 'Dikerjakan oleh pelaksana layanan utama.',
+    'id-ID': 'Dikerjakan oleh pelaksana jasa utama.',
     'en-US': 'Done by whoever performs the main service.',
   },
   'Choose at least one employee, or use the main service performers.': {
-    'id-ID': 'Pilih minimal satu karyawan, atau gunakan pelaksana layanan utama.',
+    'id-ID': 'Pilih minimal satu karyawan, atau gunakan pelaksana jasa utama.',
     'en-US': 'Choose at least one employee, or use the main service performers.',
   },
   'Not decided yet': { 'id-ID': 'Belum ditentukan', 'en-US': 'Not decided yet' },
-  'Follows main service': { 'id-ID': 'Mengikuti layanan utama', 'en-US': 'Follows main service' },
+  'Follows main service': { 'id-ID': 'Mengikuti jasa utama', 'en-US': 'Follows main service' },
   'Same employees, different shares': {
     'id-ID': 'Karyawan sama, porsi berbeda',
     'en-US': 'Same employees, different shares',
@@ -1365,9 +1365,9 @@ const posCopy: Record<string, LocalizedCopy> = {
   'No eligible additional items are available for this branch. Set a selling price for a Product in Backoffice, then try again.':
     {
       'id-ID':
-        'Belum ada item tambahan yang memenuhi syarat di cabang ini. Atur harga jual Product di Backoffice, lalu coba lagi.',
+        'Belum ada item tambahan yang memenuhi syarat di lokasi ini. Atur harga jual produk di Backoffice, lalu coba lagi.',
       'en-US':
-        'No eligible additional items are available for this branch. Set a selling price for a Product in Backoffice, then try again.',
+        'No eligible additional items are available for this location. Set a selling price for a Product in Backoffice, then try again.',
     },
   'Item price': { 'id-ID': 'Harga item', 'en-US': 'Item price' },
   'Save changes': { 'id-ID': 'Simpan perubahan', 'en-US': 'Save changes' },
@@ -1404,7 +1404,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'The transaction total needs updating because the item discount rule changed. Ask a Manager or Owner to remove the item discount and apply it again, then check the new total before completing the payment.':
     {
       'id-ID':
-        'Total transaksi perlu diperbarui karena aturan diskon item berubah. Minta Manajer atau Pemilik menghapus lalu menerapkan kembali diskon item, kemudian periksa total terbaru sebelum menyelesaikan pembayaran.',
+        'Total transaksi perlu diperbarui karena aturan diskon item berubah. Minta manajer atau pemilik menghapus lalu menerapkan kembali diskon item, kemudian periksa total terbaru sebelum menyelesaikan pembayaran.',
       'en-US':
         'The transaction total needs updating because the item discount rule changed. Ask a Manager or Owner to remove the item discount and apply it again, then check the new total before completing the payment.',
     },
@@ -1418,7 +1418,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'The transaction total needs updating because the item promotion rule changed. Ask a Manager or Owner to update the total, then check the new total before completing the payment.':
     {
       'id-ID':
-        'Total transaksi perlu diperbarui karena aturan promo item berubah. Minta Manajer atau Pemilik memperbarui total, lalu periksa total terbaru sebelum menyelesaikan pembayaran.',
+        'Total transaksi perlu diperbarui karena aturan promo item berubah. Minta manajer atau pemilik memperbarui total, lalu periksa total terbaru sebelum menyelesaikan pembayaran.',
       'en-US':
         'The transaction total needs updating because the item promotion rule changed. Ask a Manager or Owner to update the total, then check the new total before completing the payment.',
     },
@@ -1429,6 +1429,121 @@ const posCopy: Record<string, LocalizedCopy> = {
   'Update total': {
     'id-ID': 'Perbarui total',
     'en-US': 'Update total',
+  },
+  'Verification link sent.': {
+    'id-ID': 'Tautan verifikasi terkirim.',
+    'en-US': 'Verification link sent.',
+  },
+  'Could not send the verification link.': {
+    'id-ID': 'Tautan verifikasi tidak dapat dikirim.',
+    'en-US': 'Could not send the verification link.',
+  },
+  'Loading...': { 'id-ID': 'Memuat...', 'en-US': 'Loading...' },
+  'Could not load your profile.': {
+    'id-ID': 'Profil Anda tidak dapat dimuat.',
+    'en-US': 'Could not load your profile.',
+  },
+  'Display name': { 'id-ID': 'Nama tampilan', 'en-US': 'Display name' },
+  Description: { 'id-ID': 'Keterangan', 'en-US': 'Description' },
+  'Select expense category': {
+    'id-ID': 'Pilih kategori pengeluaran',
+    'en-US': 'Select expense category',
+  },
+  Transport: { 'id-ID': 'Transportasi', 'en-US': 'Transport' },
+  Supplies: { 'id-ID': 'Perlengkapan', 'en-US': 'Supplies' },
+  Other: { 'id-ID': 'Lainnya', 'en-US': 'Other' },
+  'For example, 150000': { 'id-ID': 'Contoh: 150000', 'en-US': 'For example, 150000' },
+  'For example, Additional notes': {
+    'id-ID': 'Contoh: catatan tambahan',
+    'en-US': 'For example, Additional notes',
+  },
+  'Payment allocation cannot exceed the remaining amount.': {
+    'id-ID': 'Alokasi pembayaran tidak boleh melebihi sisa tagihan.',
+    'en-US': 'Payment allocation cannot exceed the remaining amount.',
+  },
+  Edit: { 'id-ID': 'Ubah', 'en-US': 'Edit' },
+  'Payment reference': { 'id-ID': 'Referensi pembayaran', 'en-US': 'Payment reference' },
+  'Optional reference': { 'id-ID': 'Referensi (opsional)', 'en-US': 'Optional reference' },
+  'This item is no longer available for editing.': {
+    'id-ID': 'Item ini sudah tidak dapat diubah.',
+    'en-US': 'This item is no longer available for editing.',
+  },
+  'Item correction is not available.': {
+    'id-ID': 'Koreksi item tidak tersedia.',
+    'en-US': 'Item correction is not available.',
+  },
+  'The pending payment is no longer available.': {
+    'id-ID': 'Pembayaran tertunda ini sudah tidak tersedia.',
+    'en-US': 'The pending payment is no longer available.',
+  },
+  'Reconnect before starting a transaction.': {
+    'id-ID': 'Sambungkan kembali sebelum memulai transaksi.',
+    'en-US': 'Reconnect before starting a transaction.',
+  },
+  'Editing this item is not available here.': {
+    'id-ID': 'Item ini tidak dapat diubah di sini.',
+    'en-US': 'Editing this item is not available here.',
+  },
+  'Select a branch before starting a transaction.': {
+    'id-ID': 'Pilih lokasi sebelum memulai transaksi.',
+    'en-US': 'Select a location before starting a transaction.',
+  },
+  'Resolve the selected price before adding this item.': {
+    'id-ID': 'Tentukan harga yang dipilih sebelum menambahkan item ini.',
+    'en-US': 'Resolve the selected price before adding this item.',
+  },
+  'Quantity must be greater than zero with up to four decimal places.': {
+    'id-ID': 'Jumlah harus lebih dari nol, maksimal empat angka desimal.',
+    'en-US': 'Quantity must be greater than zero with up to four decimal places.',
+  },
+  'Add at least one item before payment.': {
+    'id-ID': 'Tambahkan minimal satu item sebelum pembayaran.',
+    'en-US': 'Add at least one item before payment.',
+  },
+  'Could not prepare transaction': {
+    'id-ID': 'Transaksi tidak dapat disiapkan',
+    'en-US': 'Could not prepare transaction',
+  },
+  'Could not save the customer': {
+    'id-ID': 'Pelanggan tidak dapat disimpan',
+    'en-US': 'Could not save the customer',
+  },
+  Username: { 'id-ID': 'Nama pengguna', 'en-US': 'Username' },
+  'Correct item': { 'id-ID': 'Koreksi item', 'en-US': 'Correct item' },
+  'Review impact': { 'id-ID': 'Lihat dampak', 'en-US': 'Review impact' },
+  'Confirm correction': { 'id-ID': 'Konfirmasi koreksi', 'en-US': 'Confirm correction' },
+  'Current item': { 'id-ID': 'Item saat ini', 'en-US': 'Current item' },
+  'Work already in progress stays recorded on this item.': {
+    'id-ID': 'Pekerjaan yang sudah berjalan tetap tercatat pada item ini.',
+    'en-US': 'Work already in progress stays recorded on this item.',
+  },
+  'Replacement item': { 'id-ID': 'Item pengganti', 'en-US': 'Replacement item' },
+  'Loading item configuration…': {
+    'id-ID': 'Memuat konfigurasi item…',
+    'en-US': 'Loading item configuration…',
+  },
+  'Correction reason': { 'id-ID': 'Alasan koreksi', 'en-US': 'Correction reason' },
+  'Example: wrong service selected': {
+    'id-ID': 'Contoh: salah memilih jasa',
+    'en-US': 'Example: wrong service selected',
+  },
+  'Correction impact': { 'id-ID': 'Dampak koreksi', 'en-US': 'Correction impact' },
+  'Correction result': { 'id-ID': 'Hasil koreksi', 'en-US': 'Correction result' },
+  'Total after correction': { 'id-ID': 'Total setelah koreksi', 'en-US': 'Total after correction' },
+  'Remaining payment': { 'id-ID': 'Sisa pembayaran', 'en-US': 'Remaining payment' },
+  'Corrected from': { 'id-ID': 'Koreksi dari', 'en-US': 'Corrected from' },
+  'earlier work stays recorded': {
+    'id-ID': 'pekerjaan awal tetap tercatat',
+    'en-US': 'earlier work stays recorded',
+  },
+  'Items whose work is finished cannot be corrected.': {
+    'id-ID': 'Item yang sudah selesai dikerjakan tidak dapat dikoreksi.',
+    'en-US': 'Items whose work is finished cannot be corrected.',
+  },
+  Reference: { 'id-ID': 'Referensi', 'en-US': 'Reference' },
+  'Daily transaction status': {
+    'id-ID': 'Status transaksi harian',
+    'en-US': 'Daily transaction status',
   },
 };
 

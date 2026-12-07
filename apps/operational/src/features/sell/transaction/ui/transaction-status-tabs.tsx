@@ -12,12 +12,12 @@ const STATUS_OPTIONS = [
 ] as const;
 
 export function TransactionStatusTabs() {
-  const { label } = useOperationalLocalization();
+  const { label, copy } = useOperationalLocalization();
   const [selectedStatus, setSelectedStatus] =
     useState<(typeof STATUS_OPTIONS)[number]['id']>('DRAFT');
 
   return (
-    <section aria-label="Daily transaction status" className="overflow-x-auto pb-0.5">
+    <section aria-label={copy('Daily transaction status')} className="overflow-x-auto pb-0.5">
       <div className="inline-flex min-w-max rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-[var(--shadow-panel)]">
         {STATUS_OPTIONS.map(({ id, count, icon: Icon }) => {
           const isSelected = selectedStatus === id;
