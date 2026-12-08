@@ -8,6 +8,6 @@ describe('Customer feature localization', () => {
       expect(message.en.trim()).not.toBe('');
     }
     expect(customerCopy.Customers).toEqual({ id: 'Pelanggan', en: 'Customers' });
-    expect(customerCopy.Regular).toEqual({ id: 'Pelanggan Umum', en: 'Regular Customer' });
+    expect(customerCopy.Regular).toEqual({ id: 'Pelanggan umum', en: 'Regular Customer' });
   });
 });

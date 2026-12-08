@@ -19,17 +19,18 @@ export function sellsItemItself(model: SellingModel) {
   return model !== 'VARIANT_REQUIRED';
 }
 
+/** Localization keys; render through the Catalog `copy()` lookup. */
 export const sellingModelCopy: Record<SellingModel, { label: string; description: string }> = {
   DIRECT: {
-    label: 'Dijual langsung',
-    description: 'Item utama dijual langsung sebagai opsi default.',
+    label: 'Sold without variants',
+    description: 'The item is sold at its base price.',
   },
   VARIANT_REQUIRED: {
-    label: 'Wajib pilih varian',
-    description: 'Kasir wajib memilih varian. Opsi default / item utama tidak dijual.',
+    label: 'Variant required',
+    description: 'The cashier must choose a variant. The item is not sold without a variant.',
   },
   ITEM_AND_VARIANTS: {
-    label: 'Bisa tanpa varian',
-    description: 'Item utama tetap dijual sebagai opsi default; varian menjadi pilihan tambahan.',
+    label: 'Variants optional',
+    description: 'The item is sold at its base price; variants are extra options.',
   },
 };

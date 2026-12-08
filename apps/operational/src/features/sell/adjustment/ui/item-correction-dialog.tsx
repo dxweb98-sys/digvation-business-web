@@ -2,6 +2,8 @@ import { DAlert, DButton as Button, DDialog as Dialog } from '@digvation-labs/ui
 import { DTextarea } from '@digvation/ui';
 import type { RefObject } from 'react';
 
+import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
+
 import { ItemConfigurator } from '../../cart/ui/item-configurator';
 import type {
   CatalogItem,
@@ -44,19 +46,20 @@ export function ItemCorrectionDialog({
   isMutating: boolean;
   loadCandidates: (q: string) => Promise<{ items: ComponentCandidate[] }>;
 }) {
+  const { copy } = useOperationalLocalization();
   return (
     <Dialog
       open
       onClose={correction.close}
-      title="Koreksi item"
+      title={copy('Correct item')}
       description={transactionNumber(sale, locale)}
-      ariaLabel="Koreksi item"
+      ariaLabel={copy('Correct item')}
       closeOnOverlay={false}
       className="pos-reference-dialog w-full max-w-lg overflow-hidden rounded-t-2xl bg-[var(--color-surface)] shadow-xl sm:rounded-xl"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
           <Button variant="ghost" className="sm:mr-auto" onClick={correction.close}>
-            Kembali
+            {copy('Back')}
           </Button>
           <Button
             variant="outline"
@@ -64,13 +67,13 @@ export function ItemCorrectionDialog({
             loading={correction.previewState === 'LOADING'}
             onClick={correction.runPreview}
           >
-            Lihat dampak
+            {copy('Review impact')}
           </Button>
           <Button
             disabled={!correction.preview || !correction.reason.trim() || isMutating}
             onClick={correction.confirm}
           >
-            Konfirmasi koreksi
+            {copy('Confirm correction')}
           </Button>
         </div>
       }
@@ -78,7 +81,7 @@ export function ItemCorrectionDialog({
       <div className="space-y-4">
         <div className="space-y-2">
           <div>
-            <p className="text-xs text-[var(--color-text-muted)]">Item saat ini</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{copy('Current item')}</p>
             <p className="text-sm font-semibold text-[var(--color-text)]">
               {line.itemNameSnapshot}
             </p>
@@ -87,15 +90,15 @@ export function ItemCorrectionDialog({
             </p>
             {line.fulfillment?.status === 'IN_PROGRESS' ? (
               <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                Pekerjaan yang sudah berjalan tetap tercatat pada item ini.
+                {copy('Work already in progress stays recorded on this item.')}
               </p>
             ) : null}
           </div>
         </div>
         <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
           <CatalogItemAutocomplete
-            label="Item koreksi"
-            ariaLabel="Item koreksi"
+            label={copy('Replacement item')}
+            ariaLabel={copy('Replacement item')}
             items={items}
             value={correction.replacementItemId || null}
             locale={locale}
@@ -119,13 +122,15 @@ export function ItemCorrectionDialog({
               onConfigurationChange={correction.changeConfiguration}
             />
           ) : correction.configuratorLoading ? (
-            <p className="text-sm text-[var(--color-text-muted)]">Memuat konfigurasi item…</p>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {copy('Loading item configuration…')}
+            </p>
           ) : null}
           <DTextarea
-            label="Alasan koreksi"
+            label={copy('Correction reason')}
             rows={3}
             value={correction.reason}
-            placeholder="Contoh: Salah memilih layanan"
+            placeholder={copy('Example: wrong service selected')}
             onChange={correction.setReason}
           />
         </div>

@@ -1,12 +1,14 @@
 import { DBadge, DRadio } from '@digvation/ui';
 
 import type { VariantSelectionMode } from '../api/catalog-api';
+import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import { sellingModelCopy, type SellingModel } from '../model/catalog-selling';
 
 export function SellingModelBadge({ model }: { model: SellingModel }) {
+  const { copy } = useCatalogLocalization();
   return (
     <DBadge variant={model === 'DIRECT' ? 'secondary' : 'info'}>
-      {sellingModelCopy[model].label}
+      {copy(sellingModelCopy[model].label)}
     </DBadge>
   );
 }
@@ -20,6 +22,7 @@ export function SellingModeChoice({
   onChange: (value: VariantSelectionMode) => void;
   disabled?: boolean;
 }) {
+  const { copy } = useCatalogLocalization();
   const options: Array<{ value: VariantSelectionMode; model: SellingModel }> = [
     { value: 'REQUIRED', model: 'VARIANT_REQUIRED' },
     { value: 'OPTIONAL', model: 'ITEM_AND_VARIANTS' },
@@ -27,7 +30,7 @@ export function SellingModeChoice({
 
   return (
     <fieldset className="grid gap-2.5 sm:grid-cols-2" disabled={disabled}>
-      <legend className="sr-only">Cara item dijual</legend>
+      <legend className="sr-only">{copy('How the item is sold')}</legend>
       {options.map((option) => {
         const checked = value === option.value;
         return (
@@ -48,10 +51,10 @@ export function SellingModeChoice({
             />
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-[var(--color-text)]">
-                {sellingModelCopy[option.model].label}
+                {copy(sellingModelCopy[option.model].label)}
               </span>
               <span className="mt-1 block text-xs leading-5 text-[var(--color-text-muted)]">
-                {sellingModelCopy[option.model].description}
+                {copy(sellingModelCopy[option.model].description)}
               </span>
             </span>
           </label>

@@ -33,3 +33,44 @@ describe('Operational notification formatting', () => {
     expect(notificationSeverityLabel('id-ID', notification.severity)).toBe('Perlu perhatian');
   });
 });
+
+describe('Operational notification formatting for unfinished Sales', () => {
+  const money = (amount: string, currency: string) => `${currency} ${amount}`;
+
+  it('describes a paid Sale left unfinished', () => {
+    const overdue = {
+      ...notification,
+      category: 'TRANSACTION' as const,
+      type: 'SALE_UNFINISHED_PAID_OVERDUE' as const,
+      displayData: {
+        saleNumber: 'TRX-20261126-000004',
+        businessDate: '2026-11-26',
+        ageDays: 8,
+        paymentState: 'PAID',
+      },
+      actionPath: '/transactions',
+    };
+    expect(notificationTitle('id-ID', overdue)).toBe('Transaksi dibayar belum diselesaikan');
+    expect(notificationContext('id-ID', overdue, money)).toBe(
+      'Transaksi TRX-20261126-000004 sudah dibayar tetapi belum diselesaikan selama 8 hari.',
+    );
+  });
+
+  it('summarizes Sales voided automatically', () => {
+    const summary = {
+      ...notification,
+      category: 'TRANSACTION' as const,
+      type: 'SALE_AUTO_VOIDED_SUMMARY' as const,
+      displayData: { count: 3, businessDate: '2026-12-04', sellingLocationName: 'Kemang' },
+      actionPath: '/transactions',
+    };
+    expect(notificationTitle('id-ID', summary)).toBe('Transaksi dibatalkan otomatis');
+    expect(notificationContext('id-ID', summary, money)).toBe(
+      '3 transaksi belum dibayar dibatalkan otomatis di Kemang.',
+    );
+    // Runtime currently sends no location name: the sentence stays whole without it.
+    expect(notificationContext('id-ID', { ...summary, displayData: { count: 3 } }, money)).toBe(
+      '3 transaksi belum dibayar dibatalkan otomatis.',
+    );
+  });
+});

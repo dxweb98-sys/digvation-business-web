@@ -22,12 +22,12 @@ function CatalogItemMedia({ item }: { item: CatalogItem }) {
   return (
     <span
       aria-hidden="true"
-      className={`relative block aspect-[4/3] w-full overflow-hidden border-b sm:aspect-[3/2] border-[var(--color-border)] ${
+      className={`relative block aspect-4/3 w-full overflow-hidden border-b sm:aspect-3/2 border-(--color-border) ${
         imageUrl
-          ? 'bg-[var(--color-surface-muted)]'
+          ? 'bg-(--color-surface-muted)'
           : isService
-            ? 'bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-brand)_14%,var(--color-surface))_0%,color-mix(in_srgb,var(--color-brand)_5%,var(--color-surface))_100%)] text-[var(--color-brand)]'
-            : 'bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-accent-mint)_70%,var(--color-surface))_0%,color-mix(in_srgb,var(--color-accent-mint)_30%,var(--color-surface))_100%)] text-[var(--color-text)]'
+            ? 'bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-brand)_14%,var(--color-surface))_0%,color-mix(in_srgb,var(--color-brand)_5%,var(--color-surface))_100%)] text-(--color-brand)'
+            : 'bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-accent-mint)_70%,var(--color-surface))_0%,color-mix(in_srgb,var(--color-accent-mint)_30%,var(--color-surface))_100%)] text-(--color-text)'
       }`}
     >
       {imageUrl ? (
@@ -40,7 +40,7 @@ function CatalogItemMedia({ item }: { item: CatalogItem }) {
         />
       ) : (
         <span className="absolute inset-0 grid place-items-center">
-          <span className="grid size-14 place-items-center rounded-full bg-[var(--color-surface)]/70 text-lg font-semibold tracking-wide shadow-sm ring-1 ring-inset ring-current/10 sm:size-16 sm:text-xl">
+          <span className="grid size-14 place-items-center rounded-full bg-(--color-surface)/70 text-lg font-semibold tracking-wide shadow-sm ring-1 ring-inset ring-current/10 sm:size-16 sm:text-xl">
             {itemMonogram(item.name)}
           </span>
         </span>
@@ -74,13 +74,13 @@ export function ReferenceCatalogCard({
       aria-label={`${copy(needsVariantChoice ? choiceLabel : 'Add')} ${item.name}`}
       disabled={disabled}
       onClick={onAdd}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] text-left transition-all hover:border-[var(--color-brand)]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]/40 active:scale-[.98] disabled:opacity-50"
+      className="cursor-pointer group flex h-full flex-col overflow-hidden rounded-2xl border border-(--color-border) bg-(--color-surface) text-left transition-all hover:border-(--color-brand)/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-focus)/40 active:scale-[.98] disabled:opacity-50"
     >
       <CatalogItemMedia item={item} />
       <span className="flex min-w-0 flex-1 flex-col gap-3 p-3">
         {/* Identity: a quiet reference line (code, plus duration when the item has one) over the name. */}
         <span className="block min-w-0">
-          <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-[var(--color-text-muted)]">
+          <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-(--color-text-muted)">
             <span className="truncate font-mono tracking-tight">{item.code}</span>
             {duration ? (
               <span className="flex shrink-0 items-center gap-1">
@@ -90,30 +90,28 @@ export function ReferenceCatalogCard({
               </span>
             ) : null}
           </span>
-          <span className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--color-text)]">
+          <span className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-(--color-text)">
             {item.name}
           </span>
         </span>
         {/* Commerce: price and action stay anchored to the bottom, so they line up across a grid row. */}
-        <span className="mt-auto block border-t border-[var(--color-border)]/70 pt-2.5">
+        <span className="mt-auto block border-t border-(--color-border)/70 pt-2.5">
           {price ? (
             <span className="flex items-baseline gap-1 tabular-nums">
               {displayPrice?.kind === 'FROM' ? (
-                <span className="text-[11px] font-medium text-[var(--color-text-muted)]">
+                <span className="text-[11px] font-medium text-(--color-text-muted)">
                   {copy('From')}
                 </span>
               ) : null}
-              <span className="text-sm font-bold text-[var(--color-text)]">
-                {money(price, locale)}
-              </span>
+              <span className="text-sm font-bold text-(--color-text)">{money(price, locale)}</span>
             </span>
           ) : (
-            <span className="block text-[11px] leading-5 text-[var(--color-text-muted)]">
+            <span className="block text-[11px] leading-5 text-(--color-text-muted)">
               {copy('Price available when selected')}
             </span>
           )}
           {/* Both outcomes share one treatment; the wording and icon say whether a picker opens first. */}
-          <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold leading-4 text-[var(--color-brand)]">
+          <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold leading-4 text-(--color-brand)">
             {needsVariantChoice ? (
               <>
                 {copy(choiceLabel)}

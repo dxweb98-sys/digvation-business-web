@@ -149,8 +149,8 @@ const withType = (
 describe('Catalog performance detail', () => {
   it('reads a Service quantity as services, never as product units', async () => {
     const { dialog } = await openDetail(['catalog:read'], 'SERVICE');
-    expect(dialog.getByText('Layanan · Standar')).toBeTruthy();
-    expect(dialog.getByText('4 transaksi · 6 layanan')).toBeTruthy();
+    expect(dialog.getByText('Jasa · Standar')).toBeTruthy();
+    expect(dialog.getByText('4 transaksi · 6 jasa')).toBeTruthy();
   });
 
   it('keeps a neutral wording when the item type is unknown', async () => {
@@ -163,7 +163,7 @@ describe('Catalog performance detail', () => {
     api.client = fakeGet({ 'catalog-performance': ranking });
     renderReports('/?type=catalog-performance&dateFrom=2026-10-20&dateTo=2026-10-20');
     await screen.findAllByText('Pomade — Standar', undefined, LOADED);
-    expect(screen.getByText(/4 transaksi dapat menjual 6 layanan/)).toBeTruthy();
+    expect(screen.getByText(/4 transaksi dapat menjual 6 jasa/)).toBeTruthy();
     expect(screen.getAllByText('Kuantitas terjual').length).toBeGreaterThan(0);
     // The redundant "items with sales" count is no longer a headline figure.
     expect(screen.queryByText('Item terjual (jenis)')).toBeNull();

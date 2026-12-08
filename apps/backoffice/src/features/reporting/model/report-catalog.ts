@@ -101,6 +101,8 @@ export interface ReportColumn {
   secondaryKind?: ValueKind;
   /** Names the secondary line when it is not self-explanatory (e.g. "Updated by"). */
   secondaryLabel?: string;
+  /** A tag under the value when the row's `key` field equals `when` (Runtime's YES/NO flags). */
+  tag?: { key: string; when: string; label: string };
   align?: 'left' | 'right';
 }
 
@@ -237,7 +239,17 @@ export const REPORT_CATALOG: readonly ReportDefinition[] = [
     search: { label: 'Search transaction or invoice number' },
     columns: [
       { key: 'occurredAt', label: 'Date', kind: 'datetime' },
-      { key: 'saleNumber', label: 'Transaction', kind: 'text', secondaryKey: 'invoiceNumber' },
+      {
+        key: 'saleNumber',
+        label: 'Transaction',
+        kind: 'text',
+        secondaryKey: 'invoiceNumber',
+        tag: {
+          key: 'completedOnDifferentBusinessDate',
+          when: 'YES',
+          label: 'Completed on a later day',
+        },
+      },
       { key: 'sellingLocation', label: 'Location', kind: 'text' },
       { key: 'saleStatus', label: 'Status', kind: 'badge' },
       { key: 'createdBy', label: 'Created by', kind: 'actor' },
@@ -448,7 +460,13 @@ export const REPORT_CATALOG: readonly ReportDefinition[] = [
     ],
     columns: [
       { key: 'occurredAt', label: 'Date', kind: 'datetime' },
-      { key: 'saleNumber', label: 'Transaction', kind: 'text', secondaryKey: 'sellingLocation' },
+      {
+        key: 'saleNumber',
+        label: 'Transaction',
+        kind: 'text',
+        secondaryKey: 'sellingLocation',
+        tag: { key: 'saleCompleted', when: 'NO', label: 'Transaction not completed' },
+      },
       {
         key: 'method',
         label: 'Method',

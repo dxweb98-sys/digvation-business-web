@@ -2,6 +2,8 @@ export type RecordStatus = 'ACTIVE' | 'INACTIVE';
 export type CatalogLifecycle = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type SaleStatus = 'OPEN' | 'FINALIZED' | 'VOIDED';
 export type SaleOperationalState = 'UNSUBMITTED' | 'QUEUED' | 'IN_PROGRESS';
+/** Runtime's payment state of an unfinished (OPEN) Sale, shown on the queue. */
+export type SalePaymentState = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'PAYMENT_PENDING';
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'WALLET' | 'QRIS';
 export interface PaymentRoute {
   id: string;
@@ -314,6 +316,8 @@ export interface SaleAdjustment {
   requestedValue: string | null;
   actualAmount: string;
   promotionId: string | null;
+  /** AUTOMATIC or CODE for a Promotion, null for a manual discount; absent from older Runtimes. */
+  promotionMode?: 'AUTOMATIC' | 'CODE' | null;
   promotionEffectiveFrom?: string | null;
   promotionEffectiveUntil?: string | null;
   label: string;
@@ -545,8 +549,20 @@ export interface Sale {
   createdByActorKind?: string;
   finalizedAt: string | null;
   voidedAt: string | null;
+  /** Runtime: finalized on a later business date than created (Sale list and detail). */
+  completedOnDifferentBusinessDate?: boolean;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Queue facts from Runtime, relative to today's business date. Absent from an older Runtime,
+   * which leaves the Sale in today's list. `paymentState` and `autoVoidOn` are null unless OPEN.
+   */
+  businessDate?: string;
+  ageDays?: number;
+  carriedOver?: boolean;
+  paymentState?: SalePaymentState | null;
+  /** Business date (YYYY-MM-DD) on which Runtime voids this unpaid Sale. */
+  autoVoidOn?: string | null;
   lines: SaleLine[];
   payments: Payment[];
   /** Set once Runtime has authoritatively reversed a FINALIZED Sale. */

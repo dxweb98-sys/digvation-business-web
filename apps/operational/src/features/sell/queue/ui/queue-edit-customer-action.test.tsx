@@ -76,21 +76,21 @@ function menuOf(target: Sale, status: 'QUEUED' | 'PROGRESS' | 'COMPLETED') {
   return { menu: within(document.body), onEditCustomer, target };
 }
 
-describe('queue "Edit pelanggan" entry point', () => {
+describe('queue "Ubah pelanggan" entry point', () => {
   it.each([
     ['QUEUED', 'QUEUED'],
     ['PROGRESS', 'IN_PROGRESS'],
   ] as const)('is offered for an unfinished walk-in transaction (%s)', (tab, state) => {
     const { menu, onEditCustomer, target } = menuOf(sale({ operationalState: state }), tab);
 
-    fireEvent.click(menu.getByRole('menuitem', { name: /Edit pelanggan/ }));
+    fireEvent.click(menu.getByRole('menuitem', { name: /Ubah pelanggan/ }));
 
     expect(onEditCustomer).toHaveBeenCalledWith(target);
   });
 
   it('is not offered for a Member: the canonical identity is managed in Member management', () => {
     const { menu } = menuOf(sale({ customerType: 'MEMBER' }), 'QUEUED');
-    expect(menu.queryByRole('menuitem', { name: /Edit pelanggan/ })).toBeNull();
+    expect(menu.queryByRole('menuitem', { name: /Ubah pelanggan/ })).toBeNull();
   });
 
   it('is not offered once the transaction is completed', () => {
@@ -98,6 +98,6 @@ describe('queue "Edit pelanggan" entry point', () => {
       sale({ status: 'FINALIZED', operationalState: 'COMPLETED' }),
       'COMPLETED',
     );
-    expect(menu.queryByRole('menuitem', { name: /Edit pelanggan/ })).toBeNull();
+    expect(menu.queryByRole('menuitem', { name: /Ubah pelanggan/ })).toBeNull();
   });
 });

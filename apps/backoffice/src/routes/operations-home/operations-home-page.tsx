@@ -17,17 +17,17 @@ type OverviewCopyKey =
 const overviewCopy: Record<OverviewCopyKey, { id: string; en: string }> = {
   overviewTitle: { id: 'Ringkasan Backoffice', en: 'Backoffice overview' },
   overviewDescription: {
-    id: 'Kelola cabang, katalog, harga, dan pajak.',
-    en: 'Manage branches, catalog, pricing, and tax.',
+    id: 'Kelola lokasi, katalog, harga, dan pajak.',
+    en: 'Manage locations, catalog, pricing, and tax.',
   },
-  branches: { id: 'Cabang', en: 'Branches' },
+  branches: { id: 'Lokasi', en: 'Locations' },
   branchesDescription: {
-    id: 'Kelola cabang dan lokasi penjualan.',
-    en: 'Manage branches and selling locations.',
+    id: 'Kelola lokasi bisnis.',
+    en: 'Manage business locations.',
   },
   catalog: { id: 'Katalog', en: 'Catalog' },
   catalogDescription: {
-    id: 'Kelola produk, layanan, kategori, dan varian.',
+    id: 'Kelola produk, jasa, kategori, dan varian.',
     en: 'Manage products, services, categories, and variants.',
   },
   pricingTax: { id: 'Harga dan pajak', en: 'Pricing and tax' },
@@ -66,13 +66,13 @@ export function OperationsHomePage() {
           return (
             <DCard key={titleKey} className="p-5">
               <div
-                className="grid size-9 place-items-center rounded-[var(--radius-control)]"
+                className="grid size-9 place-items-center rounded-(--radius-control)"
                 style={{ backgroundColor: accents[index] }}
               >
-                <Icon className="size-4.5 text-[var(--color-text)]" />
+                <Icon className="size-4.5 text-(--color-text)" />
               </div>
               <h2 className="mt-4 text-sm font-bold">{text(titleKey)}</h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--color-text-muted)]">
+              <p className="mt-2 text-sm leading-6 text-(--color-text-muted)">
                 {text(descriptionKey)}
               </p>
             </DCard>

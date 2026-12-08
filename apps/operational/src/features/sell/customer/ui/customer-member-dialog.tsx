@@ -41,25 +41,25 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Lanjutkan',
     'en-US': 'Next',
   },
-  'Regular Customer': { 'id-ID': 'Pelanggan Umum', 'en-US': 'Regular Customer' },
+  'Regular Customer': { 'id-ID': 'Pelanggan umum', 'en-US': 'Regular Customer' },
   Member: { 'id-ID': 'Member', 'en-US': 'Member' },
   'Try again': { 'id-ID': 'Coba lagi', 'en-US': 'Try again' },
-  'Choose customer': { 'id-ID': 'Pilih Pelanggan', 'en-US': 'Choose Customer' },
+  'Choose customer': { 'id-ID': 'Pilih pelanggan', 'en-US': 'Choose Customer' },
   'Find a customer, choose a registered member, or enroll a new member for this transaction.': {
     'id-ID':
       'Cari data pelanggan, pilih member terdaftar, atau daftarkan member baru untuk transaksi ini.',
     'en-US':
       'Find a customer, choose a registered member, or enroll a new member for this transaction.',
   },
-  'Regular customer': { 'id-ID': 'Customer Biasa', 'en-US': 'Regular Customer' },
-  'Registered member': { 'id-ID': 'Member Terdaftar', 'en-US': 'Registered Member' },
-  'Enroll member': { 'id-ID': 'Daftar Member Baru', 'en-US': 'Enroll Member' },
+  'Regular customer': { 'id-ID': 'Customer biasa', 'en-US': 'Regular Customer' },
+  'Registered member': { 'id-ID': 'Member terdaftar', 'en-US': 'Registered Member' },
+  'Enroll member': { 'id-ID': 'Daftar member baru', 'en-US': 'Enroll Member' },
   'Non-loyalty customer': {
-    'id-ID': 'Pelanggan Non-Loyalty (Struk Digital)',
+    'id-ID': 'Pelanggan non-loyalty (struk digital)',
     'en-US': 'Non-Loyalty Customer (Digital Receipt)',
   },
   'Regular digital-receipt customer': {
-    'id-ID': 'Pelanggan Umum (Struk Digital)',
+    'id-ID': 'Pelanggan umum (struk digital)',
     'en-US': 'Regular Customer (Digital Receipt)',
   },
   'A regular customer records name and WhatsApp for the digital receipt for this transaction.': {
@@ -74,10 +74,10 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
       'en-US':
         'A regular customer records name and WhatsApp for this transaction without accumulating loyalty points.',
     },
-  'Customer name': { 'id-ID': 'Nama Pelanggan', 'en-US': 'Customer Name' },
+  'Customer name': { 'id-ID': 'Nama pelanggan', 'en-US': 'Customer Name' },
   'Name placeholder': { 'id-ID': 'Contoh: Andir Saputra', 'en-US': 'Example: Andir Saputra' },
   'Phone placeholder': { 'id-ID': 'Contoh: 081234567890', 'en-US': 'Example: 081234567890' },
-  'WhatsApp / phone': { 'id-ID': 'Nomor WhatsApp / Telepon', 'en-US': 'WhatsApp / Phone' },
+  'WhatsApp / phone': { 'id-ID': 'Nomor WhatsApp / telepon', 'en-US': 'WhatsApp / Phone' },
   Required: { 'id-ID': 'Wajib diisi', 'en-US': 'Required' },
   'Want to earn points and rewards?': {
     'id-ID': 'Ingin catat poin belanja & reward loyalty pelanggan?',
@@ -87,13 +87,13 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Ingin daftarkan pelanggan ini sebagai member?',
     'en-US': 'Want to register this customer as a member?',
   },
-  'Enroll as member': { 'id-ID': 'Daftar Member', 'en-US': 'Enroll as Member' },
-  'Use customer': { 'id-ID': 'Gunakan Pelanggan', 'en-US': 'Use Customer' },
+  'Enroll as member': { 'id-ID': 'Daftar member', 'en-US': 'Enroll as Member' },
+  'Use customer': { 'id-ID': 'Gunakan pelanggan', 'en-US': 'Use Customer' },
   'Regular customer status': {
-    'id-ID': 'Status: Pelanggan Umum (Walk-In)',
+    'id-ID': 'Status: Pelanggan umum (walk-in)',
     'en-US': 'Status: Regular Customer (Walk-In)',
   },
-  'Search member': { 'id-ID': 'Cari Member Terdaftar', 'en-US': 'Search Registered Member' },
+  'Search member': { 'id-ID': 'Cari member terdaftar', 'en-US': 'Search Registered Member' },
   'Search member placeholder': {
     'id-ID': 'Cari nama, nomor telepon, atau kode member',
     'en-US': 'Search name, phone, or member number',
@@ -102,27 +102,27 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Ketik minimal 2 karakter untuk mencari member.',
     'en-US': 'Type at least 2 characters to search members.',
   },
-  'Search results': { 'id-ID': 'Hasil Pencarian', 'en-US': 'Search Results' },
+  'Search results': { 'id-ID': 'Hasil pencarian', 'en-US': 'Search Results' },
   'No members found.': { 'id-ID': 'Member tidak ditemukan.', 'en-US': 'No members found.' },
   'Member lookup could not be completed.': {
     'id-ID': 'Pencarian member tidak dapat dimuat.',
     'en-US': 'Member lookup could not be completed.',
   },
   Active: { 'id-ID': 'Aktif', 'en-US': 'Active' },
-  'Selected member': { 'id-ID': 'Member Terpilih', 'en-US': 'Selected Member' },
-  'Point balance': { 'id-ID': 'Saldo Poin', 'en-US': 'Point Balance' },
+  'Selected member': { 'id-ID': 'Member terpilih', 'en-US': 'Selected Member' },
+  'Point balance': { 'id-ID': 'Saldo poin', 'en-US': 'Point Balance' },
   'Loading points...': { 'id-ID': 'Memuat poin...', 'en-US': 'Loading points...' },
-  'Use this member': { 'id-ID': 'Gunakan Member Ini', 'en-US': 'Use This Member' },
+  'Use this member': { 'id-ID': 'Gunakan member ini', 'en-US': 'Use This Member' },
   'Customer not found in the list?': {
     'id-ID': 'Pelanggan tidak ditemukan dalam daftar?',
     'en-US': 'Customer not found in the list?',
   },
-  'Register a new member': { 'id-ID': 'Daftarkan Member Baru', 'en-US': 'Register a New Member' },
+  'Register a new member': { 'id-ID': 'Daftarkan member baru', 'en-US': 'Register a New Member' },
   'Membership activation': {
-    'id-ID': 'Aktivasi Member & Loyalty Point',
+    'id-ID': 'Aktivasi member & loyalty point',
     'en-US': 'Membership & Loyalty Activation',
   },
-  'Member activation': { 'id-ID': 'Aktivasi Member', 'en-US': 'Member Activation' },
+  'Member activation': { 'id-ID': 'Aktivasi member', 'en-US': 'Member Activation' },
   'Enrollment creates an active membership for this customer.': {
     'id-ID': 'Pendaftaran membuat keanggotaan aktif untuk pelanggan ini.',
     'en-US': 'Enrollment creates an active membership for this customer.',
@@ -134,14 +134,14 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
       'en-US':
         'Enrollment creates an active membership for this customer. Loyalty points follow the current business configuration.',
     },
-  'New member information': { 'id-ID': 'Informasi Member Baru', 'en-US': 'New Member Information' },
-  'Member code': { 'id-ID': 'Kode Member', 'en-US': 'Member Code' },
+  'New member information': { 'id-ID': 'Informasi member baru', 'en-US': 'New Member Information' },
+  'Member code': { 'id-ID': 'Kode member', 'en-US': 'Member Code' },
   Automatic: { 'id-ID': 'Otomatis', 'en-US': 'Automatic' },
-  'Registration status': { 'id-ID': 'Status Pendaftaran', 'en-US': 'Registration Status' },
-  'Active immediately': { 'id-ID': 'Aktif Langsung', 'en-US': 'Active Immediately' },
-  'Full name': { 'id-ID': 'Nama Lengkap', 'en-US': 'Full Name' },
+  'Registration status': { 'id-ID': 'Status pendaftaran', 'en-US': 'Registration Status' },
+  'Active immediately': { 'id-ID': 'Aktif langsung', 'en-US': 'Active Immediately' },
+  'Full name': { 'id-ID': 'Nama lengkap', 'en-US': 'Full Name' },
   'Enroll and select member': {
-    'id-ID': 'Daftar & Pilih Member',
+    'id-ID': 'Daftar & pilih member',
     'en-US': 'Enroll & Select Member',
   },
   'This phone number is already registered as a member.': {
@@ -170,7 +170,7 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Data pelanggan yang sudah ada tidak diubah.',
     'en-US': 'The existing customer profile is not changed.',
   },
-  'Make member': { 'id-ID': 'Jadikan Member', 'en-US': 'Make Member' },
+  'Make member': { 'id-ID': 'Jadikan member', 'en-US': 'Make Member' },
   'Member enrollment could not be completed.': {
     'id-ID': 'Pendaftaran member tidak dapat diselesaikan.',
     'en-US': 'Member enrollment could not be completed.',
@@ -228,8 +228,8 @@ export function CustomerMemberDialog({
   onClose: () => void;
   onChoose: (selection: SaleCustomerSelection, member?: MemberLookupResult) => void;
 }) {
-  const { locale } = useOperationalLocalization();
-  const text = (value: string) => localCopy[value]?.[locale] ?? value;
+  const { locale, copy } = useOperationalLocalization();
+  const text = (value: string) => localCopy[value]?.[locale] ?? copy(value);
   const [mode, setMode] = useState<CustomerDialogMode>('CUSTOMER');
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');

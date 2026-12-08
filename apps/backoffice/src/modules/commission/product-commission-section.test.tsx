@@ -1,10 +1,30 @@
 import { DToastProvider } from '@digvation/ui';
+import {
+  DeploymentBootstrapProvider,
+  type DeploymentBootstrapConfig,
+} from '@digvation/business-runtime';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProductCommissionApi, ProductCommissionRule } from './product-commission-api';
 import { ProductCommissionSection } from './product-commission-section';
+import { BackofficeLocalizationProvider } from '../../app/localization/backoffice-localization-base';
+
+vi.mock('../../auth/backoffice-auth-context', () => ({
+  useBackofficeAuth: () => ({ status: 'authenticated', session: null }),
+  isSessionExpiredError: () => false,
+}));
+
+const bootstrap = {
+  apiBaseUrl: '',
+  deploymentProfile: 'DEDICATED',
+  workspaceResolution: { mode: 'FIXED', workspace: 'test' },
+  applications: { backoffice: true, operational: true },
+  branding: { mode: 'DIGVATION_DEFAULT', productName: 'Digvation Business' },
+  theme: { preset: 'DIGVATION_LIGHT', radius: 'SOFT' },
+  defaults: { locale: 'id-ID', country: 'ID' },
+} satisfies DeploymentBootstrapConfig;
 
 afterEach(cleanup);
 
@@ -46,13 +66,17 @@ function renderSection(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <DToastProvider>
-        <ProductCommissionSection
-          api={api as unknown as ProductCommissionApi}
-          loadProducts={loadProducts}
-          canConfigure={options.canConfigure ?? true}
-        />
-      </DToastProvider>
+      <DeploymentBootstrapProvider config={bootstrap}>
+        <BackofficeLocalizationProvider>
+          <DToastProvider>
+            <ProductCommissionSection
+              api={api as unknown as ProductCommissionApi}
+              loadProducts={loadProducts}
+              canConfigure={options.canConfigure ?? true}
+            />
+          </DToastProvider>
+        </BackofficeLocalizationProvider>
+      </DeploymentBootstrapProvider>
     </QueryClientProvider>,
   );
   return { api, loadProducts };
@@ -113,6 +137,61 @@ describe('Product commission configuration', () => {
     );
   });
 
+  it('saves the replacement product while retaining the entered commission', async () => {
+    const { api } = renderSection({ rules: [] });
+    fireEvent.click((await screen.findAllByRole('button', { name: /Tambah produk/ }))[0]!);
+    const dialog = within(await screen.findByRole('dialog'));
+    const input = dialog.getByRole('combobox', { name: 'Produk komisi' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Shampoo' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Shampoo Premium/ }));
+    fireEvent.change(dialog.getByLabelText(/Komisi per item/), { target: { value: '7500' } });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Serum' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Hair Serum/ }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() =>
+      expect(api.setRule).toHaveBeenCalledWith('serum', {
+        expectedVersion: 0,
+        commissionPerUnit: '7500',
+      }),
+    );
+    expect(api.setRule).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects a product by keyboard and clears it before saving', async () => {
+    const { api } = renderSection({ rules: [] });
+    fireEvent.click((await screen.findAllByRole('button', { name: /Tambah produk/ }))[0]!);
+    const dialog = within(await screen.findByRole('dialog'));
+    const input = dialog.getByRole('combobox', { name: 'Produk komisi' }) as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Serum' } });
+    await screen.findByRole('option', { name: /Hair Serum/ });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(input.value).toContain('Hair Serum'));
+    fireEvent.change(dialog.getByLabelText(/Komisi per item/), { target: { value: '7500' } });
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Hapus pilihan' }));
+    await waitFor(() => expect(input.value).toBe(''));
+    fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
+    expect(api.setRule).not.toHaveBeenCalled();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Shampoo' } });
+    await screen.findByRole('option', { name: /Shampoo Premium/ });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() =>
+      expect(api.setRule).toHaveBeenCalledWith('shampoo', {
+        expectedVersion: 0,
+        commissionPerUnit: '7500',
+      }),
+    );
+    expect(api.setRule).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['0', 'abc'])(
     'does not save the invalid amount %p (negative is covered by the model)',
     async (value) => {
@@ -141,7 +220,7 @@ describe('Product commission configuration', () => {
     expect(dialog.getByText('SHAMPOO')).toBeTruthy();
     expect(
       dialog.getByText(
-        'Komisi untuk produk ini tidak akan diberikan pada transaksi berikutnya. Komisi dari transaksi sebelumnya tetap tersimpan.',
+        'Produk ini tidak memberi komisi pada transaksi berikutnya. Komisi dari transaksi sebelumnya tetap tersimpan.',
       ),
     ).toBeTruthy();
     expect(dialog.queryByText(/Hapus|dihapus/)).toBeNull();

@@ -60,6 +60,7 @@ describe('draftFromConfiguration', () => {
   });
 });
 
+// validateDraft returns localization keys; the section renders them through copy().
 describe('validateDraft', () => {
   it('needs no transaction settings while PER_ITEM is active', () => {
     expect(isDraftValid(draft())).toBe(true);
@@ -67,8 +68,8 @@ describe('validateDraft', () => {
 
   it('requires a complete step while TRANSACTION_TOTAL is active', () => {
     expect(validateDraft(draft({ earningMode: 'TRANSACTION_TOTAL' }))).toEqual({
-      amountPerStep: 'Isi nominal lebih dari 0.',
-      pointsPerStep: 'Isi bilangan bulat lebih dari 0.',
+      amountPerStep: 'Enter an amount greater than 0.',
+      pointsPerStep: 'Enter a whole number greater than 0.',
     });
   });
 
@@ -115,7 +116,7 @@ describe('validateDraft', () => {
 
   it('still rejects an invalid inactive-mode value that was entered', () => {
     expect(validateDraft(draft({ amountPerStep: '-1', pointsPerStep: '1' })).amountPerStep).toBe(
-      'Isi nominal lebih dari 0.',
+      'Enter an amount greater than 0.',
     );
   });
 
@@ -128,7 +129,7 @@ describe('validateDraft', () => {
         pointsPerStep: '1',
       }),
     );
-    expect(errors).toEqual({ pointValue: 'Nilai poin wajib diisi.' });
+    expect(errors).toEqual({ pointValue: 'Enter the point value.' });
   });
 
   it('does not ask for points per unit when the default excludes items or the mode is TRANSACTION_TOTAL', () => {
@@ -209,17 +210,18 @@ describe('updateInputFromDraft (the save request)', () => {
   });
 });
 
+// The UI prefixes the rule with copy('Every') ("Setiap").
 describe('transactionEarningExample', () => {
   it('states the rule and an exact multiple in plain language', () => {
     expect(
       transactionEarningExample({ amountPerStep: '200000', pointsPerStep: '1', currency: 'IDR' }),
-    ).toEqual({ rule: 'Setiap Rp200.000 → 1 poin', multiple: 'Rp400.000 → 2 poin' });
+    ).toEqual({ rule: 'Rp200.000 → 1 poin', multiple: 'Rp400.000 → 2 poin' });
   });
 
   it('scales both amount and points by exact integer math', () => {
     expect(
       transactionEarningExample({ amountPerStep: '50000', pointsPerStep: '2', currency: 'IDR' }),
-    ).toEqual({ rule: 'Setiap Rp50.000 → 2 poin', multiple: 'Rp100.000 → 4 poin' });
+    ).toEqual({ rule: 'Rp50.000 → 2 poin', multiple: 'Rp100.000 → 4 poin' });
   });
 
   it('shows only the rule for a fractional step, and nothing for invalid input', () => {

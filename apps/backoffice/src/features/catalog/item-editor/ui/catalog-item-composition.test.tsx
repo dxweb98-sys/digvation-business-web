@@ -200,8 +200,8 @@ const click = (element: HTMLElement) =>
   });
 
 async function openComposition(scope: ReturnType<typeof within>) {
-  await click(await scope.findByRole('tab', { name: /Komponen Jasa/ }));
-  return scope.findByRole('tabpanel', { name: 'Komponen Jasa' });
+  await click(await scope.findByRole('tab', { name: /Bahan layanan/ }));
+  return scope.findByRole('tabpanel', { name: 'Bahan layanan' });
 }
 
 afterEach(cleanup);
@@ -212,17 +212,17 @@ describe('Service additional-item requirement setting', () => {
     const scope = renderDialog(api, service);
 
     const toggle = (await scope.findByRole('checkbox', {
-      name: /Wajib menggunakan item tambahan saat transaksi/,
+      name: /Wajib memakai item tambahan saat transaksi/,
     })) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     expect(
       scope.getByText(
-        /Operator harus memilih minimal satu item tambahan sebelum jasa dapat dimasukkan ke keranjang/,
+        /Kasir harus memilih minimal satu item tambahan sebelum layanan dapat dimasukkan ke keranjang/,
       ),
     ).toBeTruthy();
 
     // Wait for the variants to hydrate so saving is not blocked by a partial editor.
-    await scope.findByRole('tab', { name: /Harga & Varian.*2/ });
+    await scope.findByRole('tab', { name: /Harga & varian.*2/ });
     await click(toggle);
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.updateItem).toHaveBeenCalledTimes(1));
@@ -241,7 +241,7 @@ describe('Service additional-item requirement setting', () => {
     };
     const scope = renderDialog(fakeApi(empty), saved);
     const toggle = (await scope.findByRole('checkbox', {
-      name: /Wajib menggunakan item tambahan saat transaksi/,
+      name: /Wajib memakai item tambahan saat transaksi/,
     })) as HTMLInputElement;
     expect(toggle.checked).toBe(true);
   });
@@ -250,7 +250,7 @@ describe('Service additional-item requirement setting', () => {
     const api = fakeApi(empty);
     const scope = renderDialog(api, product('p1', 'Kopi', { variantSelectionMode: 'OPTIONAL' }));
     const toggle = (await scope.findByRole('checkbox', {
-      name: /Wajib menggunakan item tambahan saat transaksi/,
+      name: /Wajib memakai item tambahan saat transaksi/,
     })) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     await click(toggle);
@@ -269,16 +269,20 @@ describe('Product usage control', () => {
     const scope = renderDialog(api, product('p1', 'Kopi', { variantSelectionMode: 'OPTIONAL' }));
 
     const checkbox = (await scope.findByRole('checkbox', {
-      name: /Dapat dijual langsung/,
+      name: /Dijual di kasir/,
     })) as HTMLInputElement;
     expect(checkbox.checked).toBe(true);
-    expect(scope.getByText(/Produk tersedia di kasir/)).toBeTruthy();
+    expect(
+      scope.getAllByText(/Tampil di kasir dan bisa dipakai sebagai bahan jasa/).length,
+    ).toBeGreaterThan(0);
 
     await click(checkbox);
     expect(
-      (scope.getByRole('checkbox', { name: /Dapat dijual langsung/ }) as HTMLInputElement).checked,
+      (scope.getByRole('checkbox', { name: /Dijual di kasir/ }) as HTMLInputElement).checked,
     ).toBe(false);
-    expect(scope.getByText('Produk hanya digunakan sebagai komponen jasa.')).toBeTruthy();
+    expect(
+      scope.getAllByText('Dipakai sebagai bahan jasa, tidak tampil di kasir.').length,
+    ).toBeGreaterThan(0);
 
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.updateItem).toHaveBeenCalledTimes(1));
@@ -290,8 +294,8 @@ describe('Product usage control', () => {
 
   it('shows the control only for Products', async () => {
     const scope = renderDialog(fakeApi(empty), service);
-    await scope.findByRole('tab', { name: /Komponen Jasa/ });
-    expect(scope.queryByRole('checkbox', { name: /Dapat dijual langsung/ })).toBeNull();
+    await scope.findByRole('tab', { name: /Bahan layanan/ });
+    expect(scope.queryByRole('checkbox', { name: /Dijual di kasir/ })).toBeNull();
   });
 });
 
@@ -301,12 +305,12 @@ describe('Service composition editor', () => {
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
 
-    expect(await panel.findByDisplayValue('Disposable Cap · Khusus Komponen')).toBeTruthy();
+    expect(await panel.findByDisplayValue('Disposable Cap · Hanya bahan layanan')).toBeTruthy();
     const toggle = panel.getByRole('checkbox', {
-      name: /Tambahkan harga komponen ke harga jasa/,
+      name: /Tambahkan harga bahan ke harga layanan/,
     }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
-    expect(panel.getByText('Komponen sudah termasuk dalam harga jasa.')).toBeTruthy();
+    expect(panel.getByText('Bahan sudah termasuk dalam harga layanan.')).toBeTruthy();
     expect(panel.queryByText('Sumber harga')).toBeNull();
   });
 
@@ -327,7 +331,7 @@ describe('Service composition editor', () => {
     const panel = within(await openComposition(scope));
 
     await click(
-      await panel.findByRole('checkbox', { name: /Tambahkan harga komponen ke harga jasa/ }),
+      await panel.findByRole('checkbox', { name: /Tambahkan harga bahan ke harga layanan/ }),
     );
     expect(panel.getByText('Sumber harga')).toBeTruthy();
     expect(
@@ -355,13 +359,13 @@ describe('Service composition editor', () => {
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
 
-    await click(await panel.findByRole('button', { name: 'Tambah komponen' }));
+    await click(await panel.findByRole('button', { name: 'Tambah bahan' }));
     const search = await panel.findByPlaceholderText('Cari produk');
     await act(async () => {
       fireEvent.focus(search);
       fireEvent.change(search, { target: { value: 'Cap' } });
     });
-    await click(await screen.findByText('Disposable Cap · Khusus Komponen'));
+    await click(await screen.findByText('Disposable Cap · Hanya bahan layanan'));
 
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.replaceServiceComposition).toHaveBeenCalledTimes(1));
@@ -383,13 +387,50 @@ describe('Service composition editor', () => {
     });
   });
 
+  it('replaces a selected material while preserving its quantity and fixed price', async () => {
+    const api = fakeApi({
+      ...empty,
+      default: [
+        component({
+          id: 'c1',
+          quantity: '2.0000',
+          pricingMode: 'FIXED_COMPONENT_PRICE',
+          fixedUnitPrice: '18000.0000',
+        }),
+      ],
+    });
+    const scope = renderDialog(api, service);
+    const panel = within(await openComposition(scope));
+    const search = await panel.findByRole('combobox', { name: 'Produk bahan' });
+    expect((search as HTMLInputElement).value).toContain('Disposable Cap');
+    await act(async () => {
+      fireEvent.focus(search);
+      fireEvent.change(search, { target: { value: 'Creambath' } });
+    });
+    await click(await screen.findByRole('option', { name: 'Creambath Medicine' }));
+    await click(scope.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(api.replaceServiceComposition).toHaveBeenCalledTimes(1));
+    expect(
+      (
+        api.replaceServiceComposition.mock.calls[0] as unknown as [string, { default: unknown[] }]
+      )[1].default,
+    ).toEqual([
+      expect.objectContaining({
+        componentItemId: 'med',
+        quantity: '2',
+        pricingMode: 'FIXED_COMPONENT_PRICE',
+        fixedUnitPrice: '18000',
+      }),
+    ]);
+  });
+
   it('removes a component', async () => {
     const api = fakeApi({ ...empty, default: [component({ id: 'c1' })] });
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
 
-    await click(await panel.findByRole('button', { name: 'Hapus komponen' }));
-    expect(panel.queryByDisplayValue('Disposable Cap · Khusus Komponen')).toBeNull();
+    await click(await panel.findByRole('button', { name: 'Hapus bahan' }));
+    expect(panel.queryByDisplayValue('Disposable Cap · Hanya bahan layanan')).toBeNull();
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.replaceServiceComposition).toHaveBeenCalled());
     expect(
@@ -416,7 +457,7 @@ describe('Service composition editor', () => {
     await panel.findByDisplayValue('Hair Dye');
 
     await click(scope.getByRole('button', { name: 'Simpan' }));
-    expect(await panel.findByText('Pilih variant produk.')).toBeTruthy();
+    expect(await panel.findByText('Pilih varian produk.')).toBeTruthy();
     expect(api.updateItem).not.toHaveBeenCalled();
     expect(api.replaceServiceComposition).not.toHaveBeenCalled();
   });
@@ -442,7 +483,7 @@ describe('Service composition editor', () => {
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
     expect(
-      (await panel.findAllByText('Produk dan variant yang sama sudah ada di komponen ini.')).length,
+      (await panel.findAllByText('Produk dan varian yang sama sudah ada di bahan ini.')).length,
     ).toBeGreaterThan(0);
     await click(scope.getByRole('button', { name: 'Simpan' }));
     expect(api.replaceServiceComposition).not.toHaveBeenCalled();
@@ -474,13 +515,13 @@ describe('Service variant composition', () => {
     const scope = renderDialog(fakeApi(withOverride), service);
     const panel = within(await openComposition(scope));
 
-    const red = within(await panel.findByRole('listitem', { name: 'Variant Red' }));
-    const blue = within(panel.getByRole('listitem', { name: 'Variant Blue' }));
-    expect(red.getByText('Komponen khusus')).toBeTruthy();
-    expect(red.getByRole('button', { name: 'Gunakan komponen default' })).toBeTruthy();
-    expect(blue.getByText('Komponen default')).toBeTruthy();
-    expect(blue.getByRole('button', { name: 'Atur khusus untuk variant ini' })).toBeTruthy();
-    expect(red.getByText(/menggantikan seluruh komponen default/)).toBeTruthy();
+    const red = within(await panel.findByRole('listitem', { name: 'Varian Red' }));
+    const blue = within(panel.getByRole('listitem', { name: 'Varian Blue' }));
+    expect(red.getByText('Bahan khusus')).toBeTruthy();
+    expect(red.getByRole('button', { name: 'Pakai bahan utama' })).toBeTruthy();
+    expect(blue.getByText('Bahan utama')).toBeTruthy();
+    expect(blue.getByRole('button', { name: 'Atur khusus untuk varian ini' })).toBeTruthy();
+    expect(red.getByText(/menggantikan seluruh bahan utama/)).toBeTruthy();
   });
 
   it('lets a variant define a full override starting from the default and reverts to default', async () => {
@@ -488,12 +529,12 @@ describe('Service variant composition', () => {
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
 
-    const blue = () => within(panel.getByRole('listitem', { name: 'Variant Blue' }));
-    await click(await blue().findByRole('button', { name: 'Atur khusus untuk variant ini' }));
-    expect(blue().getByText('Komponen khusus')).toBeTruthy();
+    const blue = () => within(panel.getByRole('listitem', { name: 'Varian Blue' }));
+    await click(await blue().findByRole('button', { name: 'Atur khusus untuk varian ini' }));
+    expect(blue().getByText('Bahan khusus')).toBeTruthy();
 
-    await click(blue().getByRole('button', { name: 'Gunakan komponen default' }));
-    expect(blue().getByText('Komponen default')).toBeTruthy();
+    await click(blue().getByRole('button', { name: 'Pakai bahan utama' }));
+    expect(blue().getByText('Bahan utama')).toBeTruthy();
 
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.replaceServiceComposition).toHaveBeenCalled());
@@ -514,7 +555,7 @@ describe('Service variant composition', () => {
     const api = fakeApi(withOverride);
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
-    await panel.findByRole('listitem', { name: 'Variant Red' });
+    await panel.findByRole('listitem', { name: 'Varian Red' });
 
     const quantity = panel.getAllByLabelText('Jumlah').at(-1) as HTMLInputElement;
     await act(async () => {

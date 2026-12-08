@@ -145,7 +145,7 @@ const type = (element: HTMLElement, value: string) =>
 
 const openPricingTab = (scope: ReturnType<typeof within>) =>
   act(() => {
-    fireEvent.click(scope.getByRole('tab', { name: /Harga & Varian/ }));
+    fireEvent.click(scope.getByRole('tab', { name: /Harga & varian/ }));
   });
 
 afterEach(cleanup);
@@ -159,7 +159,7 @@ describe('CatalogItemDialog variant pricing', () => {
     });
 
     const scope = () => within(dialog());
-    expect(await scope().findByText(/Mengikuti default bisnis: 1 poin per unit/)).toBeTruthy();
+    expect(await scope().findByText(/Mengikuti pengaturan bisnis: 1 poin per unit/)).toBeTruthy();
     expect(scope().queryByLabelText('Poin per unit')).toBeNull();
   });
 
@@ -173,9 +173,9 @@ describe('CatalogItemDialog variant pricing', () => {
     });
     const scope = () => within(dialog());
 
-    await type(scope().getByLabelText('Nama Item'), 'Teh Member');
+    await type(scope().getByLabelText('Nama item'), 'Teh Member');
 
-    expect(await scope().findByText(/Mengikuti default bisnis: 1 poin per unit/)).toBeTruthy();
+    expect(await scope().findByText(/Mengikuti pengaturan bisnis: 1 poin per unit/)).toBeTruthy();
 
     await type(scope().getByLabelText('Poin per unit'), '5');
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
@@ -194,7 +194,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const api = fakeApi();
     const { dialog } = renderDialog(api, null);
     const scope = within(dialog());
-    await type(scope.getByLabelText('Nama Item'), 'Teh');
+    await type(scope.getByLabelText('Nama item'), 'Teh');
     await openPricingTab(scope);
     await type(scope.getByLabelText('Harga tanpa varian (IDR)'), '10000');
     await act(async () => fireEvent.click(scope.getByRole('button', { name: 'Simpan' })));
@@ -214,7 +214,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const api = fakeApi();
     const { dialog } = renderDialog(api, null);
     const scope = () => within(dialog());
-    await type(scope().getByLabelText('Nama Item'), 'Kopi');
+    await type(scope().getByLabelText('Nama item'), 'Kopi');
     await openPricingTab(scope());
     await act(async () => fireEvent.click(scope().getByLabelText(/Wajib pilih varian/)));
 
@@ -268,7 +268,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const api = fakeApi();
     const { dialog } = renderDialog(api, null);
     const scope = () => within(dialog());
-    await type(scope().getByLabelText('Nama Item'), 'Es Teh');
+    await type(scope().getByLabelText('Nama item'), 'Es Teh');
     await openPricingTab(scope());
     await act(async () => fireEvent.click(scope().getByLabelText(/Wajib pilih varian/)));
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Tambah varian' })));
@@ -282,7 +282,7 @@ describe('CatalogItemDialog variant pricing', () => {
 
     await type(scope().getByLabelText('Harga tanpa varian (IDR)'), '10000');
     const review = scope().getByRole('region', { name: 'Akan disimpan' });
-    expect(review.textContent).toMatch(/Default \/ Item utama\s*Rp\s?10\.000/);
+    expect(review.textContent).toMatch(/Harga dasar\s*Rp\s?10\.000/);
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
 
     await waitFor(() => expect(api.changeVariantPrices).toHaveBeenCalledTimes(1));
@@ -303,7 +303,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const { dialog } = renderDialog(api, null);
     const scope = () => within(dialog());
 
-    await type(scope().getByLabelText('Nama Item'), 'Kopi');
+    await type(scope().getByLabelText('Nama item'), 'Kopi');
     await openPricingTab(scope());
     await act(async () => fireEvent.click(scope().getByLabelText(/Wajib pilih varian/)));
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
@@ -429,7 +429,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const api = fakeApi();
     const { dialog } = renderDialog(api, null);
     const scope = () => within(dialog());
-    await type(scope().getByLabelText('Nama Item'), 'Kopi');
+    await type(scope().getByLabelText('Nama item'), 'Kopi');
     await openPricingTab(scope());
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Tambah varian' })));
     await type(scope().getByLabelText('Nama varian 1'), 'Large');
@@ -573,16 +573,13 @@ describe('CatalogItemDialog variant pricing', () => {
 });
 
 describe('CatalogItemDialog status wording', () => {
-  it('calls an active Service simply active, while a Product keeps its sale wording', async () => {
-    renderDialog(fakeApi(), { ...existingItem, type: 'SERVICE', lifecycle: 'ACTIVE' });
-    const service = within(screen.getByRole('dialog'));
-    expect(await service.findAllByText('Aktif')).not.toHaveLength(0);
-    expect(service.queryByText('Aktif Dijual')).toBeNull();
-    cleanup();
-
-    renderDialog(fakeApi(), { ...existingItem, type: 'PRODUCT', lifecycle: 'ACTIVE' });
-    expect(await within(screen.getByRole('dialog')).findAllByText('Aktif Dijual')).not.toHaveLength(
-      0,
-    );
+  it('calls an active item simply active for every type', async () => {
+    for (const type of ['SERVICE', 'PRODUCT'] as const) {
+      renderDialog(fakeApi(), { ...existingItem, type, lifecycle: 'ACTIVE' });
+      const dialog = within(screen.getByRole('dialog'));
+      expect(await dialog.findAllByText('Aktif')).not.toHaveLength(0);
+      expect(dialog.queryByText('Aktif Dijual')).toBeNull();
+      cleanup();
+    }
   });
 });

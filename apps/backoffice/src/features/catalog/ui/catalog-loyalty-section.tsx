@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import type { CatalogManagementItem } from '../api/catalog-api';
+import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import { CatalogInfoTile } from './catalog-shared';
 
 const keys = {
@@ -18,6 +19,7 @@ export function CatalogLoyaltyTile({
   item: CatalogManagementItem;
   api: LoyaltyApi;
 }) {
+  const { copy } = useCatalogLocalization();
   const configuration = useQuery({
     queryKey: keys.configuration,
     queryFn: () => api.getConfiguration(),
@@ -28,14 +30,14 @@ export function CatalogLoyaltyTile({
   const points = rule?.fixedPointsPerUnit ?? configuration.data?.defaultFixedPointsPerUnit;
   const excluded = behavior === 'EXCLUDED';
   const effective = excluded
-    ? 'Tidak dapat poin'
+    ? copy('No points')
     : points !== undefined
-      ? `+${points} PTS`
-      : 'Belum diatur';
+      ? `+${points} ${copy('points')}`
+      : copy('Not set');
 
   return (
     <CatalogInfoTile
-      label="Poin Loyalitas Member"
+      label={copy('Member loyalty points')}
       icon={<Star className="size-3.5" aria-hidden="true" />}
       className="border-[var(--color-brand)]/20 bg-[var(--color-brand)]/[0.035]"
     >
@@ -48,20 +50,22 @@ export function CatalogLoyaltyTile({
               <p className="text-sm font-semibold text-[var(--color-text)]">
                 {excluded ? effective : `${effective} `}
                 {!excluded ? (
-                  <span className="font-medium text-[var(--color-text-muted)]">/ unit</span>
+                  <span className="font-medium text-[var(--color-text-muted)]">
+                    / {copy('unit')}
+                  </span>
                 ) : null}
               </p>
             </div>
             <DBadge variant={excluded ? 'secondary' : 'success'}>
-              {excluded ? 'Nonaktif' : 'Aktif'}
+              {excluded ? copy('Inactive') : copy('Active')}
             </DBadge>
           </div>
           <p className="mt-1.5 text-[11px] leading-4 text-[var(--color-text-muted)]">
             {excluded
-              ? 'Item ini tidak memberikan poin member.'
+              ? copy('This item does not give member points.')
               : rule
-                ? 'Menggunakan aturan poin khusus untuk item ini.'
-                : 'Mengikuti aturan poin default bisnis.'}
+                ? copy('Uses a specific point rule for this item.')
+                : copy('Follows the business point setting.')}
           </p>
         </>
       )}

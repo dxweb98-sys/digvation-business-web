@@ -318,6 +318,34 @@ describe('ServicePerformersDialog: finding an employee', () => {
   const search = () => screen.getByRole('textbox', { name: 'Cari karyawan' });
   const status = () => screen.getByRole('status');
 
+  it('selects and deselects the named performer through the visible label and checkbox', () => {
+    const { onSave } = renderDialog(saleOf(line('l-color', 'Hair Color')), 'l-color');
+    const checkbox = screen.getByRole('checkbox', { name: 'Rindu' }) as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    fireEvent.click(screen.getByText('Rindu', { selector: 'label' }));
+    expect(checkbox.checked).toBe(true);
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(false);
+    fireEvent.click(checkbox);
+    save();
+    expect(ids(payload(onSave)[0]!.units)).toEqual([['emp-rindu']]);
+  });
+
+  it('exposes each performer as a focusable native checkbox named by the employee', () => {
+    renderDialog(saleOf(line('l-color', 'Hair Color')), 'l-color');
+    const checkbox = screen.getByRole('checkbox', { name: 'Rindu' }) as HTMLInputElement;
+    // A native checkbox gets Space toggling from the browser; jsdom cannot emulate that key.
+    expect(checkbox.tagName).toBe('INPUT');
+    expect(checkbox.type).toBe('checkbox');
+    expect(checkbox.disabled).toBe(false);
+    expect(checkbox.tabIndex).toBeGreaterThanOrEqual(0);
+    checkbox.focus();
+    expect(document.activeElement).toBe(checkbox);
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(true);
+    expect(screen.getByRole('checkbox', { name: 'Rindu', checked: true })).toBe(checkbox);
+  });
+
   it('always offers search, and says how many employees are listed and chosen', () => {
     renderDialog(saleOf(line('l-color', 'Hair Color')), 'l-color');
     expect(status().textContent).toBe('3 karyawan');
@@ -328,9 +356,9 @@ describe('ServicePerformersDialog: finding an employee', () => {
   it('finds an employee by name or by code and counts what matches', () => {
     renderDialog(saleOf(line('l-color', 'Hair Color')), 'l-color');
     fireEvent.change(search(), { target: { value: 'rin' } });
-    expect(screen.getAllByRole('checkbox').map((box) => box.closest('label')!.textContent)).toEqual(
-      [expect.stringContaining('Rindu')],
-    );
+    expect(screen.getAllByRole('checkbox')).toEqual([
+      screen.getByRole('checkbox', { name: 'Rindu' }),
+    ]);
     expect(status().textContent).toBe('1 dari 3 karyawan');
     fireEvent.change(search(), { target: { value: 'SAR' } });
     expect(screen.getByRole('checkbox', { name: /Sari/ })).toBeTruthy();

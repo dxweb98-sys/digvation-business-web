@@ -74,7 +74,7 @@ export function CatalogItemImageField({
 
   return (
     <div className="w-28 shrink-0">
-      <p className="mb-1.5 text-sm font-medium text-[var(--color-text)]">Foto Item</p>
+      <p className="mb-1.5 text-sm font-medium text-[var(--color-text)]">{copy('Item photo')}</p>
 
       <div
         className={`group relative size-28 overflow-hidden rounded-xl border bg-[var(--color-surface)] shadow-sm transition-colors ${
@@ -87,7 +87,7 @@ export function CatalogItemImageField({
           type="button"
           disabled={disabled}
           onClick={openPicker}
-          aria-label={visibleUrl ? 'Ganti foto item' : 'Tambah foto item'}
+          aria-label={visibleUrl ? copy('Replace item photo') : copy('Add item photo')}
           className="absolute inset-0 z-10 grid size-full place-items-center disabled:cursor-not-allowed disabled:opacity-60"
         >
           {visibleUrl ? (
@@ -108,10 +108,10 @@ export function CatalogItemImageField({
                 <ImagePlus className="size-5" aria-hidden="true" />
               </span>
               <span className="mt-2 text-xs font-semibold leading-4 text-[var(--color-text)]">
-                Tambah foto
+                {copy('Add photo')}
               </span>
               <span className="mt-0.5 text-[10px] leading-4 text-[var(--color-text-muted)]">
-                JPG, PNG, atau WebP
+                {copy('JPG, PNG, or WebP')}
               </span>
             </span>
           )}

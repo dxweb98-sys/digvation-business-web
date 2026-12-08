@@ -27,7 +27,7 @@ export const catalogDetailCopy: Record<string, { id: string; en: string }> = {
     en: 'No item-specific tax is assigned. Transaction tax may still apply.',
   },
   'Operational defaults used when this service is sold and fulfilled.': {
-    id: 'Pengaturan default saat layanan dijual dan dikerjakan.',
+    id: 'Pengaturan standar saat jasa dijual dan dikerjakan.',
     en: 'Default settings used when the service is sold and performed.',
   },
   minutes: { id: 'menit', en: 'minutes' },
@@ -52,7 +52,7 @@ export const catalogDetailCopy: Record<string, { id: string; en: string }> = {
     id: 'Harga sebelumnya tetap tersimpan dalam riwayat.',
     en: 'Previous prices remain in history.',
   },
-  'Current default price': { id: 'Harga default saat ini', en: 'Current default price' },
+  'Current default price': { id: 'Harga dasar saat ini', en: 'Current base price' },
   'Rows per page': { id: 'Baris per halaman', en: 'Rows per page' },
   Page: { id: 'Halaman', en: 'Page' },
   Previous: { id: 'Sebelumnya', en: 'Previous' },

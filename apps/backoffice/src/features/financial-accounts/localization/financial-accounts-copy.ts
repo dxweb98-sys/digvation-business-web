@@ -192,7 +192,7 @@ export const financialAccountsCopy: Record<string, { id: string; en: string }> =
 
   // Payment routing
   Route: { id: 'Rute', en: 'Route' },
-  'Selling location': { id: 'Lokasi penjualan', en: 'Selling location' },
+  'Selling location': { id: 'Lokasi', en: 'Location' },
   'Financial account': { id: 'Akun keuangan', en: 'Financial account' },
   'Eligible account types': { id: 'Jenis akun yang sesuai', en: 'Eligible account types' },
   'Select an option': { id: 'Pilih opsi', en: 'Select an option' },

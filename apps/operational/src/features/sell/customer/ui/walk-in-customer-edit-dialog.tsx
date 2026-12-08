@@ -20,7 +20,7 @@ export interface WalkInCustomerEditTarget {
 }
 
 const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
-  'Edit customer': { 'id-ID': 'Edit pelanggan', 'en-US': 'Edit customer' },
+  'Edit customer': { 'id-ID': 'Ubah pelanggan', 'en-US': 'Edit customer' },
   'Correct the name or WhatsApp number of this regular customer. It applies to this transaction only while it is not completed.':
     {
       'id-ID':
@@ -32,9 +32,9 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Setelah transaksi selesai, data pelanggan tidak dapat diubah lagi.',
     'en-US': 'Once the transaction is completed the customer data is locked.',
   },
-  'Customer name': { 'id-ID': 'Nama Pelanggan', 'en-US': 'Customer Name' },
+  'Customer name': { 'id-ID': 'Nama pelanggan', 'en-US': 'Customer Name' },
   'Name placeholder': { 'id-ID': 'Contoh: Andir Saputra', 'en-US': 'Example: Andir Saputra' },
-  'WhatsApp / phone': { 'id-ID': 'Nomor WhatsApp / Telepon', 'en-US': 'WhatsApp / Phone' },
+  'WhatsApp / phone': { 'id-ID': 'Nomor WhatsApp / telepon', 'en-US': 'WhatsApp / Phone' },
   'Phone placeholder': { 'id-ID': 'Contoh: 081234567890', 'en-US': 'Example: 081234567890' },
   'Enter the customer name.': {
     'id-ID': 'Masukkan nama pelanggan.',
@@ -65,10 +65,10 @@ export function WalkInCustomerEditDialog({
   /** Persists the correction (name and canonical E.164 number); rejects with the API error. */
   onSave: (saleId: string, input: { name: string; phone: string }) => Promise<void>;
 }) {
-  const { locale } = useOperationalLocalization();
+  const { locale, copy } = useOperationalLocalization();
   // Fields keep their values while the dialog plays its close transition.
   const target = useRetainedValue(requestedTarget);
-  const text = (value: string) => localCopy[value]?.[locale] ?? value;
+  const text = (value: string) => localCopy[value]?.[locale] ?? copy(value);
   const saleId = target?.saleId ?? null;
   const [name, setName] = useState(target?.customer.name ?? '');
   const [phone, setPhone] = useState(target ? toLocalPhoneDisplay(target.customer.phoneE164) : '');

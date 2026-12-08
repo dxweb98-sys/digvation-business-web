@@ -6,6 +6,7 @@ import { normalizeBackofficeApiError } from '../../../../app/api/backoffice-api-
 import { isSessionExpiredError } from '../../../../auth/backoffice-auth-context';
 import type { LoyaltyApi, LoyaltyEarningRule } from '../../../../modules/loyalty/loyalty-api';
 import type { CatalogApi, Item, Variant } from '../../api/catalog-api';
+import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import { sellsItemItself, type SellingModel } from '../../model/catalog-selling';
 import {
   buildCatalogItemBaseInput,
@@ -70,6 +71,7 @@ export function useCatalogItemEditorSave({
 }) {
   const client = useQueryClient();
   const { showToast } = useToast();
+  const { copy } = useCatalogLocalization();
 
   const refreshPricingViews = useCallback(() => {
     for (const key of ['prices', 'variants', 'variant-price', 'edit-price', 'edit-variant-price']) {
@@ -202,7 +204,7 @@ export function useCatalogItemEditorSave({
               variant: 'danger',
               title: normalizeBackofficeApiError(
                 error,
-                'Jasa tersimpan, tetapi komponen belum diperbarui.',
+                copy('Service saved, but its materials were not updated.'),
               ).safeMessage,
             });
           }
@@ -224,7 +226,7 @@ export function useCatalogItemEditorSave({
               variant: 'danger',
               title: normalizeBackofficeApiError(
                 error,
-                'Item tersimpan, tetapi aturan poin belum diperbarui.',
+                copy('Item saved, but its point rule was not updated.'),
               ).safeMessage,
             });
           }
@@ -250,7 +252,7 @@ export function useCatalogItemEditorSave({
 
       showToast({
         variant: 'success',
-        title: item === null ? 'Item berhasil ditambahkan.' : 'Item berhasil diperbarui.',
+        title: item === null ? copy('Item added.') : copy('Item updated.'),
       });
 
       onClose();
@@ -262,9 +264,8 @@ export function useCatalogItemEditorSave({
         showToast({
           variant: 'danger',
           title: createdItem
-            ? 'Item tersimpan, tetapi pengaturan awal belum lengkap.'
-            : 'Item tersimpan, tetapi harga, gambar, atau pengaturan terkait belum selesai ' +
-              'diperbarui.',
+            ? copy('Item saved, but its initial settings are incomplete.')
+            : copy('Item saved, but its price, image, or related settings were not fully updated.'),
         });
 
         onClose();
@@ -283,7 +284,8 @@ export function useCatalogItemEditorSave({
         if (!isSessionExpiredError(error)) {
           showToast({
             variant: 'danger',
-            title: normalizeBackofficeApiError(error, 'Item tidak dapat disimpan.').safeMessage,
+            title: normalizeBackofficeApiError(error, copy('The item could not be saved.'))
+              .safeMessage,
           });
         }
       }
@@ -298,6 +300,7 @@ export function useCatalogItemEditorSave({
     canManageImage,
     canUpdateVariants,
     client,
+    copy,
     currency,
     disabled,
     editor,

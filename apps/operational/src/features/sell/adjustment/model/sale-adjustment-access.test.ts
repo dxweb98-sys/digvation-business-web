@@ -4,7 +4,9 @@ import {
   canAdjustOrder,
   correctionSourceOf,
   offersOrderAdjustment,
+  offersSubmittedDiscount,
   PROGRESSED_ADJUSTMENT_PERMISSION,
+  SUBMITTED_DISCOUNT_PERMISSION,
   saleLineAdjustmentMode,
 } from './sale-adjustment-access';
 
@@ -84,5 +86,41 @@ describe('offersOrderAdjustment', () => {
     expect(offersOrderAdjustment(at('FINALIZED', 'QUEUED'), BOTH)).toBe(false);
     expect(offersOrderAdjustment(at('VOIDED', 'QUEUED'), BOTH)).toBe(false);
     expect(offersOrderAdjustment(at('OPEN', 'UNSUBMITTED'), BOTH)).toBe(false);
+  });
+});
+
+describe('offersSubmittedDiscount', () => {
+  const PERMITTED = ['sales:discount-submitted'];
+  const queued = (
+    operationalState: string,
+    payments: Array<{ status: string }> = [],
+    status = 'OPEN',
+  ) => ({ status, operationalState, payments }) as never;
+
+  it('uses the canonical Runtime permission key', () => {
+    expect(SUBMITTED_DISCOUNT_PERMISSION).toBe('sales:discount-submitted');
+  });
+
+  it('offers it for an unpaid QUEUED or IN_PROGRESS Sale with the permission', () => {
+    expect(offersSubmittedDiscount(queued('QUEUED'), PERMITTED)).toBe(true);
+    expect(offersSubmittedDiscount(queued('IN_PROGRESS'), PERMITTED)).toBe(true);
+    expect(offersSubmittedDiscount(queued('QUEUED', [{ status: 'FAILED' }]), PERMITTED)).toBe(true);
+  });
+
+  it('never offers it without the permission', () => {
+    expect(offersSubmittedDiscount(queued('QUEUED'), ['sales:discount', 'sales:update'])).toBe(
+      false,
+    );
+  });
+
+  it('leaves carts, paid, pending and closed Sales to their existing flows', () => {
+    expect(offersSubmittedDiscount(queued('UNSUBMITTED'), PERMITTED)).toBe(false);
+    expect(offersSubmittedDiscount(queued('QUEUED', [{ status: 'SUCCEEDED' }]), PERMITTED)).toBe(
+      false,
+    );
+    expect(offersSubmittedDiscount(queued('QUEUED', [{ status: 'PENDING' }]), PERMITTED)).toBe(
+      false,
+    );
+    expect(offersSubmittedDiscount(queued('QUEUED', [], 'FINALIZED'), PERMITTED)).toBe(false);
   });
 });

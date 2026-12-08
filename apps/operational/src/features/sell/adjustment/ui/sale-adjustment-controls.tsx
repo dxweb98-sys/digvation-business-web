@@ -4,7 +4,7 @@ import { useRuntime } from '@digvation/pos-runtime';
 import { DAlert, DButton, DDialog, DInput, DSelect, useToast } from '@digvation-labs/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { BadgePercent, CheckCircle2, Plus, Tag, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
 import { PosCurrencyInput } from '../../lib/pos-controls';
@@ -18,13 +18,45 @@ import type {
   SaleAdjustment,
 } from '../../transaction/model/cashier-transaction.types';
 import type { useCashierTransactionWorkspace } from '../../workspace/model/use-cashier-transaction-workspace';
-import { checkoutAdjustmentRows } from '../../transaction/model/sale-presentation';
-import { actionBlockMessage } from '../../workspace/model/sale-workspace-view-model';
+import {
+  checkoutSummaryEntries,
+  type CheckoutSummaryEntry,
+  type CheckoutSummaryLine,
+} from '../../transaction/model/sale-presentation';
+import {
+  actionBlockMessage,
+  createSaleWorkspaceViewModel,
+  type ActionAvailability,
+} from '../../workspace/model/sale-workspace-view-model';
 
 interface SaleAdjustmentControlsProps {
   workspace: ReturnType<typeof useCashierTransactionWorkspace>;
   /** `payment` renders the applied-adjustment card inside the checkout dialog. */
   placement?: 'inline' | 'payment';
+}
+
+/**
+ * The Sale the controls change and how: the checkout's own Sale through the workspace, or a queued
+ * Sale through its own commands. Every amount still comes from Runtime.
+ */
+interface SaleAdjustmentTarget {
+  sale: Sale | null;
+  monetaryMutation: ActionAvailability;
+  isMutating: boolean;
+  /** An unsaved cart that becomes a Sale when the controls open. */
+  draft: {
+    hasLines: boolean;
+    isLocal: boolean;
+    commit: () => Promise<Sale>;
+  } | null;
+  setOrderDiscount: (input: {
+    type: DiscountType;
+    value: string;
+    reason: string;
+  }) => Promise<unknown>;
+  clearOrderDiscount: () => void;
+  /** Runtime's Sale after a promo code change. */
+  onSaleUpdated?: (sale: Sale) => void;
 }
 
 const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
@@ -81,7 +113,6 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Transaksi belum dapat disiapkan',
     'en-US': 'Could not prepare transaction',
   },
-  'Automatic promotion': { 'id-ID': 'Promo otomatis', 'en-US': 'Automatic promotion' },
   'Code applied to this transaction': {
     'id-ID': 'Kode diterapkan ke transaksi ini',
     'en-US': 'Code applied to this transaction',
@@ -122,13 +153,117 @@ export function SaleAdjustmentControls({
   workspace,
   placement = 'inline',
 }: SaleAdjustmentControlsProps) {
+  return (
+    <SaleAdjustmentPanel
+      placement={placement}
+      target={{
+        sale: workspace.viewModel.sale,
+        monetaryMutation: workspace.viewModel.monetaryMutation,
+        isMutating: workspace.isCoreMutating,
+        draft: {
+          hasLines: workspace.cart.lines.length > 0,
+          isLocal: workspace.cart.isLocalDraft,
+          commit: workspace.commitDraft,
+        },
+        setOrderDiscount: workspace.setOrderDiscount,
+        clearOrderDiscount: workspace.clearOrderDiscount,
+      }}
+    />
+  );
+}
+
+/**
+ * "Diskon & promo" for a queued, unpaid Sale: the same controls, sent as that Sale's own commands.
+ * Runtime decides; a refusal shows its reason and the Sale is reloaded.
+ */
+export function QueuedSaleDiscountDialog({
+  sale: initialSale,
+  connectivity,
+  onClose,
+  onUpdated,
+}: {
+  sale: Sale;
+  connectivity: Parameters<typeof createSaleWorkspaceViewModel>[1];
+  onClose: () => void;
+  onUpdated: (sale: Sale) => void;
+}) {
+  const runtime = useRuntime();
+  const { authPort } = useAuth();
+  const { copy } = useOperationalLocalization();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const adapter = useMemo(
+    () => createCashierTransactionAdapter(runtime, authPort.getAccessToken?.bind(authPort)),
+    [authPort, runtime],
+  );
+  const [sale, setSale] = useState(initialSale);
+  const [busy, setBusy] = useState(false);
+  const viewModel = createSaleWorkspaceViewModel(sale, connectivity, 'CLEAN', runtime.locale);
+
+  const updated = (next: Sale) => {
+    setSale(next);
+    commitSaleToCache(queryClient, next);
+    onUpdated(next);
+  };
+  const run = async (command: () => Promise<Sale>) => {
+    setBusy(true);
+    try {
+      updated(await command());
+    } catch (error) {
+      showToast({
+        variant: 'danger',
+        title: copy('Transaction could not be updated'),
+        description: cashierTransactionErrorMessage(error, runtime.locale),
+      });
+      try {
+        updated(await adapter.getSale(sale.id));
+      } catch {
+        // Keep the current authoritative Sale when a reload is unavailable.
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SaleAdjustmentPanel
+      placement="queued"
+      onClose={onClose}
+      target={{
+        sale,
+        monetaryMutation: viewModel.monetaryMutation,
+        isMutating: busy,
+        draft: null,
+        setOrderDiscount: (input) =>
+          run(() => adapter.setSaleDiscount(sale.id, { ...input, expectedVersion: sale.version })),
+        clearOrderDiscount: () => void run(() => adapter.clearSaleDiscount(sale.id, sale.version)),
+        onSaleUpdated: updated,
+      }}
+    />
+  );
+}
+
+function SaleAdjustmentPanel({
+  target,
+  placement,
+  onClose,
+}: {
+  target: SaleAdjustmentTarget;
+  /** `queued` renders only the dialog, already open, for a queued Sale. */
+  placement: 'inline' | 'payment' | 'queued';
+  onClose?: () => void;
+}) {
   const runtime = useRuntime();
   const { authPort, session } = useAuth();
   const { copy, locale } = useOperationalLocalization();
   const text = (value: string) => localCopy[value]?.[locale] ?? copy(value);
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(placement === 'queued');
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    if (!next) onClose?.();
+  };
   const [preparing, setPreparing] = useState(false);
   const [discountType, setDiscountType] = useState<DiscountType>('PERCENTAGE');
   const [discountValue, setDiscountValue] = useState('');
@@ -141,43 +276,99 @@ export function SaleAdjustmentControls({
     () => createCashierTransactionAdapter(runtime, authPort.getAccessToken?.bind(authPort)),
     [authPort, runtime],
   );
-  const sale = workspace.viewModel.sale;
+  const sale = target.sale;
   const promotionsEnabled = session.access.capabilities.includes('PROMOTIONS');
-  const monetaryAvailable = workspace.viewModel.monetaryMutation.state === 'AVAILABLE';
+  const monetaryAvailable = target.monetaryMutation.state === 'AVAILABLE';
   const disabledMessage =
-    workspace.viewModel.monetaryMutation.state === 'DISABLED'
-      ? actionBlockMessage(workspace.viewModel.monetaryMutation.reason, runtime.locale)
+    target.monetaryMutation.state === 'DISABLED'
+      ? actionBlockMessage(target.monetaryMutation.reason, runtime.locale)
       : null;
+  const [formSaleId, setFormSaleId] = useState<string | null>(null);
+  // A queued Sale opens straight into the form: fill it once from that Sale.
+  if (placement === 'queued' && sale && formSaleId !== sale.id) {
+    setFormSaleId(sale.id);
+    const nextType = sale.orderDiscountType ?? 'PERCENTAGE';
+    setDiscountType(nextType);
+    setDiscountValue(discountValueForForm(nextType, sale.orderDiscountValue));
+    setDiscountReason(sale.orderDiscountReason ?? '');
+  }
 
-  if ((!sale && workspace.cart.lines.length === 0) || (sale && sale.status !== 'OPEN')) return null;
+  if ((!sale && !target.draft?.hasLines) || (sale && sale.status !== 'OPEN')) return null;
 
-  const adjustments = sale ? checkoutAdjustmentRows(sale) : [];
-  const promotionAdjustments = adjustments.filter((item) => item.source === 'PROMOTION');
-  const manualAdjustments = adjustments.filter((item) => item.source === 'MANUAL_DISCOUNT');
-  const appliedAdjustments = [...promotionAdjustments, ...manualAdjustments];
+  const entries = sale ? checkoutSummaryEntries(sale) : [];
+  const codeEntry = entries.find((entry) => entry.kind === 'PROMO_CODE') ?? null;
   const money = (amount: string) => formatMoney(amount, sale?.currency ?? 'IDR', runtime.locale);
 
-  const adjustmentTitle = (adjustment: SaleAdjustment) =>
-    adjustment.source === 'PROMOTION'
-      ? adjustment.label || (sale?.promotionCode ?? text('Automatic promotion'))
-      : adjustment.label || text('Manual discount');
-  const adjustmentSource = (adjustment: SaleAdjustment) =>
-    adjustment.source === 'PROMOTION'
-      ? sale?.promotionCode && adjustment.promotionId
-        ? `${copy('Promotion')} · ${sale.promotionCode}`
-        : copy('Promotion')
-      : [
-          text('Manual discount'),
-          adjustment.reason !== adjustmentTitle(adjustment) ? adjustment.reason : null,
+  const scopeLabel = (scope: SaleAdjustment['scope'] | null) =>
+    scope === 'ITEM'
+      ? copy('Item-level')
+      : scope === 'CATEGORY'
+        ? copy('Category-level')
+        : scope === 'TRANSACTION'
+          ? copy('Whole transaction')
+          : null;
+  const itemNames = (lines: readonly CheckoutSummaryLine[]) =>
+    [...new Set(lines.map((line) => line.itemName).filter(Boolean))].join(', ') || null;
+  const manualTitle = (adjustment: SaleAdjustment) => adjustment.label || text('Manual discount');
+  const entryTitle = (entry: CheckoutSummaryEntry) =>
+    entry.kind === 'MANUAL' ? manualTitle(entry.adjustment) : entry.title;
+  const entrySubtitle = (entry: CheckoutSummaryEntry) => {
+    const parts =
+      entry.kind === 'PROMO_CODE'
+        ? [`${copy('Code')} ${entry.code}`, scopeLabel(entry.scope), itemNames(entry.lines)]
+        : entry.kind === 'PROMOTION'
+          ? [
+              entry.automatic ? copy('Automatic') : copy('Promotion'),
+              scopeLabel(entry.scope),
+              itemNames(entry.lines),
+            ]
+          : [
+              text('Manual discount'),
+              entry.adjustment.reason !== manualTitle(entry.adjustment)
+                ? entry.adjustment.reason
+                : null,
+              entry.itemName,
+            ];
+    return parts.filter(Boolean).join(' · ');
+  };
+  /** Runtime amounts per adjusted line; one line needs no per-item breakdown. */
+  const entryAmounts = (entry: CheckoutSummaryEntry): CheckoutSummaryLine[] =>
+    entry.kind === 'MANUAL'
+      ? [
+          {
+            adjustmentId: entry.adjustment.id,
+            scope: entry.adjustment.scope,
+            itemName: entry.itemName,
+            amount: entry.adjustment.actualAmount,
+          },
         ]
-          .filter(Boolean)
-          .join(' · ');
+      : entry.lines;
+  /** The card can remove the code and the transaction discount, nothing a line owns. */
+  const removeAction = (entry: CheckoutSummaryEntry) => {
+    if (entry.kind === 'PROMO_CODE')
+      return {
+        label: `${text('Remove promo code')} ${entry.code}`,
+        busy: promoBusy,
+        run: () => void clearPromoCode(),
+      };
+    if (
+      entry.kind === 'MANUAL' &&
+      entry.adjustment.scope === 'TRANSACTION' &&
+      Boolean(sale?.orderDiscountType)
+    )
+      return {
+        label: copy('Remove transaction discount'),
+        busy: target.isMutating,
+        run: () => target.clearOrderDiscount(),
+      };
+    return null;
+  };
 
   const discountApiValue = discountValueForApi(discountType, discountValue);
   const canSaveDiscount =
     Boolean(sale) &&
     monetaryAvailable &&
-    !workspace.isCoreMutating &&
+    !target.isMutating &&
     Boolean(discountApiValue && discountReason.trim());
 
   const populateForm = (currentSale: Sale) => {
@@ -215,10 +406,10 @@ export function SaleAdjustmentControls({
       }
       return;
     }
-    if (!workspace.cart.isLocalDraft || preparing) return;
+    if (!target.draft?.isLocal || preparing) return;
     setPreparing(true);
     try {
-      const committed = await workspace.commitDraft();
+      const committed = await target.draft.commit();
       populateForm(committed);
       setOpen(true);
     } catch (error) {
@@ -253,6 +444,7 @@ export function SaleAdjustmentControls({
         `cashier-promo-code-${crypto.randomUUID()}`,
       );
       commitSaleToCache(queryClient, updated);
+      target.onSaleUpdated?.(updated);
       setPromoCode('');
       showToast({
         variant: 'success',
@@ -279,6 +471,7 @@ export function SaleAdjustmentControls({
         `cashier-promo-code-remove-${crypto.randomUUID()}`,
       );
       commitSaleToCache(queryClient, updated);
+      target.onSaleUpdated?.(updated);
       showToast({
         variant: 'success',
         title: text('Promotion removed'),
@@ -299,7 +492,7 @@ export function SaleAdjustmentControls({
   const saveOrderDiscount = async () => {
     if (!discountApiValue || !discountReason.trim() || !canSaveDiscount) return;
     try {
-      await workspace.setOrderDiscount({
+      await target.setOrderDiscount({
         type: discountType,
         value: discountApiValue,
         reason: discountReason.trim(),
@@ -309,47 +502,63 @@ export function SaleAdjustmentControls({
     }
   };
 
-  const appliedList = (
+  const entryList = (listed: readonly CheckoutSummaryEntry[]) => (
     <ul className="space-y-2">
-      {appliedAdjustments.map((adjustment) => {
-        const removable =
-          adjustment.scope === 'TRANSACTION' &&
-          (adjustment.source === 'MANUAL_DISCOUNT'
-            ? Boolean(sale?.orderDiscountType)
-            : Boolean(sale?.promotionCode && adjustment.promotionId));
+      {listed.map((entry) => {
+        const remove = removeAction(entry);
+        const amounts = entryAmounts(entry);
         return (
           <li
-            key={adjustment.id}
-            className="pos-adjustment-enter flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--color-success)]/20 bg-[var(--color-success)]/[.06] px-3 py-2"
+            key={entry.id}
+            className="pos-adjustment-enter flex items-start gap-3 rounded-[var(--radius-control)] border border-[var(--color-success)]/20 bg-[var(--color-success)]/[.06] px-3 py-2"
           >
             <CheckCircle2
-              className="size-4 shrink-0 text-[var(--color-success)]"
+              className="mt-0.5 size-4 shrink-0 text-[var(--color-success)]"
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-[var(--color-text)]">
-                {adjustmentTitle(adjustment)}
+                {entryTitle(entry)}
               </p>
               <p className="mt-0.5 truncate text-[11px] text-[var(--color-text-muted)]">
-                {adjustmentSource(adjustment)}
+                {entrySubtitle(entry)}
               </p>
+              {entry.kind === 'PROMO_CODE' && !amounts.length ? (
+                <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">
+                  {copy('No item qualifies for this code yet.')}
+                </p>
+              ) : null}
+              {amounts.length > 1 ? (
+                <ul className="mt-1 space-y-0.5">
+                  {amounts.map((line) => (
+                    <li
+                      key={line.adjustmentId}
+                      className="flex justify-between gap-2 text-[11px] text-[var(--color-text-muted)]"
+                    >
+                      <span className="truncate">{line.itemName ?? scopeLabel(line.scope)}</span>
+                      <span className="shrink-0 tabular-nums text-[var(--color-danger)]">
+                        −{money(line.amount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--color-danger)]">
-              −{money(adjustment.actualAmount)}
-            </span>
-            {open && removable ? (
+            {amounts.length === 1 ? (
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--color-danger)]">
+                −{money(amounts[0]!.amount)}
+              </span>
+            ) : null}
+            {remove && monetaryAvailable ? (
               <DButton
                 size="icon"
                 variant="ghost"
-                aria-label={`${copy('Remove')} ${adjustmentTitle(adjustment)}`}
-                disabled={!monetaryAvailable || workspace.isCoreMutating || promoBusy}
-                onClick={() =>
-                  adjustment.source === 'PROMOTION'
-                    ? void clearPromoCode()
-                    : workspace.clearOrderDiscount()
-                }
+                aria-label={remove.label}
+                disabled={remove.busy || target.isMutating || promoBusy}
+                loading={remove.busy}
+                onClick={remove.run}
               >
-                <X className="size-3.5" />
+                <X className="size-3.5" aria-hidden="true" />
               </DButton>
             ) : null}
           </li>
@@ -357,6 +566,47 @@ export function SaleAdjustmentControls({
       })}
     </ul>
   );
+
+  /** The code box in the dialog: the code, what it applied per item, and its remove action. */
+  const appliedCode = (action: ReactNode) =>
+    sale?.promotionCode ? (
+      <div className="pos-adjustment-enter flex items-start gap-3 rounded-[var(--radius-control)] border border-[var(--color-brand)]/25 bg-[var(--color-brand)]/[.06] px-3 py-2.5">
+        <Tag className="mt-0.5 size-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-sm font-bold text-[var(--color-brand)]">
+            {sale.promotionCode}
+          </p>
+          <p className="text-[11px] text-[var(--color-text-muted)]">
+            {text('Code applied to this transaction')}
+          </p>
+          {codeEntry?.kind === 'PROMO_CODE' ? (
+            codeEntry.lines.length ? (
+              <ul className="mt-1 space-y-0.5">
+                {codeEntry.lines.map((line) => (
+                  <li
+                    key={line.adjustmentId}
+                    className="flex justify-between gap-2 text-[11px] text-[var(--color-text-muted)]"
+                  >
+                    <span className="truncate">{line.itemName ?? scopeLabel(line.scope)}</span>
+                    <span className="shrink-0 tabular-nums text-[var(--color-danger)]">
+                      −{money(line.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
+                {copy('No item qualifies for this code yet.')}
+              </p>
+            )
+          ) : null}
+        </div>
+        {action}
+      </div>
+    ) : null;
+  const hasApplied = entries.length > 0;
+  /** The dialog's code box already shows the code entry, so its list never repeats it. */
+  const dialogEntries = entries.filter((entry) => entry.kind !== 'PROMO_CODE');
 
   const trigger = (
     <DButton
@@ -370,14 +620,14 @@ export function SaleAdjustmentControls({
       onClick={() => void prepareAndOpen()}
     >
       {placement === 'payment'
-        ? copy(appliedAdjustments.length ? 'Manage adjustments' : 'Add promotion')
+        ? copy(hasApplied ? 'Manage adjustments' : 'Add promotion')
         : text('Discounts & promotions')}
     </DButton>
   );
 
   return (
     <>
-      {placement === 'payment' ? (
+      {placement === 'queued' ? null : placement === 'payment' ? (
         <section className="pos-pay-section pos-pay-section--secondary">
           <div className="pos-pay-section__head">
             <p className="pos-pay-section__title">
@@ -387,8 +637,8 @@ export function SaleAdjustmentControls({
             {trigger}
           </div>
           <div className="px-4 pb-4">
-            {appliedAdjustments.length ? (
-              appliedList
+            {hasApplied ? (
+              entryList(entries)
             ) : (
               <p className="text-xs text-[var(--color-text-muted)]">
                 {copy('No promotion or discount applied yet.')}
@@ -430,10 +680,10 @@ export function SaleAdjustmentControls({
           <div className="pos-dialog-stack">
             {disabledMessage ? <DAlert variant="neutral">{disabledMessage}</DAlert> : null}
 
-            {appliedAdjustments.length ? (
+            {dialogEntries.length ? (
               <section>
                 <h3 className="mb-2 text-sm font-semibold">{copy('Applied adjustments')}</h3>
-                {appliedList}
+                {entryList(dialogEntries)}
               </section>
             ) : null}
 
@@ -444,25 +694,18 @@ export function SaleAdjustmentControls({
                   {text('Eligibility and the applied amount are validated by the server.')}
                 </p>
                 {sale.promotionCode ? (
-                  <div className="pos-adjustment-enter mt-3 flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--color-brand)]/25 bg-[var(--color-brand)]/[.06] px-3 py-2.5">
-                    <Tag className="size-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-mono text-sm font-bold text-[var(--color-brand)]">
-                        {sale.promotionCode}
-                      </p>
-                      <p className="text-[11px] text-[var(--color-text-muted)]">
-                        {text('Code applied to this transaction')}
-                      </p>
-                    </div>
-                    <DButton
-                      size="sm"
-                      variant="ghost"
-                      disabled={!monetaryAvailable || promoBusy}
-                      loading={promoBusy}
-                      onClick={() => void clearPromoCode()}
-                    >
-                      {text('Remove promo code')}
-                    </DButton>
+                  <div className="mt-3">
+                    {appliedCode(
+                      <DButton
+                        size="sm"
+                        variant="ghost"
+                        disabled={!monetaryAvailable || promoBusy}
+                        loading={promoBusy}
+                        onClick={() => void clearPromoCode()}
+                      >
+                        {text('Remove promo code')}
+                      </DButton>,
+                    )}
                   </div>
                 ) : (
                   <>
@@ -516,7 +759,7 @@ export function SaleAdjustmentControls({
                   label={text('Discount type')}
                   value={discountType}
                   clearable={false}
-                  disabled={!monetaryAvailable || workspace.isCoreMutating}
+                  disabled={!monetaryAvailable || target.isMutating}
                   options={[
                     { value: 'PERCENTAGE', label: text('Percentage') },
                     { value: 'FIXED_AMOUNT', label: text('Fixed amount') },
@@ -532,7 +775,7 @@ export function SaleAdjustmentControls({
                   <PosCurrencyInput
                     label={text('Discount amount')}
                     value={discountValue}
-                    disabled={!monetaryAvailable || workspace.isCoreMutating}
+                    disabled={!monetaryAvailable || target.isMutating}
                     onChange={setDiscountValue}
                   />
                 ) : (
@@ -540,7 +783,7 @@ export function SaleAdjustmentControls({
                     label={text('Discount (%)')}
                     value={discountValue}
                     inputMode="decimal"
-                    disabled={!monetaryAvailable || workspace.isCoreMutating}
+                    disabled={!monetaryAvailable || target.isMutating}
                     onChange={setDiscountValue}
                   />
                 )}
@@ -548,7 +791,7 @@ export function SaleAdjustmentControls({
                   <DInput
                     label={text('Reason')}
                     value={discountReason}
-                    disabled={!monetaryAvailable || workspace.isCoreMutating}
+                    disabled={!monetaryAvailable || target.isMutating}
                     onChange={setDiscountReason}
                     placeholder={text('Example: service recovery')}
                   />
@@ -559,7 +802,7 @@ export function SaleAdjustmentControls({
                   size="sm"
                   variant="outline"
                   disabled={!canSaveDiscount}
-                  loading={workspace.isCoreMutating}
+                  loading={target.isMutating}
                   onClick={saveOrderDiscount}
                 >
                   {text(sale.orderDiscountType ? 'Update discount' : 'Apply discount')}
