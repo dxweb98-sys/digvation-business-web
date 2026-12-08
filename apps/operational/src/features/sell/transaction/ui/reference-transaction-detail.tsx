@@ -85,6 +85,7 @@ export function ReferenceTransactionDetail({
   isMutating,
   onCorrectPayment,
   onAdjustOrder,
+  onDiscount,
 }: {
   sale: Sale | null;
   locale: string;
@@ -114,6 +115,8 @@ export function ReferenceTransactionDetail({
   onCorrectPayment?: (sale: Sale) => void;
   /** Opens the shared Adjust Order editor; omitted when the Sale may not be adjusted. */
   onAdjustOrder?: (sale: Sale) => void;
+  /** Opens "Diskon & promo" for an unpaid queued Sale; omitted without the permission. */
+  onDiscount?: (sale: Sale) => void;
 }) {
   const { copy, locale: copyLocale } = useOperationalLocalization();
   const [receiptPaper, setReceiptPaper] = useState<'58' | '80'>('80');
@@ -238,6 +241,7 @@ export function ReferenceTransactionDetail({
                   onAssignAddition={onAssignAddition}
                   onStartLineWork={onStartLineWork}
                   {...(onAdjustOrder ? { onAdjustOrder: () => onAdjustOrder(sale) } : {})}
+                  {...(onDiscount ? { onDiscount: () => onDiscount(sale) } : {})}
                 />
               </div>
               <div

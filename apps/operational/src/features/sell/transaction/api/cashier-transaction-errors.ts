@@ -65,6 +65,12 @@ export function cashierTransactionErrorMessage(error: unknown, locale?: string):
       locale,
     );
   }
+  if (isApiErrorCode(error, 'SALE_SUBMITTED_DISCOUNT_FORBIDDEN')) {
+    return copyForLocale(
+      'Applying discounts or promotions to a queued transaction is not permitted.',
+      locale,
+    );
+  }
   if (isApiErrorCode(error, 'SALE_COMPONENT_PERFORMER_REQUIRED')) {
     return copyForLocale('Decide who performs this additional item before continuing.', locale);
   }

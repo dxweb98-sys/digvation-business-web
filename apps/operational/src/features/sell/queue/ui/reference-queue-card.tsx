@@ -8,6 +8,7 @@ import {
   Printer,
   Send,
   ShoppingBag,
+  BadgePercent,
   User,
   Wallet,
   XCircle,
@@ -107,6 +108,8 @@ export function ReferenceQueueCard({
   onStartWork,
   onAdjust,
   canAdjust,
+  onDiscount,
+  canDiscount = false,
   onPay,
   onCancel,
   onView,
@@ -125,6 +128,10 @@ export function ReferenceQueueCard({
   onAdjust: (sale: Sale) => void;
   /** False when the session lacks the permission to adjust this Sale in its current state. */
   canAdjust: boolean;
+  /** Opens "Diskon & promo" for an unpaid queued Sale. */
+  onDiscount?: (sale: Sale) => void;
+  /** True only for a session with the permission to discount this Sale in its current state. */
+  canDiscount?: boolean;
   onPay: (sale: Sale) => void;
   onCancel: (sale: Sale) => void;
   onView: (sale: Sale) => void;
@@ -245,6 +252,15 @@ export function ReferenceQueueCard({
                 },
               ]
             : []),
+          ...(canDiscount && onDiscount
+            ? [
+                {
+                  label: copy('Discounts & promotions'),
+                  icon: <BadgePercent className="size-3.5" />,
+                  onSelect: () => onDiscount(sale),
+                },
+              ]
+            : []),
           ...(isPositiveDecimal(balanceDue)
             ? [
                 {
@@ -270,6 +286,15 @@ export function ReferenceQueueCard({
                   label: copy('Adjust order'),
                   icon: <ShoppingBag className="size-3.5" />,
                   onSelect: () => onAdjust(sale),
+                },
+              ]
+            : []),
+          ...(canDiscount && onDiscount
+            ? [
+                {
+                  label: copy('Discounts & promotions'),
+                  icon: <BadgePercent className="size-3.5" />,
+                  onSelect: () => onDiscount(sale),
                 },
               ]
             : []),

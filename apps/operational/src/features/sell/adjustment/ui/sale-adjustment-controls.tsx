@@ -19,12 +19,40 @@ import type {
 } from '../../transaction/model/cashier-transaction.types';
 import type { useCashierTransactionWorkspace } from '../../workspace/model/use-cashier-transaction-workspace';
 import { checkoutAdjustmentRows } from '../../transaction/model/sale-presentation';
-import { actionBlockMessage } from '../../workspace/model/sale-workspace-view-model';
+import {
+  actionBlockMessage,
+  createSaleWorkspaceViewModel,
+  type ActionAvailability,
+} from '../../workspace/model/sale-workspace-view-model';
 
 interface SaleAdjustmentControlsProps {
   workspace: ReturnType<typeof useCashierTransactionWorkspace>;
   /** `payment` renders the applied-adjustment card inside the checkout dialog. */
   placement?: 'inline' | 'payment';
+}
+
+/**
+ * The Sale the controls change and how: the checkout's own Sale through the workspace, or a queued
+ * Sale through its own commands. Every amount still comes from Runtime.
+ */
+interface SaleAdjustmentTarget {
+  sale: Sale | null;
+  monetaryMutation: ActionAvailability;
+  isMutating: boolean;
+  /** An unsaved cart that becomes a Sale when the controls open. */
+  draft: {
+    hasLines: boolean;
+    isLocal: boolean;
+    commit: () => Promise<Sale>;
+  } | null;
+  setOrderDiscount: (input: {
+    type: DiscountType;
+    value: string;
+    reason: string;
+  }) => Promise<unknown>;
+  clearOrderDiscount: () => void;
+  /** Runtime's Sale after a promo code change. */
+  onSaleUpdated?: (sale: Sale) => void;
 }
 
 const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
@@ -122,13 +150,117 @@ export function SaleAdjustmentControls({
   workspace,
   placement = 'inline',
 }: SaleAdjustmentControlsProps) {
+  return (
+    <SaleAdjustmentPanel
+      placement={placement}
+      target={{
+        sale: workspace.viewModel.sale,
+        monetaryMutation: workspace.viewModel.monetaryMutation,
+        isMutating: workspace.isCoreMutating,
+        draft: {
+          hasLines: workspace.cart.lines.length > 0,
+          isLocal: workspace.cart.isLocalDraft,
+          commit: workspace.commitDraft,
+        },
+        setOrderDiscount: workspace.setOrderDiscount,
+        clearOrderDiscount: workspace.clearOrderDiscount,
+      }}
+    />
+  );
+}
+
+/**
+ * "Diskon & promo" for a queued, unpaid Sale: the same controls, sent as that Sale's own commands.
+ * Runtime decides; a refusal shows its reason and the Sale is reloaded.
+ */
+export function QueuedSaleDiscountDialog({
+  sale: initialSale,
+  connectivity,
+  onClose,
+  onUpdated,
+}: {
+  sale: Sale;
+  connectivity: Parameters<typeof createSaleWorkspaceViewModel>[1];
+  onClose: () => void;
+  onUpdated: (sale: Sale) => void;
+}) {
+  const runtime = useRuntime();
+  const { authPort } = useAuth();
+  const { copy } = useOperationalLocalization();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const adapter = useMemo(
+    () => createCashierTransactionAdapter(runtime, authPort.getAccessToken?.bind(authPort)),
+    [authPort, runtime],
+  );
+  const [sale, setSale] = useState(initialSale);
+  const [busy, setBusy] = useState(false);
+  const viewModel = createSaleWorkspaceViewModel(sale, connectivity, 'CLEAN', runtime.locale);
+
+  const updated = (next: Sale) => {
+    setSale(next);
+    commitSaleToCache(queryClient, next);
+    onUpdated(next);
+  };
+  const run = async (command: () => Promise<Sale>) => {
+    setBusy(true);
+    try {
+      updated(await command());
+    } catch (error) {
+      showToast({
+        variant: 'danger',
+        title: copy('Transaction could not be updated'),
+        description: cashierTransactionErrorMessage(error, runtime.locale),
+      });
+      try {
+        updated(await adapter.getSale(sale.id));
+      } catch {
+        // Keep the current authoritative Sale when a reload is unavailable.
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SaleAdjustmentPanel
+      placement="queued"
+      onClose={onClose}
+      target={{
+        sale,
+        monetaryMutation: viewModel.monetaryMutation,
+        isMutating: busy,
+        draft: null,
+        setOrderDiscount: (input) =>
+          run(() => adapter.setSaleDiscount(sale.id, { ...input, expectedVersion: sale.version })),
+        clearOrderDiscount: () => void run(() => adapter.clearSaleDiscount(sale.id, sale.version)),
+        onSaleUpdated: updated,
+      }}
+    />
+  );
+}
+
+function SaleAdjustmentPanel({
+  target,
+  placement,
+  onClose,
+}: {
+  target: SaleAdjustmentTarget;
+  /** `queued` renders only the dialog, already open, for a queued Sale. */
+  placement: 'inline' | 'payment' | 'queued';
+  onClose?: () => void;
+}) {
   const runtime = useRuntime();
   const { authPort, session } = useAuth();
   const { copy, locale } = useOperationalLocalization();
   const text = (value: string) => localCopy[value]?.[locale] ?? copy(value);
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(placement === 'queued');
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    if (!next) onClose?.();
+  };
   const [preparing, setPreparing] = useState(false);
   const [discountType, setDiscountType] = useState<DiscountType>('PERCENTAGE');
   const [discountValue, setDiscountValue] = useState('');
@@ -141,15 +273,24 @@ export function SaleAdjustmentControls({
     () => createCashierTransactionAdapter(runtime, authPort.getAccessToken?.bind(authPort)),
     [authPort, runtime],
   );
-  const sale = workspace.viewModel.sale;
+  const sale = target.sale;
   const promotionsEnabled = session.access.capabilities.includes('PROMOTIONS');
-  const monetaryAvailable = workspace.viewModel.monetaryMutation.state === 'AVAILABLE';
+  const monetaryAvailable = target.monetaryMutation.state === 'AVAILABLE';
   const disabledMessage =
-    workspace.viewModel.monetaryMutation.state === 'DISABLED'
-      ? actionBlockMessage(workspace.viewModel.monetaryMutation.reason, runtime.locale)
+    target.monetaryMutation.state === 'DISABLED'
+      ? actionBlockMessage(target.monetaryMutation.reason, runtime.locale)
       : null;
+  const [formSaleId, setFormSaleId] = useState<string | null>(null);
+  // A queued Sale opens straight into the form: fill it once from that Sale.
+  if (placement === 'queued' && sale && formSaleId !== sale.id) {
+    setFormSaleId(sale.id);
+    const nextType = sale.orderDiscountType ?? 'PERCENTAGE';
+    setDiscountType(nextType);
+    setDiscountValue(discountValueForForm(nextType, sale.orderDiscountValue));
+    setDiscountReason(sale.orderDiscountReason ?? '');
+  }
 
-  if ((!sale && workspace.cart.lines.length === 0) || (sale && sale.status !== 'OPEN')) return null;
+  if ((!sale && !target.draft?.hasLines) || (sale && sale.status !== 'OPEN')) return null;
 
   const adjustments = sale ? checkoutAdjustmentRows(sale) : [];
   const promotionAdjustments = adjustments.filter((item) => item.source === 'PROMOTION');
@@ -177,7 +318,7 @@ export function SaleAdjustmentControls({
   const canSaveDiscount =
     Boolean(sale) &&
     monetaryAvailable &&
-    !workspace.isCoreMutating &&
+    !target.isMutating &&
     Boolean(discountApiValue && discountReason.trim());
 
   const populateForm = (currentSale: Sale) => {
@@ -215,10 +356,10 @@ export function SaleAdjustmentControls({
       }
       return;
     }
-    if (!workspace.cart.isLocalDraft || preparing) return;
+    if (!target.draft?.isLocal || preparing) return;
     setPreparing(true);
     try {
-      const committed = await workspace.commitDraft();
+      const committed = await target.draft.commit();
       populateForm(committed);
       setOpen(true);
     } catch (error) {
@@ -253,6 +394,7 @@ export function SaleAdjustmentControls({
         `cashier-promo-code-${crypto.randomUUID()}`,
       );
       commitSaleToCache(queryClient, updated);
+      target.onSaleUpdated?.(updated);
       setPromoCode('');
       showToast({
         variant: 'success',
@@ -279,6 +421,7 @@ export function SaleAdjustmentControls({
         `cashier-promo-code-remove-${crypto.randomUUID()}`,
       );
       commitSaleToCache(queryClient, updated);
+      target.onSaleUpdated?.(updated);
       showToast({
         variant: 'success',
         title: text('Promotion removed'),
@@ -299,7 +442,7 @@ export function SaleAdjustmentControls({
   const saveOrderDiscount = async () => {
     if (!discountApiValue || !discountReason.trim() || !canSaveDiscount) return;
     try {
-      await workspace.setOrderDiscount({
+      await target.setOrderDiscount({
         type: discountType,
         value: discountApiValue,
         reason: discountReason.trim(),
@@ -342,11 +485,11 @@ export function SaleAdjustmentControls({
                 size="icon"
                 variant="ghost"
                 aria-label={`${copy('Remove')} ${adjustmentTitle(adjustment)}`}
-                disabled={!monetaryAvailable || workspace.isCoreMutating || promoBusy}
+                disabled={!monetaryAvailable || target.isMutating || promoBusy}
                 onClick={() =>
                   adjustment.source === 'PROMOTION'
                     ? void clearPromoCode()
-                    : workspace.clearOrderDiscount()
+                    : target.clearOrderDiscount()
                 }
               >
                 <X className="size-3.5" />
@@ -377,7 +520,7 @@ export function SaleAdjustmentControls({
 
   return (
     <>
-      {placement === 'payment' ? (
+      {placement === 'queued' ? null : placement === 'payment' ? (
         <section className="pos-pay-section pos-pay-section--secondary">
           <div className="pos-pay-section__head">
             <p className="pos-pay-section__title">
@@ -516,7 +659,7 @@ export function SaleAdjustmentControls({
                   label={text('Discount type')}
                   value={discountType}
                   clearable={false}
-                  disabled={!monetaryAvailable || workspace.isCoreMutating}
+                  disabled={!monetaryAvailable || target.isMutating}
                   options={[
                     { value: 'PERCENTAGE', label: text('Percentage') },
                     { value: 'FIXED_AMOUNT', label: text('Fixed amount') },
@@ -532,7 +675,7 @@ export function SaleAdjustmentControls({
                   <PosCurrencyInput
                     label={text('Discount amount')}
                     value={discountValue}
-                    disabled={!monetaryAvailable || workspace.isCoreMutating}
+                    disabled={!monetaryAvailable || target.isMutating}
                     onChange={setDiscountValue}
                   />
                 ) : (
@@ -540,7 +683,7 @@ export function SaleAdjustmentControls({
                     label={text('Discount (%)')}
                     value={discountValue}
                     inputMode="decimal"
-                    disabled={!monetaryAvailable || workspace.isCoreMutating}
+                    disabled={!monetaryAvailable || target.isMutating}
                     onChange={setDiscountValue}
                   />
                 )}
@@ -548,7 +691,7 @@ export function SaleAdjustmentControls({
                   <DInput
                     label={text('Reason')}
                     value={discountReason}
-                    disabled={!monetaryAvailable || workspace.isCoreMutating}
+                    disabled={!monetaryAvailable || target.isMutating}
                     onChange={setDiscountReason}
                     placeholder={text('Example: service recovery')}
                   />
@@ -559,7 +702,7 @@ export function SaleAdjustmentControls({
                   size="sm"
                   variant="outline"
                   disabled={!canSaveDiscount}
-                  loading={workspace.isCoreMutating}
+                  loading={target.isMutating}
                   onClick={saveOrderDiscount}
                 >
                   {text(sale.orderDiscountType ? 'Update discount' : 'Apply discount')}

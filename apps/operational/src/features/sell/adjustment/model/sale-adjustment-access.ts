@@ -71,3 +71,29 @@ export function correctionSourceOf(
   if (!line.correctedFromLineId) return null;
   return sale.lines.find((candidate) => candidate.id === line.correctedFromLineId) ?? null;
 }
+
+/**
+ * Runtime's permission for adding or removing a manual discount or promo code once a Sale is in
+ * the queue (QUEUED or IN_PROGRESS) and still unpaid. Role Management decides who receives it;
+ * Owner has it by default.
+ */
+export const SUBMITTED_DISCOUNT_PERMISSION = 'sales:discount-submitted';
+
+/**
+ * Whether "Diskon & promo" is offered for a queued Sale: OPEN, QUEUED or IN_PROGRESS, without a
+ * successful or pending payment, for a session with the permission. A paid or partially paid Sale
+ * keeps its existing adjustment flow. This only mirrors Runtime, which enforces the same rule.
+ */
+export function offersSubmittedDiscount(
+  sale: Pick<Sale, 'status' | 'operationalState' | 'payments'>,
+  permissions: readonly string[],
+): boolean {
+  return (
+    sale.status === 'OPEN' &&
+    (sale.operationalState === 'QUEUED' || sale.operationalState === 'IN_PROGRESS') &&
+    !sale.payments.some(
+      (payment) => payment.status === 'SUCCEEDED' || payment.status === 'PENDING',
+    ) &&
+    permissions.includes(SUBMITTED_DISCOUNT_PERMISSION)
+  );
+}

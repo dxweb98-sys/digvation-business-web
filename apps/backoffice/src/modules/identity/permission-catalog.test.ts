@@ -64,6 +64,29 @@ describe('groupAccessPermissions', () => {
     expect(groupAccessPermissions([adjust], 'id', 'sedang dikerjakan')).toHaveLength(1);
   });
 
+  it('lists the queued-discount permission from Runtime with its label, without special casing', () => {
+    const queuedDiscount: AccessPermission = {
+      ...permission('sales:discount-submitted', 'OPERATIONAL'),
+      label: {
+        id: 'Beri diskon atau promo pada transaksi di antrian',
+        en: 'Apply discounts or promotions to queued transactions',
+      },
+      order: 36,
+    };
+    const groups = groupAccessPermissions(
+      [permission('sales:update', 'OPERATIONAL'), queuedDiscount],
+      'id',
+      '',
+    );
+    expect(groups).toMatchObject([{ key: 'OPERATIONAL', modules: [{ key: 'SALES' }] }]);
+    expect(groups[0]?.modules[0]?.permissions.map(({ key }) => key)).toEqual([
+      'sales:update',
+      'sales:discount-submitted',
+    ]);
+    expect(groupAccessPermissions([queuedDiscount], 'id', 'di antrian')).toHaveLength(1);
+    expect(groupAccessPermissions([queuedDiscount], 'en', 'queued')).toHaveLength(1);
+  });
+
   it('presents the Runtime tax:read metadata as Backoffice › Pajak, with no Web permission list', () => {
     const taxRead: AccessPermission = {
       key: 'tax:read',

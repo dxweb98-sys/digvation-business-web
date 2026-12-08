@@ -23,6 +23,8 @@ export function ReferenceQueueBoard({
   onStartWork,
   onAdjust,
   canAdjust,
+  onDiscount,
+  canDiscount,
   onPay,
   onCancel,
   onView,
@@ -46,6 +48,8 @@ export function ReferenceQueueBoard({
   onStartWork: (sale: Sale) => void;
   onAdjust: (sale: Sale) => void;
   canAdjust: (sale: Sale) => boolean;
+  onDiscount?: (sale: Sale) => void;
+  canDiscount?: (sale: Sale) => boolean;
   onPay: (sale: Sale) => void;
   onCancel: (sale: Sale) => void;
   onView: (sale: Sale) => void;
@@ -99,6 +103,8 @@ export function ReferenceQueueBoard({
         onStartWork={onStartWork}
         onAdjust={onAdjust}
         canAdjust={canAdjust(sale)}
+        {...(onDiscount ? { onDiscount } : {})}
+        canDiscount={canDiscount?.(sale) ?? false}
         onPay={onPay}
         onCancel={onCancel}
         onView={onView}
