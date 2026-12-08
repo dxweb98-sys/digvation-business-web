@@ -1,4 +1,4 @@
-import { useRuntime } from '@digvation/business-runtime';
+import { useLivePollingInterval, useLiveUpdates, useRuntime } from '@digvation/business-runtime';
 import { DButton, DDropdown, useToast } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
@@ -34,17 +34,24 @@ export function NotificationBell() {
     () => new NotificationApi(createApiClient(runtime.apiBaseUrl)),
     [createApiClient, runtime.apiBaseUrl],
   );
+  // The live stream says when notifications changed; polling is the fallback, slow while the
+  // stream is healthy.
+  const pollingIntervalMs = useLivePollingInterval(refreshIntervalMs);
+  useLiveUpdates((event) => {
+    if (event.type === 'notifications.changed' || event.type === 'resync')
+      void queryClient.invalidateQueries({ queryKey: ['notifications', notificationScope] });
+  });
   const unread = useQuery({
     queryKey: ['notifications', notificationScope, 'unread-count'],
     queryFn: () => api.unreadCount(),
-    refetchInterval: refreshIntervalMs,
+    refetchInterval: pollingIntervalMs,
     refetchOnWindowFocus: true,
     enabled: Boolean(session),
   });
   const recent = useQuery({
     queryKey: ['notifications', notificationScope, 'recent'],
     queryFn: () => api.list(recentLimit, 0),
-    refetchInterval: refreshIntervalMs,
+    refetchInterval: pollingIntervalMs,
     refetchOnWindowFocus: true,
     enabled: Boolean(session),
   });

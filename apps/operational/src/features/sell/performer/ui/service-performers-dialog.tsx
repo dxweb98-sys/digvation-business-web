@@ -10,7 +10,7 @@ import {
   DSeparator,
 } from '@digvation/ui';
 import { AlertTriangle, CheckCircle2, Search, Users } from 'lucide-react';
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react';
 
 import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
 import type { Employee, Sale, SaleLine } from '../../transaction/model/cashier-transaction.types';
@@ -154,6 +154,7 @@ export function EmployeeChoices({
   onChange: (next: PerformerAllocation) => void;
 }) {
   const { copy } = useOperationalLocalization();
+  const choicesId = useId();
   const [query, setQuery] = useState('');
   const visible = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -203,7 +204,7 @@ export function EmployeeChoices({
             const share = shareOf.get(employee.id);
             return (
               <li key={employee.id} className="flex min-h-11 items-center gap-1 sm:min-h-10">
-                <label
+                <div
                   className={`-ml-2 flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] px-2 text-sm transition-colors sm:min-h-10 ${
                     checked
                       ? 'bg-[var(--color-brand)]/[.07]'
@@ -211,6 +212,8 @@ export function EmployeeChoices({
                   }`}
                 >
                   <DCheckbox
+                    id={`${choicesId}-${employee.id}`}
+                    aria-label={employee.displayName}
                     checked={checked}
                     disabled={disabled}
                     onChange={() =>
@@ -224,7 +227,8 @@ export function EmployeeChoices({
                       )
                     }
                   />
-                  <span
+                  <label
+                    htmlFor={`${choicesId}-${employee.id}`}
                     className={`min-w-0 flex-1 break-words ${
                       checked
                         ? 'font-semibold text-[var(--color-text)]'
@@ -234,13 +238,13 @@ export function EmployeeChoices({
                     }`}
                   >
                     {employee.displayName}
-                  </span>
+                  </label>
                   {!sharing || !checked ? (
                     <span className="shrink-0 text-xs text-[var(--color-text-muted)]">
                       {employee.code}
                     </span>
                   ) : null}
-                </label>
+                </div>
                 {sharing && share ? (
                   <span className="flex shrink-0 items-center gap-1">
                     <ShareInput

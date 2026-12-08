@@ -112,13 +112,13 @@ export function OrderAdjustmentLine({
           ))}
         {correctedFrom ? (
           <p className="text-[11px] text-[var(--color-text-muted)]">
-            Koreksi dari {correctedFrom.itemNameSnapshot}
-            {correctedFrom.fulfillment ? ' · pekerjaan awal tetap tercatat' : ''}
+            {copy('Corrected from')} {correctedFrom.itemNameSnapshot}
+            {correctedFrom.fulfillment ? ` · ${copy('earlier work stays recorded')}` : ''}
           </p>
         ) : null}
         {mode === 'LOCKED' ? (
           <p className="text-[11px] text-[var(--color-text-muted)]">
-            Item yang sudah selesai dikerjakan tidak dapat dikoreksi.
+            {copy('Items whose work is finished cannot be corrected.')}
           </p>
         ) : null}
       </div>
@@ -183,12 +183,12 @@ export function OrderAdjustmentLine({
         {mode === 'CORRECTION' && sale.status === 'OPEN' ? (
           <button
             type="button"
-            aria-label={`Koreksi item ${line.itemNameSnapshot}`}
+            aria-label={`${copy('Correct item')} ${line.itemNameSnapshot}`}
             disabled={isMutating}
             onClick={() => onStartCorrection(line)}
             className="ml-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-[var(--color-brand)] hover:bg-[var(--color-brand)]/10 disabled:opacity-40"
           >
-            Koreksi item
+            {copy('Correct item')}
           </button>
         ) : null}
       </div>

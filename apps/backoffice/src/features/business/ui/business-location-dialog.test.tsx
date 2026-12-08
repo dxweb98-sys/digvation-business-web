@@ -240,7 +240,7 @@ describe('BusinessLocationDialog structure and rules', () => {
       />,
     );
 
-    expect(screen.getByPlaceholderText('Nama cabang, mis. Salon BSD')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Nama lokasi, mis. Salon BSD')).toBeTruthy();
     expect(screen.getByPlaceholderText('Contoh: BSD')).toBeTruthy();
     expect(screen.getByPlaceholderText('Jalan, kawasan, kota')).toBeTruthy();
     expect(screen.getByLabelText('Alamat lokasi (opsional)')).toBeTruthy();
@@ -288,10 +288,10 @@ describe('BusinessLocationsSection deactivation', () => {
         .map((node) => node.closest('tr'))
         .find((node): node is HTMLTableRowElement => Boolean(node))!;
     fireEvent.click(rowOf('MAIN').querySelector('[data-ds-component="dropdown-trigger"] > *')!);
-    expect(screen.queryByText('Nonaktifkan lokasi penjualan')).toBeNull();
+    expect(screen.queryByText('Nonaktifkan lokasi')).toBeNull();
 
     fireEvent.click(rowOf('BSD').querySelector('[data-ds-component="dropdown-trigger"] > *')!);
-    fireEvent.click((await screen.findAllByText('Nonaktifkan lokasi penjualan')).at(-1)!);
+    fireEvent.click((await screen.findAllByText('Nonaktifkan lokasi')).at(-1)!);
     fireEvent.click(await screen.findByRole('button', { name: 'Nonaktifkan' }));
 
     await vi.waitFor(() =>

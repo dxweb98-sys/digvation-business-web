@@ -148,7 +148,7 @@ function renderView(api: OperationalMembersApi, canEdit = false) {
 
 const openRina = async () => {
   fireEvent.click((await screen.findAllByText('Rina Wijaya'))[0]!);
-  return screen.findByRole('dialog', { name: 'Detail Member' });
+  return screen.findByRole('dialog', { name: 'Detail member' });
 };
 
 describe('Operational Member list', () => {
@@ -223,7 +223,7 @@ describe('Operational Member detail', () => {
     expect(dialog.getAllByText('118').length).toBeGreaterThan(0);
 
     const tabs = dialog.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Aktivitas Poin', 'Transaksi']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Aktivitas poin', 'Transaksi']);
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(dialog.queryByRole('tab', { name: /profil/i })).toBeNull();
     expect(dialog.getAllByRole('listitem')).toHaveLength(4);
@@ -247,7 +247,7 @@ describe('Operational Member detail', () => {
     renderView(fakeApi());
     const dialog = within(await openRina());
 
-    await dialog.findByRole('tab', { name: 'Aktivitas Poin' });
+    await dialog.findByRole('tab', { name: 'Aktivitas poin' });
     const rows = dialog.getAllByRole('listitem').map((row) => row.textContent ?? '');
     expect(rows).toHaveLength(4);
     expect(rows[0]).toContain('Poin perolehan dibatalkan');
@@ -283,7 +283,7 @@ describe('Operational Member detail', () => {
     renderView(fakeApi({ detail: vi.fn().mockResolvedValue(opening) }));
     const dialog = within(await openRina());
 
-    await dialog.findByRole('tab', { name: 'Aktivitas Poin' });
+    await dialog.findByRole('tab', { name: 'Aktivitas poin' });
     const rows = dialog.getAllByRole('listitem').map((row) => row.textContent ?? '');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toContain('Saldo awal migrasi');
@@ -307,7 +307,7 @@ describe('Operational Member detail', () => {
 
     expect(await dialog.findByText('Belum ada transaksi selesai.')).toBeTruthy();
     expect(dialog.queryByText('Poin saat ini')).toBeNull();
-    expect(dialog.queryByRole('tab', { name: 'Aktivitas Poin' })).toBeNull();
+    expect(dialog.queryByRole('tab', { name: 'Aktivitas poin' })).toBeNull();
   });
 
   it('keeps Tutup and Ubah data in the DDialog footer, outside any scrolling region', async () => {

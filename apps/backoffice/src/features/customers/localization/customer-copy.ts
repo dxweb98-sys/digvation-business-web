@@ -11,10 +11,10 @@ export const customerCopy = {
   Active: { id: 'Aktif', en: 'Active' },
   Inactive: { id: 'Tidak aktif', en: 'Inactive' },
   Member: { id: 'Member', en: 'Member' },
-  Regular: { id: 'Pelanggan Umum', en: 'Regular Customer' },
+  Regular: { id: 'Pelanggan umum', en: 'Regular Customer' },
   Type: { id: 'Jenis pelanggan', en: 'Customer type' },
   Detail: { id: 'Detail pelanggan', en: 'Customer details' },
-  Edit: { id: 'Edit profil', en: 'Edit profile' },
+  Edit: { id: 'Ubah profil', en: 'Edit profile' },
   Identity: { id: 'Identitas pelanggan', en: 'Customer identity' },
   Transactions: { id: 'Transaksi selesai terakhir', en: 'Recent finalized transactions' },
   HistoryNote: {
@@ -36,7 +36,7 @@ export const customerCopy = {
   Cancel: { id: 'Batal', en: 'Cancel' },
   Save: { id: 'Simpan', en: 'Save' },
   Membership: { id: 'Buka Membership', en: 'Open Membership' },
-  MemberNumber: { id: 'Nomor Member', en: 'Member number' },
+  MemberNumber: { id: 'Nomor member', en: 'Member number' },
   ProfileNote: {
     id: 'Perubahan profil tidak mengubah identitas pada transaksi yang sudah selesai.',
     en: 'Profile changes do not change identity snapshots on finalized transactions.',

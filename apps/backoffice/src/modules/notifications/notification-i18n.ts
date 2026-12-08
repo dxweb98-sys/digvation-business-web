@@ -91,6 +91,14 @@ export function notificationTitle(locale: BackofficeLocale, notification: Busine
       id: 'Pembayaran gagal',
       en: 'Payment failed',
     },
+    SALE_UNFINISHED_PAID_OVERDUE: {
+      id: 'Transaksi dibayar belum diselesaikan',
+      en: 'Paid transaction not completed',
+    },
+    SALE_AUTO_VOIDED_SUMMARY: {
+      id: 'Transaksi dibatalkan otomatis',
+      en: 'Transactions cancelled automatically',
+    },
   };
   return titles[notification.type][locale];
 }
@@ -128,7 +136,36 @@ export function notificationContext(
         ? `Pembayaran${method ? ` ${method}` : ''}${saleNumber ? ` untuk ${saleNumber}` : ''}${money ? ` sebesar ${money}` : ''} gagal.`
         : `${method ? `${method} p` : 'P'}ayment${saleNumber ? ` for ${saleNumber}` : ''}${money ? ` for ${money}` : ''} failed.`;
     }
+    case 'SALE_UNFINISHED_PAID_OVERDUE':
+      return unfinishedPaidOverdueText(locale === 'id', data);
+    case 'SALE_AUTO_VOIDED_SUMMARY':
+      return autoVoidedSummaryText(locale === 'id', data, location);
   }
+}
+
+/** Runtime: a paid or partially paid Sale left unfinished for its age in business days. */
+function unfinishedPaidOverdueText(id: boolean, data: Record<string, unknown>) {
+  const saleNumber = stringValue(data.saleNumber);
+  const days = numberValue(data.ageDays);
+  return id
+    ? `Transaksi${saleNumber ? ` ${saleNumber}` : ''} sudah dibayar tetapi belum diselesaikan${days !== null ? ` selama ${days} hari` : ''}.`
+    : `Transaction${saleNumber ? ` ${saleNumber}` : ''} is paid but not completed${days !== null ? ` for ${days} days` : ''}.`;
+}
+
+/** Runtime: unpaid unfinished Sales of one location voided at their age limit. */
+function autoVoidedSummaryText(
+  id: boolean,
+  data: Record<string, unknown>,
+  location: string | null,
+) {
+  const count = numberValue(data.count);
+  return id
+    ? `${count ?? 'Beberapa'} transaksi belum dibayar dibatalkan otomatis${location ? ` di ${location}` : ''}.`
+    : `${count ?? 'Some'} unpaid transactions were cancelled automatically${location ? ` at ${location}` : ''}.`;
+}
+
+function numberValue(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 export function safeNotificationPath(path: string | null) {

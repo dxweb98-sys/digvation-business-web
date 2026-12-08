@@ -37,7 +37,7 @@ describe('item discount errors and recovery copy', () => {
     expect(
       operationalCopy(SETTLEMENT_REFUSAL_COPY.ITEM_DISCOUNT_REPRICE_NEEDS_AUTHORIZATION, 'id-ID'),
     ).toBe(
-      'Total transaksi perlu diperbarui karena aturan diskon item berubah. Minta Manajer atau Pemilik menghapus lalu menerapkan kembali diskon item, kemudian periksa total terbaru sebelum menyelesaikan pembayaran.',
+      'Total transaksi perlu diperbarui karena aturan diskon item berubah. Minta manajer atau pemilik menghapus lalu menerapkan kembali diskon item, kemudian periksa total terbaru sebelum menyelesaikan pembayaran.',
     );
   });
 });

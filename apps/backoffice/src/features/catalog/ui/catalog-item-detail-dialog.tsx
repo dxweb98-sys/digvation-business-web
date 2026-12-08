@@ -101,7 +101,7 @@ export function CatalogItemDetailDialog({
 }) {
   const client = useQueryClient();
   const { showToast } = useToast();
-  const { formatMoney } = useCatalogLocalization();
+  const { copy, formatMoney } = useCatalogLocalization();
   const [changingItemPrice, setChangingItemPrice] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<'variants' | 'history'>('variants');
@@ -136,7 +136,7 @@ export function CatalogItemDetailDialog({
 
   const categoryName = item.categoryId
     ? (categories.find((candidate) => candidate.id === item.categoryId)?.name ?? item.categoryId)
-    : 'Belum ditentukan';
+    : copy('Not set');
   const history = (priceHistory.data?.items ?? []).filter((price) => price.locationId === null);
   const variantStates = new Map<string, VariantPriceState>(
     (variants.data?.items ?? []).map((variant, index) => [
@@ -175,14 +175,14 @@ export function CatalogItemDetailDialog({
   const optionColumns: TableColumn<SellingOptionRow>[] = [
     {
       key: 'name',
-      label: 'Varian & SKU',
+      label: copy('Variant & SKU'),
       render: (row) =>
         row.kind === 'item' ? (
           <div className="flex min-w-0 items-center gap-3">
             <span className="size-2.5 shrink-0 rounded-full bg-[var(--color-text-muted)]/35" />
             <div className="min-w-0">
-              <p className="font-medium text-[var(--color-text)]">Tanpa varian</p>
-              <p className="text-xs text-[var(--color-text-muted)]">Item induk</p>
+              <p className="font-medium text-[var(--color-text)]">{copy('Without variant')}</p>
+              <p className="text-xs text-[var(--color-text-muted)]">{copy('Base price')}</p>
             </div>
           </div>
         ) : (
@@ -199,14 +199,14 @@ export function CatalogItemDetailDialog({
       ? [
           {
             key: 'price',
-            label: 'Harga',
+            label: copy('Price'),
             render: (row: SellingOptionRow) => (
               <div className="font-semibold tabular-nums">
                 {row.kind === 'item' ? (
                   <PriceLabel
                     price={defaultPrice}
                     loading={defaultPriceLoading}
-                    emptyLabel="Belum diatur"
+                    emptyLabel={copy('Not set')}
                   />
                 ) : (
                   <VariantPriceLabel
@@ -220,7 +220,7 @@ export function CatalogItemDetailDialog({
       : []),
     {
       key: 'status',
-      label: 'Status',
+      label: copy('Status'),
       render: (row) =>
         row.kind === 'item' ? <Status value="ACTIVE" /> : <Status value={row.variant.status} />,
     },
@@ -264,12 +264,13 @@ export function CatalogItemDetailDialog({
       setStatusTarget(null);
       refreshVariantsAndCount();
       void client.invalidateQueries({ queryKey: ['catalog', 'default-prices'] });
-      showToast({ variant: 'success', title: 'Varian berhasil diperbarui.' });
+      showToast({ variant: 'success', title: copy('Variant updated.') });
     } catch (error) {
       if (!isSessionExpiredError(error)) {
         showToast({
           variant: 'danger',
-          title: normalizeBackofficeApiError(error, 'Varian tidak dapat diperbarui.').safeMessage,
+          title: normalizeBackofficeApiError(error, copy('The variant could not be updated.'))
+            .safeMessage,
         });
       }
     } finally {
@@ -282,20 +283,21 @@ export function CatalogItemDetailDialog({
       open
       onClose={onClose}
       size="xl"
+      ariaLabel={copy('Item details')}
       title={
-        <div className="flex items-center gap-2">
+        <span className="flex items-center gap-2">
           <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
-          <span>Detail Item & Layanan</span>
-        </div>
+          <span>{copy('Item details')}</span>
+        </span>
       }
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={onClose}>
-            Tutup
+            {copy('Close')}
           </DButton>
           {canUpdate ? (
             <DButton leftIcon={<Pencil className="size-4" />} onClick={() => onEdit(item)}>
-              Edit Item
+              {copy('Edit item')}
             </DButton>
           ) : null}
         </div>
@@ -318,7 +320,7 @@ export function CatalogItemDetailDialog({
                     {item.code}
                   </span>
                   <span>•</span>
-                  <span>{item.type === 'SERVICE' ? 'Jasa' : 'Produk'}</span>
+                  <span>{copy(item.type === 'SERVICE' ? 'Service' : 'Product')}</span>
                   <span>•</span>
                   <span className="font-medium text-[var(--color-brand)]">{categoryName}</span>
                 </div>
@@ -326,11 +328,14 @@ export function CatalogItemDetailDialog({
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
                     <Clock className="size-3.5" aria-hidden="true" />
                     <span>
-                      Durasi:{' '}
+                      {copy('Duration')}:{' '}
                       <strong className="font-medium text-[var(--color-text)]">
                         {item.serviceDefinition?.defaultDurationMinutes != null
-                          ? `${item.serviceDefinition.defaultDurationMinutes} menit`
-                          : 'Belum diatur'}
+                          ? copy('{minutes} minutes').replace(
+                              '{minutes}',
+                              String(item.serviceDefinition.defaultDurationMinutes),
+                            )
+                          : copy('Not set')}
                       </strong>
                     </span>
                   </div>
@@ -345,7 +350,7 @@ export function CatalogItemDetailDialog({
                     <PriceLabel
                       price={defaultPrice}
                       loading={defaultPriceLoading}
-                      emptyLabel="Belum diatur"
+                      emptyLabel={copy('Not set')}
                     />
                   ) : (
                     displayPrice
@@ -353,10 +358,10 @@ export function CatalogItemDetailDialog({
                 </div>
                 <p className="mt-2 max-w-xs text-xs leading-5 text-[var(--color-text-muted)]">
                   {model === 'VARIANT_REQUIRED'
-                    ? 'Kasir wajib memilih varian. Item utama tidak dijual.'
+                    ? copy(sellingModelCopy.VARIANT_REQUIRED.description)
                     : model === 'ITEM_AND_VARIANTS'
-                      ? 'Item utama dapat dijual langsung; varian menjadi pilihan tambahan.'
-                      : 'Harga jual item utama.'}
+                      ? copy(sellingModelCopy.ITEM_AND_VARIANTS.description)
+                      : copy(sellingModelCopy.DIRECT.description)}
                 </p>
                 {canCreatePricing && model === 'DIRECT' ? (
                   <div className="mt-2">
@@ -366,7 +371,7 @@ export function CatalogItemDetailDialog({
                       leftIcon={<BadgeDollarSign className="size-4" />}
                       onClick={() => setChangingItemPrice(true)}
                     >
-                      {defaultPrice ? 'Ubah harga' : 'Atur harga'}
+                      {defaultPrice ? copy('Change price') : copy('Set price')}
                     </DButton>
                   </div>
                 ) : null}
@@ -377,37 +382,42 @@ export function CatalogItemDetailDialog({
 
         <CatalogPanel className="p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
-            Informasi Tambahan
+            {copy('Additional information')}
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <CatalogInfoTile
-              label="Tipe Produk / Item"
+              label={copy('Type')}
               icon={<Briefcase className="size-3.5" aria-hidden="true" />}
-              value={item.type === 'SERVICE' ? 'Jasa (Layanan)' : 'Produk'}
+              value={copy(item.type === 'SERVICE' ? 'Service' : 'Product')}
             />
             <CatalogInfoTile
-              label="Kategori"
+              label={copy('Category')}
               icon={<Tag className="size-3.5" aria-hidden="true" />}
               value={categoryName}
             />
             <CatalogInfoTile
-              label={item.type === 'SERVICE' ? 'Durasi Pengerjaan' : 'Mode Penjualan'}
+              label={
+                item.type === 'SERVICE' ? copy('Service duration') : copy('How the item is sold')
+              }
               icon={<Clock className="size-3.5" aria-hidden="true" />}
               value={
                 item.type === 'SERVICE'
                   ? item.serviceDefinition?.defaultDurationMinutes != null
-                    ? `${item.serviceDefinition.defaultDurationMinutes} menit`
-                    : 'Belum diatur'
-                  : sellingModelCopy[model].label
+                    ? copy('{minutes} minutes').replace(
+                        '{minutes}',
+                        String(item.serviceDefinition.defaultDurationMinutes),
+                      )
+                    : copy('Not set')
+                  : copy(sellingModelCopy[model].label)
               }
             />
             <CatalogInfoTile
-              label="Item Tambahan Saat Transaksi"
+              label={copy('Add-on items at sale')}
               icon={<PackagePlus className="size-3.5" aria-hidden="true" />}
               value={
                 item.requireAdditionalItemAtSale === true
-                  ? 'Wajib menggunakan item tambahan'
-                  : 'Opsional'
+                  ? copy('Add-on item required')
+                  : copy('Optional')
               }
             />
             {canViewLoyalty ? <CatalogLoyaltyTile item={item} api={loyaltyApi} /> : null}
@@ -415,14 +425,14 @@ export function CatalogItemDetailDialog({
 
           <div className="mt-4 border-t border-[var(--color-border)] pt-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
-              Deskripsi Item
+              {copy('Item description')}
             </p>
             <div className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 px-3 py-2.5 text-sm">
               {item.description?.trim() ? (
                 <p className="text-[var(--color-text)]">{item.description.trim()}</p>
               ) : (
                 <p className="italic text-[var(--color-text-muted)]">
-                  Tidak ada deskripsi yang ditambahkan untuk item ini.
+                  {copy('No description has been added for this item.')}
                 </p>
               )}
             </div>
@@ -435,7 +445,7 @@ export function CatalogItemDetailDialog({
           <div className="border-b border-[var(--color-border)] px-4 pt-3">
             <div
               role="tablist"
-              aria-label="Detail item"
+              aria-label={copy('Item details')}
               className="flex min-w-0 gap-1 overflow-x-auto"
             >
               <button
@@ -449,7 +459,7 @@ export function CatalogItemDetailDialog({
                     : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
                 }`}
               >
-                Daftar Varian
+                {copy('Variants')}
                 <span className="ml-1.5 rounded-full bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[10px]">
                   {model === 'ITEM_AND_VARIANTS' ? optionRows.length : variantCount}
                 </span>
@@ -466,7 +476,7 @@ export function CatalogItemDetailDialog({
                       : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
                   }`}
                 >
-                  Riwayat Harga
+                  {copy('Price history')}
                   <span className="ml-1.5 rounded-full bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[10px]">
                     {history.length}
                   </span>
@@ -476,23 +486,26 @@ export function CatalogItemDetailDialog({
           </div>
 
           {activeDetailTab === 'variants' || !canViewPricing ? (
-            <div role="tabpanel" aria-label="Daftar Varian">
+            <div role="tabpanel" aria-label={copy('Variants')}>
               <CatalogPanelHeader
-                title="Daftar Varian"
+                title={copy('Variants')}
                 description={
                   model === 'ITEM_AND_VARIANTS'
-                    ? 'Item utama tetap bisa dijual, dengan varian sebagai pilihan tambahan.'
+                    ? copy(sellingModelCopy.ITEM_AND_VARIANTS.description)
                     : model === 'VARIANT_REQUIRED'
-                      ? 'Kasir wajib memilih salah satu varian sebelum checkout.'
-                      : 'Item ini belum menggunakan varian.'
+                      ? copy(sellingModelCopy.VARIANT_REQUIRED.description)
+                      : copy('This item has no variants yet.')
                 }
               />
               {canViewPricing && variantsWithoutPrice > 0 ? (
                 <div className="px-4 pt-4">
                   <DInfoNote variant="warning">
-                    {variantsWithoutPrice} varian aktif belum memiliki harga dan tidak bisa dijual.
+                    {copy('{count} active variants have no price and cannot be sold.').replace(
+                      '{count}',
+                      String(variantsWithoutPrice),
+                    )}
                     {canUpdate && canCreatePricing
-                      ? ' Atur harganya melalui Edit Item → Harga & Varian.'
+                      ? ` ${copy('Set their prices in Edit item → Pricing & variants.')}`
                       : ''}
                   </DInfoNote>
                 </div>
@@ -502,23 +515,23 @@ export function CatalogItemDetailDialog({
                 data={optionRows}
                 loading={variants.isLoading}
                 rowKey="id"
-                emptyMessage="Item ini tidak memiliki varian."
+                emptyMessage={copy('This item has no variants.')}
                 actions={[
                   {
-                    label: 'Ubah harga',
+                    label: copy('Change price'),
                     icon: <BadgeDollarSign className="size-4" />,
                     onClick: () => setChangingItemPrice(true),
                     show: (row) => canCreatePricing && row.kind === 'item',
                   },
                   {
-                    label: 'Nonaktifkan varian',
+                    label: copy('Deactivate variant'),
                     icon: <Power className="size-4" />,
                     onClick: (row) => row.kind === 'variant' && setStatusTarget(row.variant),
                     show: (row) =>
                       canUpdate && row.kind === 'variant' && row.variant.status === 'ACTIVE',
                   },
                   {
-                    label: 'Aktifkan varian',
+                    label: copy('Activate variant'),
                     icon: <RotateCcw className="size-4" />,
                     onClick: (row) => row.kind === 'variant' && setStatusTarget(row.variant),
                     show: (row) =>
@@ -528,10 +541,10 @@ export function CatalogItemDetailDialog({
               />
             </div>
           ) : (
-            <div role="tabpanel" aria-label="Riwayat Harga">
+            <div role="tabpanel" aria-label={copy('Price history')}>
               <CatalogPanelHeader
-                title="Riwayat Perubahan Harga"
-                description="Perubahan harga terbaru ditampilkan lebih dulu."
+                title={copy('Price history')}
+                description={copy('The latest price changes are shown first.')}
                 count={history.length}
               />
               <ItemPriceHistory
@@ -552,8 +565,8 @@ export function CatalogItemDetailDialog({
                     onClick={() => setShowAllHistory((current) => !current)}
                   >
                     {showAllHistory
-                      ? 'Tampilkan lebih sedikit'
-                      : `Tampilkan semua riwayat (${history.length})`}
+                      ? copy('Show less')
+                      : `${copy('Show all history')} (${history.length})`}
                   </DButton>
                 </div>
               ) : null}
@@ -576,13 +589,17 @@ export function CatalogItemDetailDialog({
         open={Boolean(statusTarget)}
         onClose={() => setStatusTarget(null)}
         onConfirm={() => void confirmVariantStatus()}
-        title={statusTarget?.status === 'ACTIVE' ? 'Nonaktifkan varian?' : 'Aktifkan varian?'}
+        title={
+          statusTarget?.status === 'ACTIVE'
+            ? copy('Deactivate variant?')
+            : copy('Activate variant?')
+        }
         message={
           statusTarget?.status === 'ACTIVE'
-            ? 'Varian tidak akan tersedia untuk penggunaan baru sampai diaktifkan kembali.'
-            : 'Varian akan tersedia kembali untuk penggunaan baru.'
+            ? copy('The variant is not available for new sales until it is activated again.')
+            : copy('The variant becomes available for new sales again.')
         }
-        confirmLabel={statusTarget?.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}
+        confirmLabel={statusTarget?.status === 'ACTIVE' ? copy('Deactivate') : copy('Activate')}
         variant={statusTarget?.status === 'ACTIVE' ? 'danger' : 'primary'}
       />
     </DDialog>

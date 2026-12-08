@@ -78,22 +78,22 @@ export function draftFromConfiguration(
  */
 export function validateDraft(draft: LoyaltyConfigurationDraft): LoyaltyConfigurationDraftErrors {
   const errors: LoyaltyConfigurationDraftErrors = {};
-  if (!draft.pointValue.trim()) errors.pointValue = 'Nilai poin wajib diisi.';
+  if (!draft.pointValue.trim()) errors.pointValue = 'Enter the point value.';
 
   if (
     draft.earningMode === 'PER_ITEM' &&
     draft.behavior === 'FIXED' &&
     !NON_NEGATIVE_INTEGER.test(draft.pointsPerUnit.trim())
   )
-    errors.pointsPerUnit = 'Isi bilangan bulat 0 atau lebih.';
+    errors.pointsPerUnit = 'Use a whole number of zero or more.';
 
   const amount = draft.amountPerStep.trim();
   const points = draft.pointsPerStep.trim();
   const total = draft.earningMode === 'TRANSACTION_TOTAL';
   if ((total || amount) && !POSITIVE_DECIMAL.test(amount))
-    errors.amountPerStep = 'Isi nominal lebih dari 0.';
+    errors.amountPerStep = 'Enter an amount greater than 0.';
   if ((total || points) && !POSITIVE_INTEGER.test(points))
-    errors.pointsPerStep = 'Isi bilangan bulat lebih dari 0.';
+    errors.pointsPerStep = 'Enter a whole number greater than 0.';
   return errors;
 }
 
@@ -143,17 +143,20 @@ export function transactionEarningExample(input: {
   pointsPerStep: string;
   currency: string;
   locale?: string;
+  /** Localized word for points, e.g. "poin". */
+  pointsWord?: string;
 }): { rule: string; multiple: string | null } | null {
   const amount = input.amountPerStep.trim();
   const points = input.pointsPerStep.trim();
   if (!POSITIVE_DECIMAL.test(amount) || !POSITIVE_INTEGER.test(points)) return null;
   const locale = input.locale ?? 'id-ID';
-  const rule = `Setiap ${formatAmount(amount, input.currency, locale)} → ${points} poin`;
+  const pointsWord = input.pointsWord ?? 'poin';
+  const rule = `${formatAmount(amount, input.currency, locale)} → ${points} ${pointsWord}`;
   if (!/^\d+$/.test(amount)) return { rule, multiple: null };
   const doubledAmount = BigInt(amount) * 2n;
   const doubledPoints = BigInt(points) * 2n;
   return {
     rule,
-    multiple: `${formatAmount(doubledAmount, input.currency, locale)} → ${doubledPoints} poin`,
+    multiple: `${formatAmount(doubledAmount, input.currency, locale)} → ${doubledPoints} ${pointsWord}`,
   };
 }

@@ -64,8 +64,8 @@ const phone = () => screen.getByLabelText(/Nomor WhatsApp/) as HTMLInputElement;
 const type = (element: HTMLElement, value: string) =>
   fireEvent.change(element, { target: { value } });
 const enrollButton = () =>
-  screen.getByRole('button', { name: /Daftar & Pilih Member/ }) as HTMLButtonElement;
-const openEnroll = () => fireEvent.click(screen.getByRole('tab', { name: /Daftar Member Baru/ }));
+  screen.getByRole('button', { name: /Daftar & pilih member/ }) as HTMLButtonElement;
+const openEnroll = () => fireEvent.click(screen.getByRole('tab', { name: /Daftar member baru/ }));
 
 describe('Customer picker phone', () => {
   it('searches after a pause and captures only the explicitly selected canonical customer', async () => {
@@ -96,8 +96,8 @@ describe('Customer picker phone', () => {
       name: 'Dicky Darmawan',
       phone: '+628123456789',
     });
-    expect(screen.queryByRole('tab', { name: /Member Terdaftar/ })).toBeNull();
-    expect(screen.queryByText('Saldo Poin')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Member terdaftar/ })).toBeNull();
+    expect(screen.queryByText('Saldo poin')).toBeNull();
   });
 
   it('creates a separate customer when explicitly requested despite matching name and phone', async () => {
@@ -298,13 +298,13 @@ describe('Same-transaction continuity', () => {
 
   it('keeps a selected Member when closed and reopened', async () => {
     const { update } = renderDialog({ resetKey: 3 });
-    fireEvent.click(screen.getByRole('tab', { name: /Member Terdaftar/ }));
-    type(screen.getByLabelText(/Cari Member Terdaftar/), 'And');
+    fireEvent.click(screen.getByRole('tab', { name: /Member terdaftar/ }));
+    type(screen.getByLabelText(/Cari member terdaftar/), 'And');
     fireEvent.click(await screen.findByText('Andir'));
-    expect(await screen.findByText('Saldo Poin')).toBeTruthy();
+    expect(await screen.findByText('Saldo poin')).toBeTruthy();
     update({ open: false, resetKey: 3 });
     update({ open: true, resetKey: 3 });
-    expect(screen.getByText('Saldo Poin')).toBeTruthy();
+    expect(screen.getByText('Saldo poin')).toBeTruthy();
   });
 
   it('explains a phone already registered as a member without naming that member', async () => {
@@ -374,19 +374,19 @@ describe('New transaction reset boundary', () => {
 
   it('forgets the selected Member and the member search for the next transaction', async () => {
     const { update } = renderDialog({ resetKey: 0 });
-    fireEvent.click(screen.getByRole('tab', { name: /Member Terdaftar/ }));
-    const search = () => screen.getByLabelText(/Cari Member Terdaftar/) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('tab', { name: /Member terdaftar/ }));
+    const search = () => screen.getByLabelText(/Cari member terdaftar/) as HTMLInputElement;
     type(search(), 'And');
     fireEvent.click(await screen.findByText('Andir'));
-    await screen.findByText('Saldo Poin');
+    await screen.findByText('Saldo poin');
     update({ open: false, resetKey: 0 });
     update({ open: true, resetKey: 1 });
 
-    expect(screen.queryByText('Saldo Poin')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: /Member Terdaftar/ }));
+    expect(screen.queryByText('Saldo poin')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /Member terdaftar/ }));
     expect(search().value).toBe('');
-    expect(screen.queryByText('Saldo Poin')).toBeNull();
-    expect(screen.queryByText('Saldo Poin')).toBeNull();
+    expect(screen.queryByText('Saldo poin')).toBeNull();
+    expect(screen.queryByText('Saldo poin')).toBeNull();
   });
 
   it('does not wipe the query cache; only the dialog draft is discarded', () => {
@@ -434,7 +434,7 @@ describe('Existing Customer continuation', () => {
   const CONFLICT_COPY =
     'Nomor telepon ini sudah terdaftar sebagai pelanggan. Tambahkan sebagai member dari pelanggan tersebut.';
   const makeMember = () =>
-    screen.getByRole('button', { name: /Jadikan Member/ }) as HTMLButtonElement;
+    screen.getByRole('button', { name: /Jadikan member/ }) as HTMLButtonElement;
 
   function startConflict(
     customers: unknown[],

@@ -9,7 +9,8 @@ import {
   DSkeleton as Skeleton,
   useToast,
 } from '@digvation-labs/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useLivePollingInterval, useLiveUpdates } from '@digvation/business-runtime';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   CheckCircle2,
@@ -40,7 +41,11 @@ import type { Payment, Sale } from '../../transaction/model/cashier-transaction.
 import type { useCashierTransactionWorkspace } from '../model/use-cashier-transaction-workspace';
 
 import { currencyInputFromAmount, normalizeCurrencyPaymentInput } from '../../lib/pos-controls';
-import { SaleAdjustmentControls } from '../../adjustment/ui/sale-adjustment-controls';
+import { refreshesQueue } from '../../queue/model/queue-live-refresh';
+import {
+  QueuedSaleDiscountDialog,
+  SaleAdjustmentControls,
+} from '../../adjustment/ui/sale-adjustment-controls';
 import { SaleLineTaskDialog } from '../../queue/ui/sale-line-task-dialog';
 import { ServicePerformersDialog } from '../../performer/ui/service-performers-dialog';
 import { AdditionPerformersDialog } from '../../performer/ui/addition-performers-dialog';
@@ -55,6 +60,7 @@ import { ReceiptDeliveryDialog } from '../../receipt/receipt-delivery-dialog';
 import {
   canAdjustOrder,
   offersOrderAdjustment,
+  offersSubmittedDiscount,
 } from '../../adjustment/model/sale-adjustment-access';
 import { ReferencePaymentCorrectionDialog } from '../../payment/ui/reference-payment-correction-dialog';
 import { canCorrectPayments } from '../../payment/model/payment-correction-draft';
@@ -88,6 +94,7 @@ import { useSellingCatalogFilter } from '../../catalog/model/use-selling-catalog
 import { useDraftTaxPreview } from '../../cart/model/use-draft-tax-preview';
 import { useCartPricingPreview } from '../../cart/model/use-cart-pricing-preview';
 import { useQueueGroups } from '../../queue/model/use-queue-groups';
+import { carriedOverRemainder } from '../../queue/model/carried-over-sales';
 import { useAwaitingSettlementPages } from '../../queue/model/use-awaiting-settlement-pages';
 import { useCheckoutPaymentForm } from '../../payment/model/use-checkout-payment-form';
 import { useReceiptDeliveryPreview } from '../../receipt/use-receipt-delivery-preview';
@@ -115,13 +122,18 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
     () => createCashierTransactionAdapter(runtime, authPort.getAccessToken?.bind(authPort)),
     [authPort, runtime],
   );
-  // The queue is shared operational reality, so it polls — but only while this
-  // tab is focused, and it keeps serving the last answer while refetching.
+  // The queue is shared operational reality. The live stream says when it went stale; polling
+  // (only while this tab is focused) is the fallback, slow while the stream is healthy.
+  const queryClient = useQueryClient();
   const transactionsQuery = useQuery({
     queryKey: cashierTransactionKeys.sales(),
     queryFn: ({ signal }) => adapter.listSales(signal),
     ...liveQueryPolicy,
-    refetchInterval: QUEUE_REFRESH_INTERVAL_MS,
+    refetchInterval: useLivePollingInterval(QUEUE_REFRESH_INTERVAL_MS),
+  });
+  useLiveUpdates((event) => {
+    if (refreshesQueue(event, workspace.selectedLocationId))
+      void queryClient.invalidateQueries({ queryKey: cashierTransactionKeys.sales() });
   });
 
   const {
@@ -312,6 +324,29 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
       showToast,
       copy,
     });
+
+  // "Diskon & promo" on an unpaid queued Sale, for a session with the permission Runtime requires.
+  const [discountTarget, setDiscountTarget] = useState<Sale | null>(null);
+  const canDiscountQueued = (transaction: Sale) =>
+    offersSubmittedDiscount(transaction, session.access.permissions);
+  const openQueuedDiscount = async (
+    transaction: Sale,
+    { keepDetail = false }: { keepDetail?: boolean } = {},
+  ) => {
+    if (!canDiscountQueued(transaction)) return;
+    if (!keepDetail) setQueueDetail(null);
+    try {
+      const hydrated = await workspace.hydrateQueuedSale(transaction.id);
+      // The latest Sale decides: it may have been paid or completed meanwhile.
+      if (canDiscountQueued(hydrated)) setDiscountTarget(hydrated);
+    } catch {
+      showToast({
+        title: copy('Could not load transaction'),
+        description: copy('Transaction could not be processed. Try again.'),
+        variant: 'danger',
+      });
+    }
+  };
 
   const awaitingSettlement = useAwaitingSettlementPages({
     adapter,
@@ -889,11 +924,17 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
           onStartWork={(transaction) => void startQueuedWork(transaction)}
           onAdjust={openAdjustment}
           canAdjust={(transaction) => canAdjustOrder(transaction, session.access.permissions)}
+          onDiscount={(transaction) => void openQueuedDiscount(transaction)}
+          canDiscount={canDiscountQueued}
           onPay={(transaction) => void openQueuePayment(transaction)}
           onCancel={requestCancel}
           onEditCustomer={openCustomerEdit}
           onResume={resumeSale}
           canRefundCancel={canRefundCancel}
+          carriedOverRemaining={carriedOverRemainder(
+            transactionsQuery.data,
+            workspace.selectedLocationId,
+          )}
           awaitingSettlementMore={
             loadMoreAwaitingSettlement && awaitingSettlement.remaining > 0
               ? {
@@ -999,11 +1040,11 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
           {workspace.isLoadingCatalog ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {Array.from({ length: 10 }).map((item, index) => (
-                <Skeleton key={`${String(item)}-${index}`} className="aspect-[3/4] rounded-2xl" />
+                <Skeleton key={`${String(item)}-${index}`} className="aspect-3/4 rounded-2xl" />
               ))}
             </div>
           ) : visibleItems.length === 0 ? (
-            <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/50 text-sm text-[var(--color-text-muted)]">
+            <div className="flex min-h-65 items-center justify-center rounded-2xl border border-dashed border-(--color-border) bg-(--color-surface)/50 text-sm text-(--color-text-muted)">
               {copy('No items found')}
             </div>
           ) : (
@@ -1246,6 +1287,12 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
                 void openAdjustment(transaction, { keepDetail: true }),
             }
           : {})}
+        {...(displayedQueueDetail && canDiscountQueued(displayedQueueDetail)
+          ? {
+              onDiscount: (transaction: Sale) =>
+                void openQueuedDiscount(transaction, { keepDetail: true }),
+            }
+          : {})}
       />
 
       <ReferencePaymentCorrectionDialog
@@ -1267,6 +1314,19 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
           return fresh;
         }}
       />
+
+      {discountTarget ? (
+        <QueuedSaleDiscountDialog
+          key={discountTarget.id}
+          sale={discountTarget}
+          connectivity={workspace.viewModel.connectivity}
+          onClose={() => setDiscountTarget(null)}
+          onUpdated={(updated) => {
+            setQueueDetail((detail) => (detail?.id === updated.id ? updated : detail));
+            workspace.openQueueContext(updated.id);
+          }}
+        />
+      ) : null}
 
       <ReferenceOrderAdjustmentDialog
         key={displayedAdjustmentTarget?.id ?? 'adjustment-closed'}

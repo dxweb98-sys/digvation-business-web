@@ -1,8 +1,8 @@
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
 
 const dashboardCopy = {
-  activeBranch: { id: 'Cabang aktif', en: 'Active branch' },
-  mainBranch: { id: 'Cabang utama', en: 'Main branch' },
+  activeBranch: { id: 'Lokasi aktif', en: 'Active location' },
+  mainBranch: { id: 'Lokasi utama', en: 'Main location' },
   seeAll: { id: 'Lihat semua', en: 'See all' },
   incomeToday: { id: 'Pemasukan hari ini', en: "Today's income" },
   expensesToday: { id: 'Pengeluaran hari ini', en: "Today's expenses" },
@@ -72,10 +72,10 @@ const dashboardCopy = {
     id: 'Anda tidak memiliki akses ke ringkasan penjualan.',
     en: 'You do not have access to sales summary data.',
   },
-  selectLocation: { id: 'Pilih cabang', en: 'Select a branch' },
+  selectLocation: { id: 'Pilih lokasi', en: 'Select a location' },
   selectLocationDescription: {
-    id: 'Pilih cabang sebelum memuat ringkasan dasbor.',
-    en: 'Choose a branch before loading dashboard summaries.',
+    id: 'Pilih lokasi sebelum memuat ringkasan dasbor.',
+    en: 'Choose a location before loading dashboard summaries.',
   },
   revenueHigher: { id: 'Pendapatan lebih tinggi', en: 'Revenue is higher' },
   revenueLower: { id: 'Pendapatan lebih rendah', en: 'Revenue is lower' },

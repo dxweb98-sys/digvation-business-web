@@ -365,7 +365,7 @@ async function installRoutes(page: Page, options: Partial<RouteState> = {}) {
 
 async function addFirstItemToCart(page: Page) {
   await page.goto('/sell');
-  await expect(page.getByRole('button', { name: /Cabang aktif Main Branch/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lokasi aktif Main Branch/i })).toBeVisible();
   await expect(page.getByText(/Rp\s?125\.000/)).toBeVisible();
   await page.getByRole('button', { name: 'Tambah Hair Cut', exact: true }).click();
   await page.getByRole('button', { name: 'Tambahkan ke keranjang' }).click();
@@ -373,11 +373,35 @@ async function addFirstItemToCart(page: Page) {
 
 const cartDialog = (page: Page) => page.locator('[role="dialog"][aria-label="Keranjang"]').first();
 
+test('item configuration supports Escape and restores focus to its trigger', async ({ page }) => {
+  await installRoutes(page);
+  await page.goto('/sell');
+  const trigger = page.getByRole('button', { name: 'Tambah Hair Cut', exact: true });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Hair Cut' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Hair Cut' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('item configuration can be dismissed from the overlay on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installRoutes(page);
+  await page.goto('/sell');
+  await page.getByRole('button', { name: 'Tambah Hair Cut', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Hair Cut' });
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(dialog).toBeHidden();
+});
+
 test('idle Sell does not poll the Sales list continuously', async ({ page }) => {
   const state = await installRoutes(page);
 
   await page.goto('/sell');
-  await expect(page.getByRole('button', { name: /Cabang aktif Main Branch/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lokasi aktif Main Branch/i })).toBeVisible();
   await expect.poll(() => state.salesListRequests).toBeGreaterThan(0);
   const baseline = state.salesListRequests;
 
@@ -391,7 +415,7 @@ test('Operational keeps a fixed left sidebar below the lg breakpoint', async ({ 
   await installRoutes(page);
 
   await page.goto('/sell');
-  await expect(page.getByRole('button', { name: /Cabang aktif Main Branch/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lokasi aktif Main Branch/i })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tambah Hair Cut', exact: true })).toBeVisible();
 
   const sidebarBox = await page.locator('aside').boundingBox();
@@ -408,7 +432,7 @@ test('adding the first item keeps the cart local and creates no Sale', async ({ 
 
   await page.goto('/sell');
   await expect(cartDialog(page).getByText('Keranjang kosong')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Cabang aktif Main Branch/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lokasi aktif Main Branch/i })).toBeVisible();
 
   await page.getByRole('button', { name: 'Tambah Hair Cut', exact: true }).click();
   await page.getByRole('button', { name: 'Tambahkan ke keranjang' }).click();
@@ -455,7 +479,7 @@ test('queued transactions render without creating or adding a Sale', async ({ pa
   });
 
   await page.goto('/sell');
-  await expect(page.getByRole('button', { name: /Cabang aktif Main Branch/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lokasi aktif Main Branch/i })).toBeVisible();
   await expect(page.getByText('Antrian transaksi', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Antrian transaksi/ }).click();
   await expect(page.getByText(`Transaksi ${saleId.slice(0, 8)}`)).toBeVisible();

@@ -47,7 +47,7 @@ export function BackofficeLoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login({ identifier, password });
+      await login({ identifier: identifier.trim(), password });
     } catch (failure) {
       setError(normalizeBackofficeApiError(failure, t('signInFailed')).safeMessage);
       setSubmitting(false);
@@ -108,7 +108,7 @@ export function BackofficeLoginPage() {
             <DInput
               id="backoffice-identifier"
               name="username"
-              label={t('usernameOrPhone')}
+              label={t('signInIdentifier')}
               value={identifier}
               onChange={clearErrorOnChange(setIdentifier)}
               autoComplete="username"
@@ -116,7 +116,7 @@ export function BackofficeLoginPage() {
               spellCheck={false}
               autoFocus={autoFocusIdentifier}
               disabled={isSubmitting}
-              placeholder={copy('Enter your username or phone number')}
+              placeholder={copy('Enter your username, email, or phone number')}
             />
             <DInput
               ref={passwordInput}

@@ -32,8 +32,8 @@ function setup(onSave = vi.fn(async () => undefined)) {
       <WalkInCustomerEditDialog target={TARGET} onClose={vi.fn()} onSave={onSave} />
     </DeploymentBootstrapProvider>,
   );
-  const name = screen.getByLabelText('Nama Pelanggan', { selector: 'input' }) as HTMLInputElement;
-  const phone = screen.getByLabelText('Nomor WhatsApp / Telepon', {
+  const name = screen.getByLabelText('Nama pelanggan', { selector: 'input' }) as HTMLInputElement;
+  const phone = screen.getByLabelText('Nomor WhatsApp / telepon', {
     selector: 'input',
   }) as HTMLInputElement;
   return { onSave, name, phone, save: () => screen.getByRole('button', { name: 'Simpan' }) };

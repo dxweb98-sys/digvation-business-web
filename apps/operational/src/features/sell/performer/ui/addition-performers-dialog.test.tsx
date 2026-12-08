@@ -43,7 +43,7 @@ function renderDialog(props: Partial<Parameters<typeof AdditionPerformersDialog>
   return onSave;
 }
 
-const radio = (name: 'Sama dengan layanan utama' | 'Pilih karyawan lain') =>
+const radio = (name: 'Sama dengan jasa utama' | 'Pilih karyawan lain') =>
   screen.getByRole('radio', { name }) as HTMLInputElement;
 const save = () => fireEvent.click(screen.getByRole('button', { name: /^Simpan$/ }));
 const tick = (name: RegExp) => fireEvent.click(screen.getByRole('checkbox', { name }));
@@ -53,7 +53,7 @@ afterEach(cleanup);
 describe('AdditionPerformersDialog', () => {
   it('starts undecided and asks for a choice instead of assuming one', () => {
     const onSave = renderDialog();
-    expect(radio('Sama dengan layanan utama').checked).toBe(false);
+    expect(radio('Sama dengan jasa utama').checked).toBe(false);
     expect(radio('Pilih karyawan lain').checked).toBe(false);
     save();
     expect(onSave).not.toHaveBeenCalled();
@@ -62,7 +62,7 @@ describe('AdditionPerformersDialog', () => {
 
   it('saves "same as the main service" with no performers of its own, naming who that is now', () => {
     const onSave = renderDialog();
-    fireEvent.click(radio('Sama dengan layanan utama'));
+    fireEvent.click(radio('Sama dengan jasa utama'));
     expect(document.body.textContent).toContain('Andini');
     save();
     expect(onSave).toHaveBeenCalledWith({ assignment: 'SERVICE' });
@@ -107,6 +107,6 @@ describe('AdditionPerformersDialog', () => {
 
   it('warns when following a main service that nobody performs yet', () => {
     renderDialog({ assignment: 'SERVICE', serviceNames: [] });
-    expect(document.body.textContent).toContain('Pelaksana layanan utama belum dipilih');
+    expect(document.body.textContent).toContain('Pelaksana jasa utama belum dipilih');
   });
 });

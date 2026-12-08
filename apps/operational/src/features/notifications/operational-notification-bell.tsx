@@ -1,6 +1,10 @@
 import { ApiClient } from '@digvation/business-api';
 import { useAuth } from '@digvation/business-auth';
-import { useDeploymentBootstrap } from '@digvation/business-runtime';
+import {
+  useDeploymentBootstrap,
+  useLivePollingInterval,
+  useLiveUpdates,
+} from '@digvation/business-runtime';
 import { DButton, DDropdown, useToast } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
@@ -49,7 +53,11 @@ export function OperationalNotificationBell() {
     queryKey: ['notifications', notificationScope, 'unread-count'],
     queryFn: () => api.unreadCount(),
     ...liveQueryPolicy,
-    refetchInterval: NOTIFICATION_REFRESH_INTERVAL_MS,
+    refetchInterval: useLivePollingInterval(NOTIFICATION_REFRESH_INTERVAL_MS),
+  });
+  useLiveUpdates((event) => {
+    if (event.type === 'notifications.changed' || event.type === 'resync')
+      void queryClient.invalidateQueries({ queryKey: ['notifications', notificationScope] });
   });
   const recent = useQuery({
     queryKey: ['notifications', notificationScope, 'recent'],
@@ -256,6 +264,10 @@ export function notificationTitle(
       return id ? 'Pengeluaran ditolak' : 'Expense rejected';
     case 'PAYMENT_FAILED':
       return id ? 'Pembayaran gagal' : 'Payment failed';
+    case 'SALE_UNFINISHED_PAID_OVERDUE':
+      return id ? 'Transaksi dibayar belum diselesaikan' : 'Paid transaction not completed';
+    case 'SALE_AUTO_VOIDED_SUMMARY':
+      return id ? 'Transaksi dibatalkan otomatis' : 'Transactions cancelled automatically';
   }
 }
 
@@ -293,6 +305,19 @@ export function notificationContext(
         ? `Pembayaran${method ? ` ${method}` : ''}${saleNumber ? ` untuk ${saleNumber}` : ''}${money ? ` sebesar ${money}` : ''} gagal.`
         : `${method ? `${method} p` : 'P'}ayment${saleNumber ? ` for ${saleNumber}` : ''}${money ? ` for ${money}` : ''} failed.`;
     }
+    case 'SALE_UNFINISHED_PAID_OVERDUE': {
+      const saleNumber = stringValue(data.saleNumber);
+      const days = numberValue(data.ageDays);
+      return id
+        ? `Transaksi${saleNumber ? ` ${saleNumber}` : ''} sudah dibayar tetapi belum diselesaikan${days !== null ? ` selama ${days} hari` : ''}.`
+        : `Transaction${saleNumber ? ` ${saleNumber}` : ''} is paid but not completed${days !== null ? ` for ${days} days` : ''}.`;
+    }
+    case 'SALE_AUTO_VOIDED_SUMMARY': {
+      const count = numberValue(data.count);
+      return id
+        ? `${count ?? 'Beberapa'} transaksi belum dibayar dibatalkan otomatis${location ? ` di ${location}` : ''}.`
+        : `${count ?? 'Some'} unpaid transactions were cancelled automatically${location ? ` at ${location}` : ''}.`;
+    }
   }
 }
 
@@ -308,6 +333,10 @@ export function notificationSeverityLabel(
 export function safeOperationalNotificationPath(path: string | null): string | null {
   // Transaction history lives in Backoffice, so only Operational routes are linked here.
   return path === '/expenses' ? path : null;
+}
+
+function numberValue(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function stringValue(value: unknown): string | null {

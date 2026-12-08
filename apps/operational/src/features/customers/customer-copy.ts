@@ -1,8 +1,8 @@
 import { useOperationalLocalization } from '../../app/localization/operational-localization';
 
-const copy: Record<string, string> = {
+export const customerCopy: Record<string, string> = {
   Customers: 'Pelanggan',
-  'Regular Customer': 'Pelanggan Umum',
+  'Regular Customer': 'Pelanggan umum',
   All: 'Semua',
   'Customer detail': 'Detail pelanggan',
   'Browse customers and their recent transactions.':
@@ -26,6 +26,7 @@ export function useCustomerLocalization() {
   const base = useOperationalLocalization();
   return {
     ...base,
-    copy: (value: string) => (base.locale === 'id-ID' ? (copy[value] ?? base.copy(value)) : value),
+    copy: (value: string) =>
+      base.locale === 'id-ID' ? (customerCopy[value] ?? base.copy(value)) : value,
   };
 }

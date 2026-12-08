@@ -11,6 +11,7 @@ export const transactionHistoryCopy: Record<string, { id: string; en: string }> 
     en: 'Search number, reference, or location...',
   },
   Date: { id: 'Tanggal', en: 'Date' },
+  Period: { id: 'Periode', en: 'Period' },
   'Transaction number': { id: 'Nomor transaksi', en: 'Transaction number' },
   Total: { id: 'Total', en: 'Total' },
   'Transaction status': { id: 'Status transaksi', en: 'Transaction status' },
@@ -35,6 +36,7 @@ export const transactionHistoryCopy: Record<string, { id: string; en: string }> 
   // Transaction status
   Open: { id: 'Terbuka', en: 'Open' },
   Completed: { id: 'Selesai', en: 'Completed' },
+  'Completed on': { id: 'Diselesaikan', en: 'Completed on' },
   Cancelled: { id: 'Dibatalkan', en: 'Cancelled' },
   // A completed Sale cancelled afterwards. Whether money went back is the separate refund state.
   'Cancelled after completion': {
@@ -94,7 +96,7 @@ export const transactionHistoryCopy: Record<string, { id: string; en: string }> 
   Customer: { id: 'Pelanggan', en: 'Customer' },
   Member: { id: 'Member', en: 'Member' },
   'Transaction items': { id: 'Item transaksi', en: 'Transaction items' },
-  Service: { id: 'Layanan', en: 'Service' },
+  Service: { id: 'Jasa', en: 'Service' },
   Product: { id: 'Produk', en: 'Product' },
   Qty: { id: 'Jml', en: 'Qty' },
   each: { id: 'per item', en: 'each' },
@@ -106,9 +108,9 @@ export const transactionHistoryCopy: Record<string, { id: string; en: string }> 
   'Not assigned': { id: 'Belum ditugaskan', en: 'Not assigned' },
   'Unknown employee': { id: 'Karyawan tidak dikenal', en: 'Unknown employee' },
   'Additional items': { id: 'Item tambahan', en: 'Additional items' },
-  'Included in service price': { id: 'Termasuk harga layanan', en: 'Included in service price' },
+  'Included in service price': { id: 'Termasuk harga jasa', en: 'Included in service price' },
   'Price breakdown': { id: 'Rincian harga', en: 'Price breakdown' },
-  'Service price': { id: 'Harga layanan', en: 'Service price' },
+  'Service price': { id: 'Harga jasa', en: 'Service price' },
   Included: { id: 'Termasuk', en: 'Included' },
   'Item total': { id: 'Total item', en: 'Item total' },
   'Removed or corrected items': {

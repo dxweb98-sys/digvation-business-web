@@ -14,11 +14,11 @@ const EMPTY_VALUE = '—';
 /** Dialog title: brand dot, action, then optional identity/status badges. */
 export function RecordDialogTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2">
       <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
       <span>{title}</span>
       {children}
-    </div>
+    </span>
   );
 }
 

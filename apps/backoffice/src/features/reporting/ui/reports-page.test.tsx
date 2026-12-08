@@ -69,22 +69,22 @@ describe('Report catalog in the selector', () => {
       'reconciliations:read',
     ]);
     expect(await reportOptions()).toEqual([
-      'Ringkasan Kinerja Bisnis',
-      'Laporan Transaksi',
-      'Pemakaian Komponen',
-      'Laporan Pembayaran',
-      'Laporan Pengeluaran',
-      'Laporan Pajak',
+      'Ringkasan kinerja bisnis',
+      'Laporan transaksi',
+      'Pemakaian komponen',
+      'Laporan pembayaran',
+      'Laporan pengeluaran',
+      'Laporan pajak',
     ]);
     expect(screen.queryByText(/Settlement|Penyelesaian|Rekonsiliasi|Reconciliation/)).toBeNull();
   });
 
   it('shows the Tax report for Tax visibility and hides it for Sale visibility alone', async () => {
     open('/?type=tax', ['sales:read']);
-    expect(await reportOptions()).not.toContain('Laporan Pajak');
+    expect(await reportOptions()).not.toContain('Laporan pajak');
     cleanup();
     open('/?type=tax', ['tax:read']);
-    expect(await reportOptions()).toEqual(['Laporan Pajak']);
+    expect(await reportOptions()).toEqual(['Laporan pajak']);
   });
 });
 
@@ -124,7 +124,7 @@ describe('Report hierarchy', () => {
         items: [
           {
             occurredAt: '2026-10-01T03:00:00.000Z',
-            sellingLocation: 'Cabang utama',
+            sellingLocation: 'Lokasi utama',
             status: 'APPROVED',
             amount: '50000.0000',
           },
@@ -139,7 +139,7 @@ describe('Report hierarchy', () => {
     await waitFor(() => expect(fake.requests.at(-1)).toContain('status=APPROVED'));
 
     fireEvent.click(screen.getAllByRole('button', { name: /Jenis laporan/ })[0]!);
-    fireEvent.click(await screen.findByRole('option', { name: 'Pergerakan Kas' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Pergerakan kas' }));
     expect(await screen.findByText('Pergerakan')).toBeTruthy();
     expect(screen.queryByText('Pengeluaran disetujui')).toBeNull();
     const cashRequest = fake.requests.filter((url) => url.includes('/reports/cash')).at(-1)!;
@@ -161,7 +161,7 @@ describe('Payment report', () => {
         saleNumber: 'TRX-1',
         invoiceNumber: 'INV-1',
         occurredAt: '2026-10-01T03:00:00.000Z',
-        sellingLocation: 'Cabang utama',
+        sellingLocation: 'Lokasi utama',
         kind: 'PAYMENT',
         method: 'CASH',
         status: 'SUCCEEDED',
@@ -177,7 +177,7 @@ describe('Payment report', () => {
         saleNumber: 'TRX-2',
         invoiceNumber: 'INV-2',
         occurredAt: '2026-10-01T04:00:00.000Z',
-        sellingLocation: 'Cabang utama',
+        sellingLocation: 'Lokasi utama',
         kind: 'REFUND',
         method: 'CASH',
         status: 'SUCCEEDED',
@@ -213,6 +213,35 @@ describe('Payment report', () => {
   });
 });
 
+describe('Payment taken on an unfinished Sale', () => {
+  it('tags rows whose Sale Runtime marks as not completed', async () => {
+    const row = (saleNumber: string, saleCompleted: 'YES' | 'NO') => ({
+      saleNumber,
+      invoiceNumber: null,
+      occurredAt: '2026-10-01T03:00:00.000Z',
+      sellingLocation: 'Lokasi utama',
+      kind: 'PAYMENT',
+      method: 'CASH',
+      status: 'SUCCEEDED',
+      saleStatus: saleCompleted === 'YES' ? 'FINALIZED' : 'OPEN',
+      saleCompleted,
+      financialAccount: 'Kas Utama',
+      currency: 'IDR',
+      appliedAmount: '50000.0000',
+    });
+    open('/?type=payments', ['payments:read'], {
+      payments: dataset('payments', {
+        summary: {},
+        items: [row('TRX-OPEN', 'NO'), row('TRX-DONE', 'YES')],
+        total: 2,
+      }),
+    });
+    await screen.findAllByText('TRX-OPEN', undefined, LOADED);
+    expect(within(tableRow('TRX-OPEN')).getByText('Transaksi belum selesai')).toBeTruthy();
+    expect(within(tableRow('TRX-DONE')).queryByText('Transaksi belum selesai')).toBeNull();
+  });
+});
+
 describe('Tax report', () => {
   it('shows the captured tax with a readable rate and opens the tax detail', async () => {
     open('/?type=tax', ['tax:read'], {
@@ -228,7 +257,7 @@ describe('Tax report', () => {
             saleNumber: 'TRX-9',
             invoiceNumber: 'INV-9',
             occurredAt: '2026-10-01T03:00:00.000Z',
-            sellingLocation: 'Cabang utama',
+            sellingLocation: 'Lokasi utama',
             itemCode: 'HC',
             itemName: 'Hair Color',
             variantName: null,
@@ -267,7 +296,7 @@ describe('Transaction report detail', () => {
         saleNumber: 'TRX-20261001-000001',
         invoiceNumber: null,
         occurredAt: '2026-10-01T03:00:00.000Z',
-        sellingLocation: 'Cabang utama',
+        sellingLocation: 'Lokasi utama',
         saleStatus: 'FINALIZED',
         reversed: 'YES',
         total: '250000.0000',

@@ -6,8 +6,9 @@ const POSITIVE_DECIMAL = /^(?:[1-9]\d*(?:\.\d{1,4})?|0\.(?=\d{1,4}$)\d*[1-9]\d*)
 /** Returns a user-facing message, or null when the amount is a valid positive commission. */
 export function validateCommissionAmount(value: string): string | null {
   const text = value.trim();
-  if (!text) return 'Nominal komisi wajib diisi.';
-  if (!POSITIVE_DECIMAL.test(text)) return 'Isi nominal lebih dari 0, maksimal 4 angka desimal.';
+  if (!text) return 'Enter the commission amount.';
+  if (!POSITIVE_DECIMAL.test(text))
+    return 'Enter an amount greater than 0, with up to 4 decimal places.';
   return null;
 }
 

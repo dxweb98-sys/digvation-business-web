@@ -70,7 +70,7 @@ export function CatalogItemDialog({
   const setActiveEditorTab = (value: 'additional' | 'pricing' | 'composition') => {
     setEditorTabState({ identity: editorIdentity, value });
   };
-  const { formatMoney } = useCatalogLocalization();
+  const { copy, formatMoney } = useCatalogLocalization();
   const editor = useCatalogItemEditor(item);
 
   // Service-only clients start a new item as a Service; Products may still be
@@ -195,9 +195,9 @@ export function CatalogItemDialog({
   });
   const storedItemPrice = fresh ? null : (currentPrice.data?.items[0]?.amount ?? null);
   const itemPriceError = !validPrice
-    ? 'Harga harus lebih dari nol.'
+    ? copy('Price must be greater than zero.')
     : showIssues && itemPriceMissing
-      ? 'Isi harga tanpa varian.'
+      ? copy('Enter the price without a variant.')
       : undefined;
   const showPrice = canViewPricing || (fresh && canCreatePricing);
   const showSellingSection =
@@ -255,17 +255,18 @@ export function CatalogItemDialog({
       open={item !== undefined}
       onClose={onClose}
       size="xl"
+      ariaLabel={fresh ? copy('Add item') : copy('Edit item')}
       title={
-        <div className="flex flex-wrap items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
-          <span>{fresh ? 'Tambah Item' : 'Edit Item'}</span>
+          <span>{fresh ? copy('Add item') : copy('Edit item')}</span>
           {!fresh && item ? (
             <>
               <DBadge variant="info">{item.code}</DBadge>
               <Status value={item.lifecycle} />
             </>
           ) : null}
-        </div>
+        </span>
       }
       footer={
         <DialogFooter
@@ -301,34 +302,36 @@ export function CatalogItemDialog({
         <CatalogItemInformationSection
           editor={editor}
           fresh={fresh}
+          storedLifecycle={item?.lifecycle}
+          canSellProducts={canSellProducts}
           canManageImage={canManageImage}
           existingImage={existingImage.data}
         />
 
-        <CatalogPanel ariaLabel="Pengaturan Item">
+        <CatalogPanel ariaLabel={copy('Item settings')}>
           <CatalogTabs
             value={activeEditorTab}
-            ariaLabel="Pengaturan item"
+            ariaLabel={copy('Item settings')}
             tabs={[
-              { value: 'additional', label: 'Informasi Tambahan' },
+              { value: 'additional', label: copy('Additional information') },
               ...(showSellingSection
                 ? [
                     {
                       value: 'pricing' as const,
-                      label: 'Harga & Varian',
+                      label: copy('Pricing & variants'),
                       count: editor.form.variants.length,
                     },
                   ]
                 : []),
               ...(showComposition
-                ? [{ value: 'composition' as const, label: 'Komponen Jasa' }]
+                ? [{ value: 'composition' as const, label: copy('Service materials') }]
                 : []),
             ]}
             onChange={setActiveEditorTab}
           />
 
           {activeEditorTab === 'composition' && showComposition ? (
-            <div role="tabpanel" aria-label="Komponen Jasa">
+            <div role="tabpanel" aria-label={copy('Service materials')}>
               <CatalogItemCompositionSection
                 composition={editor.composition}
                 variants={editor.form.variants}
@@ -343,7 +346,7 @@ export function CatalogItemDialog({
               />
             </div>
           ) : activeEditorTab === 'additional' || !showSellingSection ? (
-            <div role="tabpanel" aria-label="Informasi Tambahan">
+            <div role="tabpanel" aria-label={copy('Additional information')}>
               <CatalogItemAdditionalInfoSection
                 editor={editor}
                 fresh={fresh}
@@ -363,7 +366,7 @@ export function CatalogItemDialog({
               />
             </div>
           ) : (
-            <div role="tabpanel" aria-label="Harga & Varian" className="p-5">
+            <div role="tabpanel" aria-label={copy('Pricing & variants')} className="p-5">
               {showPrice ? (
                 <CatalogItemPricingSection
                   editor={editor}

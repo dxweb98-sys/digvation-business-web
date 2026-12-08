@@ -267,6 +267,8 @@ export interface Sale {
   discountAmount: string;
   createdAt: string;
   finalizedAt: string | null;
+  /** Runtime: finalized on a later business date than created; the report keeps creation date. */
+  completedOnDifferentBusinessDate?: boolean;
   voidedAt: string | null;
   customer?: SaleCustomer | null;
   reversal?: SaleReversal | null;
