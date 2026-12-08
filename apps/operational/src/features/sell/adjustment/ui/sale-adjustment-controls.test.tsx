@@ -53,6 +53,7 @@ const promo = (id: string, saleLineId: string, actualAmount: string): SaleAdjust
   scope: 'ITEM',
   actualAmount,
   promotionId: 'promo-smooth',
+  promotionMode: 'CODE',
   label: 'Smoothing 20%',
   saleLineId,
 });
@@ -63,6 +64,7 @@ const automatic: SaleAdjustment = {
   scope: 'TRANSACTION',
   actualAmount: '10000.0000',
   promotionId: 'promo-auto',
+  promotionMode: 'AUTOMATIC',
   label: 'Promo Desember',
   saleLineId: null,
 };
@@ -75,6 +77,7 @@ const manual: SaleAdjustment = {
   configuredValue: '7500.0000',
   actualAmount: '7500.0000',
   promotionId: null,
+  promotionMode: null,
   label: '',
   saleLineId: null,
   reason: 'Kompensasi layanan',
@@ -179,8 +182,37 @@ describe('checkout Promo & diskon card', () => {
   it('marks an automatic promotion and offers no remove action', () => {
     const { card } = renderCard(sale([automatic]));
     expect(within(card).getByText('Promo Desember')).toBeTruthy();
-    expect(within(card).getByText('Promo otomatis · Seluruh transaksi')).toBeTruthy();
+    expect(within(card).getByText('Otomatis · Seluruh transaksi')).toBeTruthy();
     expect(within(card).queryByRole('button', { name: /Hapus/ })).toBeNull();
+  });
+
+  it('keeps a code item promotion and an automatic transaction promotion apart', () => {
+    const { card } = renderCard(
+      sale([promo('adj-1', 'line-1', '30000.0000'), automatic, manual], 'SMOOTH20'),
+    );
+    expect(within(card).getAllByRole('listitem')).toHaveLength(3);
+    const code = within(card).getByText('Smoothing 20%').closest('li') as HTMLElement;
+    expect(within(code).getByText('Kode SMOOTH20 · Per item · Smoothing Curly')).toBeTruthy();
+    expect(within(code).getByRole('button', { name: 'Hapus kode promo SMOOTH20' })).toBeTruthy();
+    const auto = within(card).getByText('Promo Desember').closest('li') as HTMLElement;
+    expect(within(auto).getByText('Otomatis · Seluruh transaksi')).toBeTruthy();
+    expect(within(auto).getByText(/10\.000/)).toBeTruthy();
+    expect(within(auto).queryByRole('button')).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Hapus diskon transaksi' })).toBeTruthy();
+  });
+
+  it('without promotionMode, does not attribute the code across several promotions', () => {
+    const legacy = (adjustment: SaleAdjustment): SaleAdjustment => {
+      const rest = { ...adjustment };
+      delete rest.promotionMode;
+      return rest;
+    };
+    const { card } = renderCard(
+      sale([legacy(promo('adj-1', 'line-1', '30000.0000')), legacy(automatic)], 'SMOOTH20'),
+    );
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(card).queryByRole('button', { name: /Hapus kode promo/ })).toBeNull();
+    expect(within(card).queryByText(/Otomatis/)).toBeNull();
   });
 
   it('keeps the manual transaction discount with its remove action', () => {

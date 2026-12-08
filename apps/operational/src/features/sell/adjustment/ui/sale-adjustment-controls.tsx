@@ -113,7 +113,6 @@ const localCopy: Record<string, { 'id-ID': string; 'en-US': string }> = {
     'id-ID': 'Transaksi belum dapat disiapkan',
     'en-US': 'Could not prepare transaction',
   },
-  'Automatic promotion': { 'id-ID': 'Promo otomatis', 'en-US': 'Automatic promotion' },
   'Code applied to this transaction': {
     'id-ID': 'Kode diterapkan ke transaksi ini',
     'en-US': 'Code applied to this transaction',
@@ -319,7 +318,7 @@ function SaleAdjustmentPanel({
         ? [`${copy('Code')} ${entry.code}`, scopeLabel(entry.scope), itemNames(entry.lines)]
         : entry.kind === 'PROMOTION'
           ? [
-              entry.automatic ? text('Automatic promotion') : copy('Promotion'),
+              entry.automatic ? copy('Automatic') : copy('Promotion'),
               scopeLabel(entry.scope),
               itemNames(entry.lines),
             ]

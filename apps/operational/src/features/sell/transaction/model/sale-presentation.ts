@@ -268,8 +268,9 @@ export type CheckoutSummaryEntry =
 
 /**
  * One entry per promotion or discount for the checkout summary. Promotion adjustments are grouped
- * by promotion. The Sale carries the applied code but not which promotion it unlocked, so the code
- * is attributed only when at most one promotion applies; with several, each stays its own entry.
+ * by promotion. Runtime's promotionMode says which promotion the applied code unlocked: CODE
+ * adjustments form the single code entry, AUTOMATIC ones stay their own entries. Without it (an
+ * older Runtime), the code is attributed only when at most one promotion applies.
  */
 export function checkoutSummaryEntries(
   sale: Pick<Sale, 'adjustments' | 'promotionCode' | 'lines'>,
@@ -292,8 +293,8 @@ export function checkoutSummaryEntries(
   const groups = [...promotions.values()];
   const code = sale.promotionCode || null;
   const entries: CheckoutSummaryEntry[] = [];
-  if (code && groups.length <= 1) {
-    const group = groups[0] ?? [];
+  const codeEntry = (group: readonly SaleAdjustment[]) => {
+    if (!code) return;
     entries.push({
       kind: 'PROMO_CODE',
       id: `code:${code}`,
@@ -302,18 +303,30 @@ export function checkoutSummaryEntries(
       scope: group[0]?.scope ?? null,
       lines: group.map(summaryLine),
     });
+  };
+  const promotionEntry = (group: readonly SaleAdjustment[], automatic: boolean) => {
+    const first = group[0]!;
+    entries.push({
+      kind: 'PROMOTION',
+      id: `promotion:${first.promotionId ?? first.id}`,
+      title: first.label || 'Promo',
+      automatic,
+      scope: first.scope,
+      lines: group.map(summaryLine),
+    });
+  };
+  const modeKnown = groups.length > 0 && groups.every((group) => group[0]!.promotionMode != null);
+  if (modeKnown) {
+    const codeGroups = groups.filter((group) => group[0]!.promotionMode === 'CODE');
+    const codeAdjustments = codeGroups.flat();
+    if (code) codeEntry(codeAdjustments);
+    else for (const group of codeGroups) promotionEntry(group, false);
+    for (const group of groups)
+      if (group[0]!.promotionMode === 'AUTOMATIC') promotionEntry(group, true);
+  } else if (code && groups.length <= 1) {
+    codeEntry(groups[0] ?? []);
   } else {
-    for (const group of groups) {
-      const first = group[0]!;
-      entries.push({
-        kind: 'PROMOTION',
-        id: `promotion:${first.promotionId ?? first.id}`,
-        title: first.label || 'Promo',
-        automatic: !code,
-        scope: first.scope,
-        lines: group.map(summaryLine),
-      });
-    }
+    for (const group of groups) promotionEntry(group, !code);
   }
   for (const adjustment of rows) {
     if (adjustment.source !== 'MANUAL_DISCOUNT') continue;

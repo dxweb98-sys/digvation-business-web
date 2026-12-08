@@ -229,6 +229,7 @@ const posCopy: Record<string, LocalizedCopy> = {
   'Add promotion': { 'id-ID': 'Tambah promo', 'en-US': 'Add promotion' },
   'Applied adjustments': { 'id-ID': 'Sedang diterapkan', 'en-US': 'Currently applied' },
   Code: { 'id-ID': 'Kode', 'en-US': 'Code' },
+  Automatic: { 'id-ID': 'Otomatis', 'en-US': 'Automatic' },
   'No item qualifies for this code yet.': {
     'id-ID': 'Belum ada item yang memenuhi syarat kode ini.',
     'en-US': 'No item qualifies for this code yet.',

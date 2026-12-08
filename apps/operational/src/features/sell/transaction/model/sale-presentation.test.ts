@@ -139,6 +139,43 @@ describe('sale presentation', () => {
         ).toMatchObject([{ kind: 'PROMOTION', automatic: true }]);
       });
 
+      it('uses promotionMode: CODE lines form the code entry, AUTOMATIC ones stay apart', () => {
+        const codeLine = { ...itemPromotion, promotionMode: 'CODE' as const };
+        const codeLine2 = { ...secondLine, promotionMode: 'CODE' as const };
+        const automatic = {
+          ...percentageAdjustment,
+          id: 'automatic',
+          promotionId: 'promotion-auto',
+          promotionMode: 'AUTOMATIC' as const,
+        };
+        const entries = checkoutSummaryEntries({
+          adjustments: [automatic, codeLine, codeLine2],
+          promotionCode: 'SMOOTH20',
+          lines,
+        });
+        expect(entries.map((entry) => entry.kind)).toEqual(['PROMO_CODE', 'PROMOTION']);
+        expect(entries[0]).toMatchObject({ code: 'SMOOTH20', lines: [{}, {}] });
+        expect(entries[1]).toMatchObject({ automatic: true, id: 'promotion:promotion-auto' });
+      });
+
+      it('keeps the code entry when the code qualifies nothing but an automatic one applies', () => {
+        const automatic = {
+          ...percentageAdjustment,
+          promotionId: 'promotion-auto',
+          promotionMode: 'AUTOMATIC' as const,
+        };
+        expect(
+          checkoutSummaryEntries({
+            adjustments: [automatic],
+            promotionCode: 'SMOOTH20',
+            lines,
+          }).map((entry) => [entry.kind, entry.kind === 'PROMO_CODE' && entry.lines.length]),
+        ).toEqual([
+          ['PROMO_CODE', 0],
+          ['PROMOTION', false],
+        ]);
+      });
+
       it('does not attribute the code when several promotions apply', () => {
         const other = { ...percentageAdjustment, id: 'other', promotionId: 'promotion-2' };
         expect(

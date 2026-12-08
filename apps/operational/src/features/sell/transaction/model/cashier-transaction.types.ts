@@ -316,6 +316,8 @@ export interface SaleAdjustment {
   requestedValue: string | null;
   actualAmount: string;
   promotionId: string | null;
+  /** AUTOMATIC or CODE for a Promotion, null for a manual discount; absent from older Runtimes. */
+  promotionMode?: 'AUTOMATIC' | 'CODE' | null;
   promotionEffectiveFrom?: string | null;
   promotionEffectiveUntil?: string | null;
   label: string;
