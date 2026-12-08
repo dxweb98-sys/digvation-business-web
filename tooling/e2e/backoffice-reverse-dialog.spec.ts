@@ -72,6 +72,15 @@ async function mockRuntime(
     const url = new URL(route.request().url());
     const path = url.pathname.replace('/api/v1', '');
     const method = route.request().method();
+    // Live-updates transport only: not a business write, so it stays out of `writes`.
+    if (path === '/live-updates/tickets' && method === 'POST') {
+      await route.fulfill({ json: envelope({ ticket: 'e2e-live-ticket' }) });
+      return;
+    }
+    if (path === '/live-updates/stream' && method === 'GET') {
+      await route.fulfill({ status: 204 });
+      return;
+    }
     if (method !== 'GET' && path !== '/auth/browser/refresh') {
       writes.push({ path, body: route.request().postDataJSON() });
       if (path.endsWith('/reverse') && reverseError) {

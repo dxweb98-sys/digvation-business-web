@@ -252,7 +252,7 @@ for (const width of [390, 430, 1280]) {
       state.membership = true;
       await page.reload();
       await expect(
-        page.getByText('Pelanggan Umum', { exact: true }).filter({ visible: true }).first(),
+        page.getByText('Pelanggan umum', { exact: true }).filter({ visible: true }).first(),
       ).toBeVisible();
       await shot(page, info, 'membership-enabled-list');
       if (surface === 'operational')
@@ -341,13 +341,13 @@ for (const width of [390, 430, 1280]) {
     await page.goto(`${url}/sell`);
     await page.getByRole('button', { name: 'Keranjang', exact: true }).click();
     await page.getByRole('button', { name: /Pilih pelanggan/i }).click();
-    await expect(page.getByRole('tab', { name: /Member Terdaftar/ })).toHaveCount(0);
-    const regularPhone = page.getByLabel('Nomor WhatsApp / Telepon', { exact: true });
+    await expect(page.getByRole('tab', { name: /Member terdaftar/ })).toHaveCount(0);
+    const regularPhone = page.getByLabel('Nomor WhatsApp / telepon', { exact: true });
     await regularPhone.fill('+6281234567890');
     await expect(regularPhone).toHaveValue('081234567890');
     await shot(page, info, 'national-phone-input');
     await regularPhone.fill('');
-    await page.getByLabel('Nama Pelanggan', { exact: true }).fill('Dicky');
+    await page.getByLabel('Nama pelanggan', { exact: true }).fill('Dicky');
     await shot(page, info, 'suggestions-loading');
     await expect(
       page.getByRole('option', { name: 'Dicky Darmawan +628123456789', exact: true }),
@@ -355,7 +355,7 @@ for (const width of [390, 430, 1280]) {
     await shot(page, info, 'same-name-and-phone-suggestions');
     await page.getByRole('option', { name: 'Dicky Darmawan +628123456789', exact: true }).click();
     await page.getByRole('button', { name: 'Lanjutkan', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Pilih Pelanggan', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Pilih pelanggan', exact: true })).toHaveCount(0);
     await expect(
       page.getByText('Dicky Darmawan', { exact: true }).filter({ visible: true }).first(),
     ).toBeVisible();
@@ -363,17 +363,17 @@ for (const width of [390, 430, 1280]) {
     await page.reload();
     await page.getByRole('button', { name: 'Keranjang', exact: true }).click();
     await page.getByRole('button', { name: /Pilih pelanggan/i }).click();
-    await expect(page.getByRole('tab', { name: /Member Terdaftar/ })).toBeVisible();
-    await page.getByLabel('Nama Pelanggan', { exact: true }).fill('No match');
+    await expect(page.getByRole('tab', { name: /Member terdaftar/ })).toBeVisible();
+    await page.getByLabel('Nama pelanggan', { exact: true }).fill('No match');
     await expect(page.getByText('Pelanggan tidak ditemukan.', { exact: true })).toBeVisible();
     await shot(page, info, 'no-result-create-new');
-    await page.getByLabel('Nomor WhatsApp / Telepon', { exact: true }).fill('+628123456789');
+    await page.getByLabel('Nomor WhatsApp / telepon', { exact: true }).fill('+628123456789');
     await expect(page.getByRole('option', { name: /Dicky Darmawan/ })).toBeVisible();
     await shot(page, info, 'membership-enabled-suggestions');
     await page
       .getByRole('button', { name: 'Gunakan sebagai pelanggan baru', exact: true })
       .first()
       .click();
-    await expect(page.getByRole('dialog', { name: 'Pilih Pelanggan', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Pilih pelanggan', exact: true })).toHaveCount(0);
   });
 }
