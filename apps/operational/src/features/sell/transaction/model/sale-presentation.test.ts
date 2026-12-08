@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EmployeeContribution, SaleAdjustment } from './cashier-transaction.types';
+import type { EmployeeContribution, SaleAdjustment, SaleLine } from './cashier-transaction.types';
 import { paymentKind } from './payment-kind';
 import {
   appliedPaymentComposition,
   checkoutAdjustmentRows,
+  checkoutSummaryEntries,
   discountPresentation,
   lineDiscountPresentation,
   employeeDisplayName,
@@ -57,18 +58,156 @@ describe('sale presentation', () => {
     ).toBeNull();
   });
 
-  it('keeps automatic item promotions on the item rather than duplicating them in checkout', () => {
+  describe('checkoutAdjustmentRows', () => {
     const itemPromotion = {
       ...percentageAdjustment,
+      id: 'adjustment-item',
       scope: 'ITEM' as const,
       saleLineId: 'line-1',
+      actualAmount: '5000.0000',
     } satisfies SaleAdjustment;
-    expect(checkoutAdjustmentRows({ adjustments: [itemPromotion], promotionCode: null })).toEqual(
-      [],
-    );
-    expect(
-      checkoutAdjustmentRows({ adjustments: [itemPromotion], promotionCode: 'WELCOME10' }),
-    ).toEqual([]);
+    const manualDiscount = {
+      ...percentageAdjustment,
+      id: 'adjustment-manual',
+      source: 'MANUAL_DISCOUNT' as const,
+      promotionId: null,
+      label: '',
+      reason: 'Kompensasi layanan',
+    } satisfies SaleAdjustment;
+
+    it('lists nothing when no adjustment applies', () => {
+      expect(checkoutAdjustmentRows({ adjustments: [] })).toEqual([]);
+      expect(checkoutAdjustmentRows({})).toEqual([]);
+    });
+
+    it('lists an item-scoped promotion with its Runtime amount', () => {
+      expect(checkoutAdjustmentRows({ adjustments: [itemPromotion] })).toEqual([itemPromotion]);
+    });
+
+    it('keeps transaction promotions and manual discounts', () => {
+      expect(
+        checkoutAdjustmentRows({
+          adjustments: [percentageAdjustment, manualDiscount, itemPromotion],
+        }),
+      ).toEqual([percentageAdjustment, manualDiscount, itemPromotion]);
+    });
+
+    describe('checkoutSummaryEntries', () => {
+      const lines = [
+        { id: 'line-1', itemNameSnapshot: 'Smoothing Curly' },
+        { id: 'line-2', itemNameSnapshot: 'Smoothing Lurus' },
+      ] as unknown as SaleLine[];
+      const secondLine = { ...itemPromotion, id: 'adjustment-item-2', saleLineId: 'line-2' };
+
+      it('groups one promotion over several lines into one code entry without summing', () => {
+        const [entry, ...rest] = checkoutSummaryEntries({
+          adjustments: [itemPromotion, secondLine],
+          promotionCode: 'SMOOTH20',
+          lines,
+        });
+        expect(rest).toEqual([]);
+        expect(entry).toMatchObject({
+          kind: 'PROMO_CODE',
+          code: 'SMOOTH20',
+          title: 'Promo September',
+          scope: 'ITEM',
+          lines: [
+            { itemName: 'Smoothing Curly', amount: '5000.0000' },
+            { itemName: 'Smoothing Lurus', amount: '5000.0000' },
+          ],
+        });
+      });
+
+      it('keeps an applied code with no qualifying line as one entry titled by the code', () => {
+        expect(
+          checkoutSummaryEntries({ adjustments: [], promotionCode: 'SMOOTH20', lines }),
+        ).toEqual([
+          {
+            kind: 'PROMO_CODE',
+            id: 'code:SMOOTH20',
+            code: 'SMOOTH20',
+            title: 'SMOOTH20',
+            scope: null,
+            lines: [],
+          },
+        ]);
+      });
+
+      it('marks promotions automatic only when no code is applied', () => {
+        expect(
+          checkoutSummaryEntries({ adjustments: [itemPromotion], promotionCode: null, lines }),
+        ).toMatchObject([{ kind: 'PROMOTION', automatic: true }]);
+      });
+
+      it('uses promotionMode: CODE lines form the code entry, AUTOMATIC ones stay apart', () => {
+        const codeLine = { ...itemPromotion, promotionMode: 'CODE' as const };
+        const codeLine2 = { ...secondLine, promotionMode: 'CODE' as const };
+        const automatic = {
+          ...percentageAdjustment,
+          id: 'automatic',
+          promotionId: 'promotion-auto',
+          promotionMode: 'AUTOMATIC' as const,
+        };
+        const entries = checkoutSummaryEntries({
+          adjustments: [automatic, codeLine, codeLine2],
+          promotionCode: 'SMOOTH20',
+          lines,
+        });
+        expect(entries.map((entry) => entry.kind)).toEqual(['PROMO_CODE', 'PROMOTION']);
+        expect(entries[0]).toMatchObject({ code: 'SMOOTH20', lines: [{}, {}] });
+        expect(entries[1]).toMatchObject({ automatic: true, id: 'promotion:promotion-auto' });
+      });
+
+      it('keeps the code entry when the code qualifies nothing but an automatic one applies', () => {
+        const automatic = {
+          ...percentageAdjustment,
+          promotionId: 'promotion-auto',
+          promotionMode: 'AUTOMATIC' as const,
+        };
+        expect(
+          checkoutSummaryEntries({
+            adjustments: [automatic],
+            promotionCode: 'SMOOTH20',
+            lines,
+          }).map((entry) => [entry.kind, entry.kind === 'PROMO_CODE' && entry.lines.length]),
+        ).toEqual([
+          ['PROMO_CODE', 0],
+          ['PROMOTION', false],
+        ]);
+      });
+
+      it('does not attribute the code when several promotions apply', () => {
+        const other = { ...percentageAdjustment, id: 'other', promotionId: 'promotion-2' };
+        expect(
+          checkoutSummaryEntries({
+            adjustments: [itemPromotion, other],
+            promotionCode: 'SMOOTH20',
+            lines,
+          }).map((entry) => [entry.kind, entry.kind === 'PROMOTION' && entry.automatic]),
+        ).toEqual([
+          ['PROMOTION', false],
+          ['PROMOTION', false],
+        ]);
+      });
+
+      it('lists manual discounts after promotions', () => {
+        expect(
+          checkoutSummaryEntries({
+            adjustments: [manualDiscount, itemPromotion],
+            promotionCode: null,
+            lines,
+          }).map((entry) => entry.kind),
+        ).toEqual(['PROMOTION', 'MANUAL']);
+      });
+    });
+
+    it('drops adjustments without a positive amount', () => {
+      expect(
+        checkoutAdjustmentRows({
+          adjustments: [{ ...itemPromotion, actualAmount: '0.0000' }],
+        }),
+      ).toEqual([]);
+    });
   });
   it('uses configured percentage metadata instead of deriving percentage from money amounts', () => {
     expect(percentageFromRate('0.1')).toBe('10');

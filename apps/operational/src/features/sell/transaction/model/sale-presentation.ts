@@ -228,18 +228,116 @@ export function lineDiscountRows(
 }
 
 /**
- * Item-scoped promotions are explained on the affected line and are never
- * repeated in the checkout-level Promo & diskon card. A code promotion still
- * remains discoverable through the applied promo-code control itself.
+ * Every applied adjustment with a positive Runtime amount, whatever its scope, so the checkout
+ * Promo & diskon card lists what is applied. An item-scoped promotion also keeps its marker on
+ * the affected line; the card only lists it, and totals stay the Runtime's own.
  */
-export function checkoutAdjustmentRows(
-  sale: Pick<Sale, 'adjustments' | 'promotionCode'>,
-): SaleAdjustment[] {
-  return (sale.adjustments ?? []).filter(
-    (adjustment) =>
-      positive(adjustment.actualAmount) &&
-      !(adjustment.source === 'PROMOTION' && adjustment.scope === 'ITEM'),
-  );
+export function checkoutAdjustmentRows(sale: Pick<Sale, 'adjustments'>): SaleAdjustment[] {
+  return (sale.adjustments ?? []).filter((adjustment) => positive(adjustment.actualAmount));
+}
+
+/** One adjusted line of a summary entry: the Runtime amount, never a Web sum. */
+export interface CheckoutSummaryLine {
+  adjustmentId: string;
+  scope: SaleAdjustment['scope'];
+  itemName: string | null;
+  amount: string;
+}
+
+export type CheckoutSummaryEntry =
+  | {
+      kind: 'PROMO_CODE';
+      id: string;
+      code: string;
+      /** Promotion label, or the code itself when no adjustment applies yet. */
+      title: string;
+      scope: SaleAdjustment['scope'] | null;
+      /** Empty when the code is applied but no line qualifies yet. */
+      lines: CheckoutSummaryLine[];
+    }
+  | {
+      kind: 'PROMOTION';
+      id: string;
+      title: string;
+      /** True only when no code is applied, so the promotion can only be automatic. */
+      automatic: boolean;
+      scope: SaleAdjustment['scope'];
+      lines: CheckoutSummaryLine[];
+    }
+  | { kind: 'MANUAL'; id: string; adjustment: SaleAdjustment; itemName: string | null };
+
+/**
+ * One entry per promotion or discount for the checkout summary. Promotion adjustments are grouped
+ * by promotion. Runtime's promotionMode says which promotion the applied code unlocked: CODE
+ * adjustments form the single code entry, AUTOMATIC ones stay their own entries. Without it (an
+ * older Runtime), the code is attributed only when at most one promotion applies.
+ */
+export function checkoutSummaryEntries(
+  sale: Pick<Sale, 'adjustments' | 'promotionCode' | 'lines'>,
+): CheckoutSummaryEntry[] {
+  const itemName = (saleLineId: string | null) =>
+    sale.lines.find((line) => line.id === saleLineId)?.itemNameSnapshot ?? null;
+  const summaryLine = (adjustment: SaleAdjustment): CheckoutSummaryLine => ({
+    adjustmentId: adjustment.id,
+    scope: adjustment.scope,
+    itemName: itemName(adjustment.saleLineId),
+    amount: adjustment.actualAmount,
+  });
+  const rows = checkoutAdjustmentRows(sale);
+  const promotions = new Map<string, SaleAdjustment[]>();
+  for (const adjustment of rows) {
+    if (adjustment.source !== 'PROMOTION') continue;
+    const key = adjustment.promotionId ?? adjustment.id;
+    promotions.set(key, [...(promotions.get(key) ?? []), adjustment]);
+  }
+  const groups = [...promotions.values()];
+  const code = sale.promotionCode || null;
+  const entries: CheckoutSummaryEntry[] = [];
+  const codeEntry = (group: readonly SaleAdjustment[]) => {
+    if (!code) return;
+    entries.push({
+      kind: 'PROMO_CODE',
+      id: `code:${code}`,
+      code,
+      title: group[0]?.label || code,
+      scope: group[0]?.scope ?? null,
+      lines: group.map(summaryLine),
+    });
+  };
+  const promotionEntry = (group: readonly SaleAdjustment[], automatic: boolean) => {
+    const first = group[0]!;
+    entries.push({
+      kind: 'PROMOTION',
+      id: `promotion:${first.promotionId ?? first.id}`,
+      title: first.label || 'Promo',
+      automatic,
+      scope: first.scope,
+      lines: group.map(summaryLine),
+    });
+  };
+  const modeKnown = groups.length > 0 && groups.every((group) => group[0]!.promotionMode != null);
+  if (modeKnown) {
+    const codeGroups = groups.filter((group) => group[0]!.promotionMode === 'CODE');
+    const codeAdjustments = codeGroups.flat();
+    if (code) codeEntry(codeAdjustments);
+    else for (const group of codeGroups) promotionEntry(group, false);
+    for (const group of groups)
+      if (group[0]!.promotionMode === 'AUTOMATIC') promotionEntry(group, true);
+  } else if (code && groups.length <= 1) {
+    codeEntry(groups[0] ?? []);
+  } else {
+    for (const group of groups) promotionEntry(group, !code);
+  }
+  for (const adjustment of rows) {
+    if (adjustment.source !== 'MANUAL_DISCOUNT') continue;
+    entries.push({
+      kind: 'MANUAL',
+      id: adjustment.id,
+      adjustment,
+      itemName: itemName(adjustment.saleLineId),
+    });
+  }
+  return entries;
 }
 export function saleDiscountRows(sale: DiscountPresentationSale): DiscountPresentationRow[] {
   const rows = (sale.adjustments ?? [])
