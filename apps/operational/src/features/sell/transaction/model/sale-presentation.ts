@@ -235,6 +235,97 @@ export function lineDiscountRows(
 export function checkoutAdjustmentRows(sale: Pick<Sale, 'adjustments'>): SaleAdjustment[] {
   return (sale.adjustments ?? []).filter((adjustment) => positive(adjustment.actualAmount));
 }
+
+/** One adjusted line of a summary entry: the Runtime amount, never a Web sum. */
+export interface CheckoutSummaryLine {
+  adjustmentId: string;
+  scope: SaleAdjustment['scope'];
+  itemName: string | null;
+  amount: string;
+}
+
+export type CheckoutSummaryEntry =
+  | {
+      kind: 'PROMO_CODE';
+      id: string;
+      code: string;
+      /** Promotion label, or the code itself when no adjustment applies yet. */
+      title: string;
+      scope: SaleAdjustment['scope'] | null;
+      /** Empty when the code is applied but no line qualifies yet. */
+      lines: CheckoutSummaryLine[];
+    }
+  | {
+      kind: 'PROMOTION';
+      id: string;
+      title: string;
+      /** True only when no code is applied, so the promotion can only be automatic. */
+      automatic: boolean;
+      scope: SaleAdjustment['scope'];
+      lines: CheckoutSummaryLine[];
+    }
+  | { kind: 'MANUAL'; id: string; adjustment: SaleAdjustment; itemName: string | null };
+
+/**
+ * One entry per promotion or discount for the checkout summary. Promotion adjustments are grouped
+ * by promotion. The Sale carries the applied code but not which promotion it unlocked, so the code
+ * is attributed only when at most one promotion applies; with several, each stays its own entry.
+ */
+export function checkoutSummaryEntries(
+  sale: Pick<Sale, 'adjustments' | 'promotionCode' | 'lines'>,
+): CheckoutSummaryEntry[] {
+  const itemName = (saleLineId: string | null) =>
+    sale.lines.find((line) => line.id === saleLineId)?.itemNameSnapshot ?? null;
+  const summaryLine = (adjustment: SaleAdjustment): CheckoutSummaryLine => ({
+    adjustmentId: adjustment.id,
+    scope: adjustment.scope,
+    itemName: itemName(adjustment.saleLineId),
+    amount: adjustment.actualAmount,
+  });
+  const rows = checkoutAdjustmentRows(sale);
+  const promotions = new Map<string, SaleAdjustment[]>();
+  for (const adjustment of rows) {
+    if (adjustment.source !== 'PROMOTION') continue;
+    const key = adjustment.promotionId ?? adjustment.id;
+    promotions.set(key, [...(promotions.get(key) ?? []), adjustment]);
+  }
+  const groups = [...promotions.values()];
+  const code = sale.promotionCode || null;
+  const entries: CheckoutSummaryEntry[] = [];
+  if (code && groups.length <= 1) {
+    const group = groups[0] ?? [];
+    entries.push({
+      kind: 'PROMO_CODE',
+      id: `code:${code}`,
+      code,
+      title: group[0]?.label || code,
+      scope: group[0]?.scope ?? null,
+      lines: group.map(summaryLine),
+    });
+  } else {
+    for (const group of groups) {
+      const first = group[0]!;
+      entries.push({
+        kind: 'PROMOTION',
+        id: `promotion:${first.promotionId ?? first.id}`,
+        title: first.label || 'Promo',
+        automatic: !code,
+        scope: first.scope,
+        lines: group.map(summaryLine),
+      });
+    }
+  }
+  for (const adjustment of rows) {
+    if (adjustment.source !== 'MANUAL_DISCOUNT') continue;
+    entries.push({
+      kind: 'MANUAL',
+      id: adjustment.id,
+      adjustment,
+      itemName: itemName(adjustment.saleLineId),
+    });
+  }
+  return entries;
+}
 export function saleDiscountRows(sale: DiscountPresentationSale): DiscountPresentationRow[] {
   const rows = (sale.adjustments ?? [])
     .filter((adjustment) => positive(adjustment.actualAmount))

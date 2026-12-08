@@ -18,7 +18,11 @@ import type {
   SaleAdjustment,
 } from '../../transaction/model/cashier-transaction.types';
 import type { useCashierTransactionWorkspace } from '../../workspace/model/use-cashier-transaction-workspace';
-import { checkoutAdjustmentRows } from '../../transaction/model/sale-presentation';
+import {
+  checkoutSummaryEntries,
+  type CheckoutSummaryEntry,
+  type CheckoutSummaryLine,
+} from '../../transaction/model/sale-presentation';
 import {
   actionBlockMessage,
   createSaleWorkspaceViewModel,
@@ -292,34 +296,74 @@ function SaleAdjustmentPanel({
 
   if ((!sale && !target.draft?.hasLines) || (sale && sale.status !== 'OPEN')) return null;
 
-  const adjustments = sale ? checkoutAdjustmentRows(sale) : [];
-  const promotionAdjustments = adjustments.filter((item) => item.source === 'PROMOTION');
-  const manualAdjustments = adjustments.filter((item) => item.source === 'MANUAL_DISCOUNT');
-  const appliedAdjustments = [...promotionAdjustments, ...manualAdjustments];
+  const entries = sale ? checkoutSummaryEntries(sale) : [];
+  const codeEntry = entries.find((entry) => entry.kind === 'PROMO_CODE') ?? null;
   const money = (amount: string) => formatMoney(amount, sale?.currency ?? 'IDR', runtime.locale);
 
-  const adjustmentTitle = (adjustment: SaleAdjustment) =>
-    adjustment.source === 'PROMOTION'
-      ? adjustment.label || (sale?.promotionCode ?? text('Automatic promotion'))
-      : adjustment.label || text('Manual discount');
-  const lineName = (saleLineId: string | null) =>
-    sale?.lines.find((line) => line.id === saleLineId)?.itemNameSnapshot ?? null;
-  const adjustmentSource = (adjustment: SaleAdjustment) =>
-    adjustment.source === 'PROMOTION'
+  const scopeLabel = (scope: SaleAdjustment['scope'] | null) =>
+    scope === 'ITEM'
+      ? copy('Item-level')
+      : scope === 'CATEGORY'
+        ? copy('Category-level')
+        : scope === 'TRANSACTION'
+          ? copy('Whole transaction')
+          : null;
+  const itemNames = (lines: readonly CheckoutSummaryLine[]) =>
+    [...new Set(lines.map((line) => line.itemName).filter(Boolean))].join(', ') || null;
+  const manualTitle = (adjustment: SaleAdjustment) => adjustment.label || text('Manual discount');
+  const entryTitle = (entry: CheckoutSummaryEntry) =>
+    entry.kind === 'MANUAL' ? manualTitle(entry.adjustment) : entry.title;
+  const entrySubtitle = (entry: CheckoutSummaryEntry) => {
+    const parts =
+      entry.kind === 'PROMO_CODE'
+        ? [`${copy('Code')} ${entry.code}`, scopeLabel(entry.scope), itemNames(entry.lines)]
+        : entry.kind === 'PROMOTION'
+          ? [
+              entry.automatic ? text('Automatic promotion') : copy('Promotion'),
+              scopeLabel(entry.scope),
+              itemNames(entry.lines),
+            ]
+          : [
+              text('Manual discount'),
+              entry.adjustment.reason !== manualTitle(entry.adjustment)
+                ? entry.adjustment.reason
+                : null,
+              entry.itemName,
+            ];
+    return parts.filter(Boolean).join(' · ');
+  };
+  /** Runtime amounts per adjusted line; one line needs no per-item breakdown. */
+  const entryAmounts = (entry: CheckoutSummaryEntry): CheckoutSummaryLine[] =>
+    entry.kind === 'MANUAL'
       ? [
-          copy('Promotion'),
-          sale?.promotionCode && adjustment.promotionId ? sale.promotionCode : null,
-          adjustment.scope === 'ITEM' ? copy('Item-level') : null,
-          adjustment.scope === 'ITEM' ? lineName(adjustment.saleLineId) : null,
+          {
+            adjustmentId: entry.adjustment.id,
+            scope: entry.adjustment.scope,
+            itemName: entry.itemName,
+            amount: entry.adjustment.actualAmount,
+          },
         ]
-          .filter(Boolean)
-          .join(' · ')
-      : [
-          text('Manual discount'),
-          adjustment.reason !== adjustmentTitle(adjustment) ? adjustment.reason : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
+      : entry.lines;
+  /** The card can remove the code and the transaction discount, nothing a line owns. */
+  const removeAction = (entry: CheckoutSummaryEntry) => {
+    if (entry.kind === 'PROMO_CODE')
+      return {
+        label: `${text('Remove promo code')} ${entry.code}`,
+        busy: promoBusy,
+        run: () => void clearPromoCode(),
+      };
+    if (
+      entry.kind === 'MANUAL' &&
+      entry.adjustment.scope === 'TRANSACTION' &&
+      Boolean(sale?.orderDiscountType)
+    )
+      return {
+        label: copy('Remove transaction discount'),
+        busy: target.isMutating,
+        run: () => target.clearOrderDiscount(),
+      };
+    return null;
+  };
 
   const discountApiValue = discountValueForApi(discountType, discountValue);
   const canSaveDiscount =
@@ -459,47 +503,63 @@ function SaleAdjustmentPanel({
     }
   };
 
-  const appliedList = (
+  const entryList = (listed: readonly CheckoutSummaryEntry[]) => (
     <ul className="space-y-2">
-      {appliedAdjustments.map((adjustment) => {
-        const removable =
-          adjustment.scope === 'TRANSACTION' &&
-          (adjustment.source === 'MANUAL_DISCOUNT'
-            ? Boolean(sale?.orderDiscountType)
-            : Boolean(sale?.promotionCode && adjustment.promotionId));
+      {listed.map((entry) => {
+        const remove = removeAction(entry);
+        const amounts = entryAmounts(entry);
         return (
           <li
-            key={adjustment.id}
-            className="pos-adjustment-enter flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--color-success)]/20 bg-[var(--color-success)]/[.06] px-3 py-2"
+            key={entry.id}
+            className="pos-adjustment-enter flex items-start gap-3 rounded-[var(--radius-control)] border border-[var(--color-success)]/20 bg-[var(--color-success)]/[.06] px-3 py-2"
           >
             <CheckCircle2
-              className="size-4 shrink-0 text-[var(--color-success)]"
+              className="mt-0.5 size-4 shrink-0 text-[var(--color-success)]"
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-[var(--color-text)]">
-                {adjustmentTitle(adjustment)}
+                {entryTitle(entry)}
               </p>
               <p className="mt-0.5 truncate text-[11px] text-[var(--color-text-muted)]">
-                {adjustmentSource(adjustment)}
+                {entrySubtitle(entry)}
               </p>
+              {entry.kind === 'PROMO_CODE' && !amounts.length ? (
+                <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">
+                  {copy('No item qualifies for this code yet.')}
+                </p>
+              ) : null}
+              {amounts.length > 1 ? (
+                <ul className="mt-1 space-y-0.5">
+                  {amounts.map((line) => (
+                    <li
+                      key={line.adjustmentId}
+                      className="flex justify-between gap-2 text-[11px] text-[var(--color-text-muted)]"
+                    >
+                      <span className="truncate">{line.itemName ?? scopeLabel(line.scope)}</span>
+                      <span className="shrink-0 tabular-nums text-[var(--color-danger)]">
+                        −{money(line.amount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--color-danger)]">
-              −{money(adjustment.actualAmount)}
-            </span>
-            {open && removable ? (
+            {amounts.length === 1 ? (
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--color-danger)]">
+                −{money(amounts[0]!.amount)}
+              </span>
+            ) : null}
+            {remove && monetaryAvailable ? (
               <DButton
                 size="icon"
                 variant="ghost"
-                aria-label={`${copy('Remove')} ${adjustmentTitle(adjustment)}`}
-                disabled={!monetaryAvailable || target.isMutating || promoBusy}
-                onClick={() =>
-                  adjustment.source === 'PROMOTION'
-                    ? void clearPromoCode()
-                    : target.clearOrderDiscount()
-                }
+                aria-label={remove.label}
+                disabled={remove.busy || target.isMutating || promoBusy}
+                loading={remove.busy}
+                onClick={remove.run}
               >
-                <X className="size-3.5" />
+                <X className="size-3.5" aria-hidden="true" />
               </DButton>
             ) : null}
           </li>
@@ -508,11 +568,11 @@ function SaleAdjustmentPanel({
     </ul>
   );
 
-  /** The applied promo code, as in the dialog; the dialog adds its remove action. */
-  const appliedCode = (action?: ReactNode) =>
+  /** The code box in the dialog: the code, what it applied per item, and its remove action. */
+  const appliedCode = (action: ReactNode) =>
     sale?.promotionCode ? (
-      <div className="pos-adjustment-enter flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--color-brand)]/25 bg-[var(--color-brand)]/[.06] px-3 py-2.5">
-        <Tag className="size-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+      <div className="pos-adjustment-enter flex items-start gap-3 rounded-[var(--radius-control)] border border-[var(--color-brand)]/25 bg-[var(--color-brand)]/[.06] px-3 py-2.5">
+        <Tag className="mt-0.5 size-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-sm font-bold text-[var(--color-brand)]">
             {sale.promotionCode}
@@ -520,11 +580,34 @@ function SaleAdjustmentPanel({
           <p className="text-[11px] text-[var(--color-text-muted)]">
             {text('Code applied to this transaction')}
           </p>
+          {codeEntry?.kind === 'PROMO_CODE' ? (
+            codeEntry.lines.length ? (
+              <ul className="mt-1 space-y-0.5">
+                {codeEntry.lines.map((line) => (
+                  <li
+                    key={line.adjustmentId}
+                    className="flex justify-between gap-2 text-[11px] text-[var(--color-text-muted)]"
+                  >
+                    <span className="truncate">{line.itemName ?? scopeLabel(line.scope)}</span>
+                    <span className="shrink-0 tabular-nums text-[var(--color-danger)]">
+                      −{money(line.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
+                {copy('No item qualifies for this code yet.')}
+              </p>
+            )
+          ) : null}
         </div>
         {action}
       </div>
     ) : null;
-  const hasApplied = appliedAdjustments.length > 0 || Boolean(sale?.promotionCode);
+  const hasApplied = entries.length > 0;
+  /** The dialog's code box already shows the code entry, so its list never repeats it. */
+  const dialogEntries = entries.filter((entry) => entry.kind !== 'PROMO_CODE');
 
   const trigger = (
     <DButton
@@ -554,12 +637,9 @@ function SaleAdjustmentPanel({
             </p>
             {trigger}
           </div>
-          <div className="space-y-2 px-4 pb-4">
+          <div className="px-4 pb-4">
             {hasApplied ? (
-              <>
-                {appliedCode()}
-                {appliedAdjustments.length ? appliedList : null}
-              </>
+              entryList(entries)
             ) : (
               <p className="text-xs text-[var(--color-text-muted)]">
                 {copy('No promotion or discount applied yet.')}
@@ -601,10 +681,10 @@ function SaleAdjustmentPanel({
           <div className="pos-dialog-stack">
             {disabledMessage ? <DAlert variant="neutral">{disabledMessage}</DAlert> : null}
 
-            {appliedAdjustments.length ? (
+            {dialogEntries.length ? (
               <section>
                 <h3 className="mb-2 text-sm font-semibold">{copy('Applied adjustments')}</h3>
-                {appliedList}
+                {entryList(dialogEntries)}
               </section>
             ) : null}
 

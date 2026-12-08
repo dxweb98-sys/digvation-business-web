@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EmployeeContribution, SaleAdjustment } from './cashier-transaction.types';
+import type { EmployeeContribution, SaleAdjustment, SaleLine } from './cashier-transaction.types';
 import { paymentKind } from './payment-kind';
 import {
   appliedPaymentComposition,
   checkoutAdjustmentRows,
+  checkoutSummaryEntries,
   discountPresentation,
   lineDiscountPresentation,
   employeeDisplayName,
@@ -89,6 +90,78 @@ describe('sale presentation', () => {
           adjustments: [percentageAdjustment, manualDiscount, itemPromotion],
         }),
       ).toEqual([percentageAdjustment, manualDiscount, itemPromotion]);
+    });
+
+    describe('checkoutSummaryEntries', () => {
+      const lines = [
+        { id: 'line-1', itemNameSnapshot: 'Smoothing Curly' },
+        { id: 'line-2', itemNameSnapshot: 'Smoothing Lurus' },
+      ] as unknown as SaleLine[];
+      const secondLine = { ...itemPromotion, id: 'adjustment-item-2', saleLineId: 'line-2' };
+
+      it('groups one promotion over several lines into one code entry without summing', () => {
+        const [entry, ...rest] = checkoutSummaryEntries({
+          adjustments: [itemPromotion, secondLine],
+          promotionCode: 'SMOOTH20',
+          lines,
+        });
+        expect(rest).toEqual([]);
+        expect(entry).toMatchObject({
+          kind: 'PROMO_CODE',
+          code: 'SMOOTH20',
+          title: 'Promo September',
+          scope: 'ITEM',
+          lines: [
+            { itemName: 'Smoothing Curly', amount: '5000.0000' },
+            { itemName: 'Smoothing Lurus', amount: '5000.0000' },
+          ],
+        });
+      });
+
+      it('keeps an applied code with no qualifying line as one entry titled by the code', () => {
+        expect(
+          checkoutSummaryEntries({ adjustments: [], promotionCode: 'SMOOTH20', lines }),
+        ).toEqual([
+          {
+            kind: 'PROMO_CODE',
+            id: 'code:SMOOTH20',
+            code: 'SMOOTH20',
+            title: 'SMOOTH20',
+            scope: null,
+            lines: [],
+          },
+        ]);
+      });
+
+      it('marks promotions automatic only when no code is applied', () => {
+        expect(
+          checkoutSummaryEntries({ adjustments: [itemPromotion], promotionCode: null, lines }),
+        ).toMatchObject([{ kind: 'PROMOTION', automatic: true }]);
+      });
+
+      it('does not attribute the code when several promotions apply', () => {
+        const other = { ...percentageAdjustment, id: 'other', promotionId: 'promotion-2' };
+        expect(
+          checkoutSummaryEntries({
+            adjustments: [itemPromotion, other],
+            promotionCode: 'SMOOTH20',
+            lines,
+          }).map((entry) => [entry.kind, entry.kind === 'PROMOTION' && entry.automatic]),
+        ).toEqual([
+          ['PROMOTION', false],
+          ['PROMOTION', false],
+        ]);
+      });
+
+      it('lists manual discounts after promotions', () => {
+        expect(
+          checkoutSummaryEntries({
+            adjustments: [manualDiscount, itemPromotion],
+            promotionCode: null,
+            lines,
+          }).map((entry) => entry.kind),
+        ).toEqual(['PROMOTION', 'MANUAL']);
+      });
     });
 
     it('drops adjustments without a positive amount', () => {
