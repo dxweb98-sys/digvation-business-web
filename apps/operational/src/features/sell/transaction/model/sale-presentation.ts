@@ -228,18 +228,12 @@ export function lineDiscountRows(
 }
 
 /**
- * Item-scoped promotions are explained on the affected line and are never
- * repeated in the checkout-level Promo & diskon card. A code promotion still
- * remains discoverable through the applied promo-code control itself.
+ * Every applied adjustment with a positive Runtime amount, whatever its scope, so the checkout
+ * Promo & diskon card lists what is applied. An item-scoped promotion also keeps its marker on
+ * the affected line; the card only lists it, and totals stay the Runtime's own.
  */
-export function checkoutAdjustmentRows(
-  sale: Pick<Sale, 'adjustments' | 'promotionCode'>,
-): SaleAdjustment[] {
-  return (sale.adjustments ?? []).filter(
-    (adjustment) =>
-      positive(adjustment.actualAmount) &&
-      !(adjustment.source === 'PROMOTION' && adjustment.scope === 'ITEM'),
-  );
+export function checkoutAdjustmentRows(sale: Pick<Sale, 'adjustments'>): SaleAdjustment[] {
+  return (sale.adjustments ?? []).filter((adjustment) => positive(adjustment.actualAmount));
 }
 export function saleDiscountRows(sale: DiscountPresentationSale): DiscountPresentationRow[] {
   const rows = (sale.adjustments ?? [])

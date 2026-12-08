@@ -4,7 +4,7 @@ import { useRuntime } from '@digvation/pos-runtime';
 import { DAlert, DButton, DDialog, DInput, DSelect, useToast } from '@digvation-labs/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { BadgePercent, CheckCircle2, Plus, Tag, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
 import { PosCurrencyInput } from '../../lib/pos-controls';
@@ -302,11 +302,18 @@ function SaleAdjustmentPanel({
     adjustment.source === 'PROMOTION'
       ? adjustment.label || (sale?.promotionCode ?? text('Automatic promotion'))
       : adjustment.label || text('Manual discount');
+  const lineName = (saleLineId: string | null) =>
+    sale?.lines.find((line) => line.id === saleLineId)?.itemNameSnapshot ?? null;
   const adjustmentSource = (adjustment: SaleAdjustment) =>
     adjustment.source === 'PROMOTION'
-      ? sale?.promotionCode && adjustment.promotionId
-        ? `${copy('Promotion')} · ${sale.promotionCode}`
-        : copy('Promotion')
+      ? [
+          copy('Promotion'),
+          sale?.promotionCode && adjustment.promotionId ? sale.promotionCode : null,
+          adjustment.scope === 'ITEM' ? copy('Item-level') : null,
+          adjustment.scope === 'ITEM' ? lineName(adjustment.saleLineId) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : [
           text('Manual discount'),
           adjustment.reason !== adjustmentTitle(adjustment) ? adjustment.reason : null,
@@ -501,6 +508,24 @@ function SaleAdjustmentPanel({
     </ul>
   );
 
+  /** The applied promo code, as in the dialog; the dialog adds its remove action. */
+  const appliedCode = (action?: ReactNode) =>
+    sale?.promotionCode ? (
+      <div className="pos-adjustment-enter flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--color-brand)]/25 bg-[var(--color-brand)]/[.06] px-3 py-2.5">
+        <Tag className="size-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-sm font-bold text-[var(--color-brand)]">
+            {sale.promotionCode}
+          </p>
+          <p className="text-[11px] text-[var(--color-text-muted)]">
+            {text('Code applied to this transaction')}
+          </p>
+        </div>
+        {action}
+      </div>
+    ) : null;
+  const hasApplied = appliedAdjustments.length > 0 || Boolean(sale?.promotionCode);
+
   const trigger = (
     <DButton
       size="sm"
@@ -513,7 +538,7 @@ function SaleAdjustmentPanel({
       onClick={() => void prepareAndOpen()}
     >
       {placement === 'payment'
-        ? copy(appliedAdjustments.length ? 'Manage adjustments' : 'Add promotion')
+        ? copy(hasApplied ? 'Manage adjustments' : 'Add promotion')
         : text('Discounts & promotions')}
     </DButton>
   );
@@ -529,9 +554,12 @@ function SaleAdjustmentPanel({
             </p>
             {trigger}
           </div>
-          <div className="px-4 pb-4">
-            {appliedAdjustments.length ? (
-              appliedList
+          <div className="space-y-2 px-4 pb-4">
+            {hasApplied ? (
+              <>
+                {appliedCode()}
+                {appliedAdjustments.length ? appliedList : null}
+              </>
             ) : (
               <p className="text-xs text-[var(--color-text-muted)]">
                 {copy('No promotion or discount applied yet.')}
@@ -587,25 +615,18 @@ function SaleAdjustmentPanel({
                   {text('Eligibility and the applied amount are validated by the server.')}
                 </p>
                 {sale.promotionCode ? (
-                  <div className="pos-adjustment-enter mt-3 flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--color-brand)]/25 bg-[var(--color-brand)]/[.06] px-3 py-2.5">
-                    <Tag className="size-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-mono text-sm font-bold text-[var(--color-brand)]">
-                        {sale.promotionCode}
-                      </p>
-                      <p className="text-[11px] text-[var(--color-text-muted)]">
-                        {text('Code applied to this transaction')}
-                      </p>
-                    </div>
-                    <DButton
-                      size="sm"
-                      variant="ghost"
-                      disabled={!monetaryAvailable || promoBusy}
-                      loading={promoBusy}
-                      onClick={() => void clearPromoCode()}
-                    >
-                      {text('Remove promo code')}
-                    </DButton>
+                  <div className="mt-3">
+                    {appliedCode(
+                      <DButton
+                        size="sm"
+                        variant="ghost"
+                        disabled={!monetaryAvailable || promoBusy}
+                        loading={promoBusy}
+                        onClick={() => void clearPromoCode()}
+                      >
+                        {text('Remove promo code')}
+                      </DButton>,
+                    )}
                   </div>
                 ) : (
                   <>

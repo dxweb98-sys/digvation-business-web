@@ -57,18 +57,47 @@ describe('sale presentation', () => {
     ).toBeNull();
   });
 
-  it('keeps automatic item promotions on the item rather than duplicating them in checkout', () => {
+  describe('checkoutAdjustmentRows', () => {
     const itemPromotion = {
       ...percentageAdjustment,
+      id: 'adjustment-item',
       scope: 'ITEM' as const,
       saleLineId: 'line-1',
+      actualAmount: '5000.0000',
     } satisfies SaleAdjustment;
-    expect(checkoutAdjustmentRows({ adjustments: [itemPromotion], promotionCode: null })).toEqual(
-      [],
-    );
-    expect(
-      checkoutAdjustmentRows({ adjustments: [itemPromotion], promotionCode: 'WELCOME10' }),
-    ).toEqual([]);
+    const manualDiscount = {
+      ...percentageAdjustment,
+      id: 'adjustment-manual',
+      source: 'MANUAL_DISCOUNT' as const,
+      promotionId: null,
+      label: '',
+      reason: 'Kompensasi layanan',
+    } satisfies SaleAdjustment;
+
+    it('lists nothing when no adjustment applies', () => {
+      expect(checkoutAdjustmentRows({ adjustments: [] })).toEqual([]);
+      expect(checkoutAdjustmentRows({})).toEqual([]);
+    });
+
+    it('lists an item-scoped promotion with its Runtime amount', () => {
+      expect(checkoutAdjustmentRows({ adjustments: [itemPromotion] })).toEqual([itemPromotion]);
+    });
+
+    it('keeps transaction promotions and manual discounts', () => {
+      expect(
+        checkoutAdjustmentRows({
+          adjustments: [percentageAdjustment, manualDiscount, itemPromotion],
+        }),
+      ).toEqual([percentageAdjustment, manualDiscount, itemPromotion]);
+    });
+
+    it('drops adjustments without a positive amount', () => {
+      expect(
+        checkoutAdjustmentRows({
+          adjustments: [{ ...itemPromotion, actualAmount: '0.0000' }],
+        }),
+      ).toEqual([]);
+    });
   });
   it('uses configured percentage metadata instead of deriving percentage from money amounts', () => {
     expect(percentageFromRate('0.1')).toBe('10');
