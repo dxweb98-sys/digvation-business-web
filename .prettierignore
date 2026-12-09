@@ -6,3 +6,6 @@ playwright-report
 test-results
 packages/api/generated
 contracts/pos-openapi.json
+# Generated design boards and their generator (own package, own formatting)
+docs/design/**/*.html
+docs/design/**/source
