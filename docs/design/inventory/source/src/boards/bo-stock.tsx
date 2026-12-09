@@ -234,8 +234,8 @@ function StockCardPage() {
       label: t('Balance'),
       align: 'right',
       render: (m) => (
-        <span className="inline-flex items-center justify-end gap-2">
-          {m.index === firstNegative ? <DBadge variant="danger">{t('Went below zero')}</DBadge> : null}
+        <span className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+          {m.index === firstNegative ? <DBadge variant="danger" className="whitespace-nowrap">{t('Went below zero')}</DBadge> : null}
           <span className={`font-semibold tabular-nums ${m.balance < 0 ? 'text-[var(--color-danger)]' : ''}`}>
             {q(m.balance)} g
           </span>
@@ -790,7 +790,7 @@ export const stockBoards: Board[] = [
     id: 'D5',
     group: 'Dokumen stok',
     title: 'Penyesuaian terhubung ke baris jasa (setelah transaksi selesai)',
-    note: 'Pemakaian bahan tambahan setelah finalisasi dicatat sebagai penyesuaian dengan referensi transaksi dan baris jasa.',
+    note: 'Pemakaian bahan tambahan setelah transaksi selesai dicatat sebagai penyesuaian dengan referensi transaksi dan baris jasa. Butuh izin inventory:adjust; transaksinya tidak berubah.',
     render: () => (
       <DocumentsPage>
         <AdjustmentDialog linked />

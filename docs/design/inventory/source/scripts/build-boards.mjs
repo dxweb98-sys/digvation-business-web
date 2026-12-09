@@ -14,6 +14,7 @@ const target = resolve(source, '..');
 const sets = [
   ['backoffice', '01-backoffice.html'],
   ['pos', '02-pos.html'],
+  ['reports', '03-reports.html'],
 ];
 
 for (const [entry, file] of sets) {

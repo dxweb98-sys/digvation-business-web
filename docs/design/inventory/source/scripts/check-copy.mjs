@@ -28,6 +28,13 @@ const used = new Set(mapped);
 for (const file of await files(src)) {
   const text = await readFile(file, 'utf8');
   for (const match of text.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) used.add(match[1]);
+  // Report boards pass KPI labels, report types, and statuses through t() indirectly.
+  if (file.endsWith('reports.tsx')) {
+    for (const match of text.matchAll(/label: '((?:[^'\\]|\\.)*)', value: [^}]*kind:/g)) used.add(match[1]);
+    for (const match of text.matchAll(/status: '((?:[^'\\]|\\.)*)', (?:variant|materials):/g)) used.add(match[1]);
+    for (const list of text.matchAll(/_TYPES = \[([^\]]*)\]/g))
+      for (const match of list[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) used.add(match[1]);
+  }
 }
 const table = new Set(copyGroups.flatMap((group) => group.rows.map((row) => row[0])));
 const missing = [...used].filter((key) => !table.has(key));

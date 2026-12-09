@@ -53,7 +53,7 @@ export const movements: Movement[] = [
   { time: '6 Des 2026 11.05', type: 'ADJUSTMENT', source: 'ADJ-2026-0003', actor: 'Linda Hartono', location: 'Nova Kemang', change: -60, balance: 105, unitCost: 1250, note: 'Rusak' },
   { time: '7 Des 2026 15.30', type: 'SERVICE_CONSUMPTION', source: 'S-20261207-0021', service: 'Hair Coloring', performer: 'Rina', actor: 'Sari Wulandari', location: 'Nova Kemang', change: -30, balance: 75, unitCost: 1250 },
   { time: '8 Des 2026 10.10', type: 'SERVICE_CONSUMPTION', source: 'S-20261208-0004', service: 'Hair Coloring', performer: 'Dewi', actor: 'Sari Wulandari', location: 'Nova Kemang', change: -30, balance: 45, unitCost: 1250 },
-  { time: '8 Des 2026 16.45', type: 'SERVICE_CONSUMPTION', source: 'S-20261208-0019', service: 'Hair Coloring', performer: 'Rina', actor: 'Sari Wulandari', location: 'Nova Kemang', change: -30, balance: 15, unitCost: 1250 },
+  { time: '8 Des 2026 16.45', type: 'SERVICE_CONSUMPTION', source: 'S-20261208-0018', service: 'Hair Coloring', performer: 'Rina', actor: 'Sari Wulandari', location: 'Nova Kemang', change: -30, balance: 15, unitCost: 1250 },
   { time: '9 Des 2026 11.20', type: 'SERVICE_CONSUMPTION', source: 'S-20261209-0042', service: 'Hair Coloring', performer: 'Rina', actor: 'Sari Wulandari', location: 'Nova Kemang', change: -30, balance: -15, unitCost: 1250 },
 ];
 
@@ -106,7 +106,7 @@ export interface CountDoc {
 
 export const counts: CountDoc[] = [
   { number: 'OPN-2026-0003', status: 'COUNTING', location: 'Nova Kemang', scope: 'Pewarna, Perawatan', items: 8, counted: 5, counter: 'Sari Wulandari', date: '9 Des 2026' },
-  { number: 'OPN-2026-0002', status: 'POSTED', location: 'Nova Kemang', scope: 'Semua item', items: 42, counted: 42, counter: 'Sari Wulandari', poster: 'Linda Hartono', date: '30 Nov 2026', varianceValue: -137300 },
+  { number: 'OPN-2026-0002', status: 'POSTED', location: 'Nova Kemang', scope: 'Semua item', items: 42, counted: 42, counter: 'Sari Wulandari', poster: 'Linda Hartono', date: '30 Nov 2026', varianceValue: -171500 },
   { number: 'OPN-2026-0001', status: 'CANCELLED', location: 'Nova Kemang', scope: 'Habis pakai', items: 6, counted: 0, counter: 'Sari Wulandari', date: '29 Nov 2026' },
 ];
 

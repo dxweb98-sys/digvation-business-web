@@ -28,7 +28,6 @@ import {
   Trash2,
   Truck,
   UserRound,
-  X,
 } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { OperationalShell, type OperationalNavKey, type OperationalNavOptions } from '../kit/shells';
@@ -308,9 +307,9 @@ function ReceivePage() {
       title={t('Receive stock')}
       description={t('Record goods that arrived at this location. To receive against a purchase order, open Purchase orders.')}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <DButton variant="secondary">{t('Cancel')}</DButton>
-          <DButton leftIcon={<Truck className="size-4" />}>{cost ? t('Post receipt') : t('Save as waiting for price')}</DButton>
+          <DButton className="whitespace-nowrap" leftIcon={<Truck className="size-4" />}>{cost ? t('Post receipt') : t('Save as waiting for price')}</DButton>
         </div>
       }
     >
@@ -332,7 +331,7 @@ function ReceivePage() {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <DDecimalInput label={t('Quantity')} value={l.qty} scale={4} onValueChange={() => undefined} hint={l.hint} />
-            <DSelect label={t('Unit of measure')} value={l.unit} options={l.units.map((u) => ({ value: u, label: u }))} />
+            <DSelect clearable={false} label={t('Unit of measure')} value={l.unit} options={l.units.map((u) => ({ value: u, label: u }))} />
           </div>
           {cost ? (
             <div className="mt-3">
@@ -366,9 +365,9 @@ function CountPage() {
       title="OPN-2026-0003"
       description={t('Count what is on the shelf. Selling can continue while you count.')}
       footer={
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-(--color-text-muted)">{t('{counted} of {total} items counted. Saved automatically.', { counted: 5, total: 8 })}</p>
-          <DButton leftIcon={<ClipboardCheck className="size-4" />}>{t('Finish counting')}</DButton>
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <p className="mr-auto text-xs text-(--color-text-muted)">{t('{counted} of {total} items counted. Saved automatically.', { counted: 5, total: 8 })}</p>
+          <DButton className="whitespace-nowrap" leftIcon={<ClipboardCheck className="size-4" />}>{t('Finish counting')}</DButton>
         </div>
       }
     >
@@ -388,7 +387,7 @@ function CountPage() {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <DDecimalInput label={t('Counted quantity')} value={r.qty} scale={4} placeholder="0" onValueChange={() => undefined} />
-            <DSelect label={t('Unit of measure')} value={r.unit} options={[{ value: r.unit, label: r.unit }]} />
+            <DSelect clearable={false} label={t('Unit of measure')} value={r.unit} options={[{ value: r.unit, label: r.unit }]} />
           </div>
         </div>
       ))}
@@ -447,7 +446,7 @@ function OrdersPage({ receiving = false }: { receiving?: boolean }) {
               <Stacked main={l.item} sub={l.note} />
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <DDecimalInput label={t('Receive now')} value={l.qty} scale={4} onValueChange={() => undefined} hint={l.hint} />
-                <DSelect label={t('Unit of measure')} value={l.unit} options={[{ value: l.unit, label: l.unit }]} />
+                <DSelect clearable={false} label={t('Unit of measure')} value={l.unit} options={[{ value: l.unit, label: l.unit }]} />
               </div>
             </div>
           ))}
@@ -474,9 +473,9 @@ function CountReviewPage({ confirm = false }: { confirm?: boolean }) {
       title="OPN-2026-0003"
       description={t('Review the difference, then post.')}
       footer={
-        <div className="flex justify-end gap-2">
-          <DButton variant="secondary">{t('Back to counting')}</DButton>
-          <DButton leftIcon={<CheckCircle2 className="size-4" />}>{t('Post stock count')}</DButton>
+        <div className="flex flex-wrap justify-end gap-2">
+          <DButton variant="secondary" className="whitespace-nowrap">{t('Back to counting')}</DButton>
+          <DButton className="whitespace-nowrap" leftIcon={<CheckCircle2 className="size-4" />}>{t('Post stock count')}</DButton>
         </div>
       }
     >
@@ -542,125 +541,98 @@ function CountReviewPage({ confirm = false }: { confirm?: boolean }) {
 function MaterialUsageDialog({ missingReason = false }: { missingReason?: boolean }) {
   const t = useT();
   const rows = [
-    { item: 'Hair Color Matrix SoColor 60 g · 6N', standard: '30 g', actual: '45', unit: 'g', units: ['g', 'tube'], changed: true },
-    { item: 'Developer Oxidant 6% 1 L', standard: '45 ml', actual: '45', unit: 'ml', units: ['ml', 'botol'], changed: false },
-    { item: 'Shampoo Sachet 10 ml', standard: '1 pcs', actual: '1', unit: 'pcs', units: ['pcs'], changed: false, periodic: true },
+    { item: 'Hair Color Matrix SoColor 60 g · 6N', standard: '30 g', actual: '45', unit: 'g', units: ['g', 'tube'] },
+    { item: 'Developer Oxidant 6% 1 L', standard: '45 ml', actual: '45', unit: 'ml', units: ['ml', 'botol'] },
+    { item: 'Shampoo Sachet 10 ml', standard: '1 pcs', actual: '1', unit: 'pcs', units: ['pcs'], periodic: true },
   ];
+  const card = 'rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm';
   return (
     <DDialog
       open
       onClose={() => undefined}
-      ariaLabel={`${t('Transaction item')}: Hair Coloring`}
+      title={`${t('Transaction item')}: Hair Coloring`}
+      description={t('Configure service workers, work status, materials used, price, or item discount.')}
       className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl sm:rounded-[var(--radius-card)]"
-    >
-      <header className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] p-4 sm:p-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-brand)]">{t('Transaction item')}</p>
-          <h2 className="mt-2 text-xl font-bold">Hair Coloring</h2>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            {t('Configure service workers, work status, materials used, price, or item discount.')}
-          </p>
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          <DButton variant="outline">{t('Close')}</DButton>
+          <DButton className="whitespace-nowrap">{t('Save materials')}</DButton>
         </div>
-        <DButton variant="ghost" aria-label={t('Close')} className="px-3">
-          <X className="size-5" />
-        </DButton>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[var(--color-background)] p-4 sm:p-5">
+      }
+    >
+      <div className="space-y-4">
         {missingReason ? (
-          <div className="mb-5 rounded-[var(--radius-control)] bg-[var(--color-accent-coral)]/25 px-4 py-3 text-sm font-semibold">
+          <div className="rounded-[var(--radius-control)] bg-[var(--color-accent-coral)]/25 px-4 py-3 text-sm font-semibold">
             {t('Enter the reason the material used differs from the standard. Example: thick hair.')}
           </div>
         ) : null}
         <div className="grid gap-4 lg:grid-cols-2">
-          <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
+          <article className={card}>
             <div className="flex items-center gap-2">
               <UserRound className="size-4" />
               <h3 className="font-bold">{t('Service workers')}</h3>
             </div>
             <p className="mt-2 text-sm">Rina</p>
           </article>
-          <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
+          <article className={card}>
             <h3 className="font-bold">{t('Work status')}</h3>
             <p className="mt-2 text-sm">
               {t('Current status')}: <strong>{t('In progress')}</strong>
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <DButton variant="secondary">
-                <CheckCircle2 className="mr-2 size-4" />
+              <DButton variant="secondary" leftIcon={<CheckCircle2 className="size-4" />}>
                 {t('Mark complete')}
               </DButton>
-              <DButton variant="secondary">
-                <Square className="mr-2 size-4" />
+              <DButton variant="secondary" leftIcon={<Square className="size-4" />}>
                 {t('Cancel work')}
               </DButton>
             </div>
           </article>
-
-          <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm lg:col-span-2">
-            <div className="flex items-center gap-2">
-              <FlaskConical className="size-4" />
-              <h3 className="font-bold">{t('Materials used')}</h3>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-[var(--color-text-muted)]">
-              {t('Standard comes from the service materials. Change Actual when more or less was used. Stock is reduced by the actual amount when the transaction is completed.')}
-            </p>
-            <div className="mt-4 space-y-2">
-              {rows.map((r) => (
-                <div key={r.item} className="grid items-start gap-3 rounded-xl border border-[var(--color-border)] p-3 sm:grid-cols-[minmax(0,1fr)_6rem_7rem_6.5rem]">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{r.item}</p>
-                    {r.periodic ? (
-                      <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">{t('Periodic: recorded for the report, stock is settled at the count.')}</p>
-                    ) : null}
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-[var(--color-text-muted)]">{t('Standard')}</p>
-                    <p className="mt-2 text-sm tabular-nums">{r.standard}</p>
-                  </div>
-                  <DDecimalInput
-                    label={t('Actual')}
-                    value={r.actual}
-                    scale={4}
-                    onValueChange={() => undefined}
-                    className={r.changed ? 'font-semibold' : ''}
-                  />
-                  <DSelect label={t('Unit of measure')} value={r.unit} options={r.units.map((u) => ({ value: u, label: u }))} />
-                </div>
-              ))}
-              <div className="grid items-start gap-3 rounded-xl border border-dashed border-[var(--color-brand)]/50 bg-[var(--color-brand)]/5 p-3 sm:grid-cols-[minmax(0,1fr)_6rem_7rem_6.5rem]">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">Hair Vitamin 30 kapsul</p>
-                  <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">{t('Not in the standard materials')}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-[var(--color-text-muted)]">{t('Standard')}</p>
-                  <p className="mt-2 text-sm">—</p>
-                </div>
-                <DDecimalInput label={t('Actual')} value="2" scale={4} onValueChange={() => undefined} />
-                <DSelect label={t('Unit of measure')} value="pcs" options={[{ value: 'pcs', label: 'pcs' }]} />
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-              <DButton variant="outline" size="sm" leftIcon={<Plus className="size-4" />}>
-                {t('Add material')}
-              </DButton>
-            </div>
-            <label className="mt-4 block text-xs font-semibold text-[var(--color-text-muted)]">
-              {t('Reason for the difference')}
-              <DInput
-                aria-label={t('Reason for the difference')}
-                value={missingReason ? '' : 'Rambut tebal'}
-                onChange={() => undefined}
-                placeholder={t('Example: thick hair')}
-                error={missingReason ? t('Reason is required when Actual differs from Standard.') : undefined}
-                className="mt-1.5"
-              />
-            </label>
-            <div className="mt-4 flex gap-2">
-              <DButton variant="secondary">{t('Save materials')}</DButton>
-            </div>
-          </article>
         </div>
+
+        <article className={card}>
+          <div className="flex items-center gap-2">
+            <FlaskConical className="size-4" />
+            <h3 className="font-bold">{t('Materials used')}</h3>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-[var(--color-text-muted)]">
+            {t('Standard comes from the service materials. Change Actual when more or less was used. Stock is reduced by the actual amount when the transaction is completed.')}
+          </p>
+          <ul className="mt-4 space-y-2">
+            {[...rows.map((r) => ({ ...r, extra: false })), { item: 'Hair Vitamin 30 kapsul', standard: '—', actual: '2', unit: 'pcs', units: ['pcs'], periodic: false, extra: true }].map((r) => (
+              <li
+                key={r.item}
+                className={`rounded-xl border p-3 ${r.extra ? 'border-dashed border-[var(--color-brand)]/50 bg-[var(--color-brand)]/5' : 'border-[var(--color-border)]'}`}
+              >
+                <p className="text-sm font-semibold">{r.item}</p>
+                {r.periodic ? (
+                  <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">{t('Periodic: recorded for the report, stock is settled at the count.')}</p>
+                ) : null}
+                {r.extra ? <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">{t('Not in the standard materials')}</p> : null}
+                <div className="mt-3 grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-[var(--color-text)]">{t('Standard')}</p>
+                    <p className="mt-3 text-sm tabular-nums">{r.standard}</p>
+                  </div>
+                  <DDecimalInput label={t('Actual')} value={r.actual} scale={4} onValueChange={() => undefined} />
+                  <DSelect clearable={false} label={t('Unit of measure')} value={r.unit} options={r.units.map((u) => ({ value: u, label: u }))} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <DButton variant="outline" size="sm" className="mt-3" leftIcon={<Plus className="size-4" />}>
+            {t('Add material')}
+          </DButton>
+          <div className="mt-4">
+            <DInput
+              label={t('Reason for the difference')}
+              value={missingReason ? '' : 'Rambut tebal'}
+              onChange={() => undefined}
+              placeholder={t('Example: thick hair')}
+              error={missingReason ? t('Reason is required when Actual differs from Standard.') : undefined}
+            />
+          </div>
+        </article>
       </div>
     </DDialog>
   );
@@ -690,11 +662,15 @@ function ReversalDialog({ answered }: { answered: 'DONE' | 'NOT_DONE' | null }) 
       <>
         <div className="mt-4 rounded-xl border border-(--color-border) px-3 py-3">
           <p className="text-sm font-semibold">{t('Was the service actually performed?')}</p>
-          <p className="mt-0.5 text-xs text-(--color-text-muted)">Hair Coloring · {t('performed by {name}', { name: 'Rina' })}</p>
+          <p className="mt-1 text-xs text-(--color-text-muted)">{t('Services in this transaction')}</p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            <li>Hair Coloring · {t('performed by {name}', { name: 'Rina' })}</li>
+            <li>Hair Spa · {t('performed by {name}', { name: 'Dewi' })}</li>
+          </ul>
           <div className="mt-3 space-y-2">
             {[
-              { value: 'DONE', title: t('Yes, it was performed'), body: t('Materials were used. Stock does not come back.') },
-              { value: 'NOT_DONE', title: t('No, it was not performed'), body: t('Materials go back to stock.') },
+              { value: 'DONE', title: t('Yes, it was performed'), body: t('Service materials were used and do not go back to stock.') },
+              { value: 'NOT_DONE', title: t('No, it was not performed'), body: t('Service materials go back to stock.') },
             ].map((o) => (
               <label
                 key={o.value}
@@ -758,7 +734,7 @@ export const posBoards: Board[] = [
     id: 'M1',
     group: 'Saat menjual',
     title: 'Bahan terpakai di baris jasa (standar vs aktual)',
-    note: 'Kartu baru "Bahan terpakai" di dialog Item transaksi yang ada. Tambah bahan di luar standar, alasan wajib bila berbeda.',
+    note: 'Kartu baru "Bahan terpakai" di dialog Item transaksi yang ada, hanya dengan izin sales:record-material-usage dan bila Inventory aktif. Tambah bahan di luar standar, alasan wajib bila berbeda. Tidak mengubah harga atau komisi.',
     render: () => (
       <SellPage>
         <MaterialUsageDialog />
@@ -780,7 +756,7 @@ export const posBoards: Board[] = [
     id: 'V1',
     group: 'Pembatalan',
     title: 'Batalkan transaksi selesai: pertanyaan jasa dikerjakan',
-    note: 'Dialog Batalkan transaksi yang ada + pertanyaan per baris jasa yang sudah dimulai. Tombol konfirmasi nonaktif sampai dijawab.',
+    note: 'Dialog Batalkan transaksi yang ada + satu jawaban per transaksi (scope: hasil pembatalan terstruktur). Tampil hanya bila Inventory aktif dan transaksi punya bahan jasa. Produk selalu kembali ke stok. Tombol konfirmasi nonaktif sampai dijawab.',
     render: () => (
       <SellPage>
         <ReversalDialog answered={null} />
@@ -791,7 +767,7 @@ export const posBoards: Board[] = [
     id: 'V2',
     group: 'Pembatalan',
     title: 'Batalkan transaksi: jasa belum dikerjakan',
-    note: 'Jawaban "Belum dikerjakan" mengembalikan bahan ke stok.',
+    note: 'Jawaban "Belum dikerjakan" mengembalikan bahan jasa ke stok (pergerakan Kembali dari pembatalan, dengan biaya saat bahan keluar).',
     render: () => (
       <SellPage>
         <ReversalDialog answered="NOT_DONE" />

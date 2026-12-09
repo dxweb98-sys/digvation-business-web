@@ -359,20 +359,39 @@ function CurrentStockStrip({ total, variants, avg }: { total: string; variants: 
   );
 }
 
+/** Scope (BOM line units): creating a stock profile shows the compositions that use the item. */
+function CompositionsUsingItem({ rows, base }: { rows: Array<{ service: string; quantity: string; unit: string | null }>; base: string }) {
+  const t = useT();
+  return (
+    <div className="space-y-3">
+      <PanelHeading
+        title={t('Used in service materials')}
+        description={t('Check that each service uses the right quantity and unit. An empty unit means the base unit ({unit}).', { unit: base })}
+      />
+      <div className="overflow-hidden rounded-xl border border-[var(--color-border)]">
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem_11rem_auto] bg-[var(--color-surface-muted)]/60 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
+          <span>{t('Service')}</span>
+          <span className="text-right">{t('Quantity')}</span>
+          <span className="pl-3">{t('Unit of measure')}</span>
+          <span className="sr-only">{t('Open service')}</span>
+        </div>
+        {rows.map((row) => (
+          <div key={row.service} className="grid grid-cols-[minmax(0,1fr)_6rem_11rem_auto] items-center border-t border-[var(--color-border)] px-3 py-2 text-sm">
+            <span className="font-medium">{row.service}</span>
+            <span className="text-right tabular-nums">{row.quantity}</span>
+            <span className="pl-3">{row.unit ?? <span className="text-[var(--color-text-muted)]">{t('Base unit ({unit})', { unit: base })}</span>}</span>
+            <DButton variant="ghost" size="sm">{t('Open service')}</DButton>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- boards ---------------- */
 
 function NoInventoryBoard() {
-  const t = useT();
-  return (
-    <BackofficeShell active="catalog" inventory={false}>
-      <CatalogBackdrop />
-      <ItemDialog code="PMD-80" name="Pomade Nova Hold 80 g" tabs={productTabs(t, 0, false)} active="additional">
-        <div className="p-5">
-          <p className="text-sm text-[var(--color-text-muted)]">{t('Additional information')}</p>
-        </div>
-      </ItemDialog>
-    </BackofficeShell>
-  );
+  return <CompositionBoard inventory={false} />;
 }
 
 function StockTabEmpty() {
@@ -461,6 +480,14 @@ function StockTabNew() {
             chain="1 karton = 12 pack = 240 pcs"
           />
           <MinimumStock base="pcs" value="240" />
+          <CompositionsUsingItem
+            base="pcs"
+            rows={[
+              { service: 'Hair Coloring', quantity: '1', unit: null },
+              { service: 'Creambath', quantity: '2', unit: null },
+              { service: 'Hair Spa', quantity: '1', unit: 'pcs' },
+            ]}
+          />
         </section>
       </ItemDialog>
     </BackofficeShell>
@@ -502,6 +529,7 @@ function CompositionRow({
   resolved,
   note,
   noteTone = 'muted',
+  inventory = true,
 }: {
   product: string;
   variant?: string;
@@ -511,11 +539,19 @@ function CompositionRow({
   resolved?: string;
   note?: string;
   noteTone?: 'muted' | 'warning';
+  /** Without Inventory the row is exactly today's row: no unit column, no stock notes. */
+  inventory?: boolean;
 }) {
   const t = useT();
   return (
     <li className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_6.5rem_9rem_auto] md:items-start">
+      <div
+        className={`grid gap-3 md:items-start ${
+          inventory
+            ? 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_6.5rem_9rem_auto]'
+            : 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_auto]'
+        }`}
+      >
         <DSelect label={t('Product')} value={product} options={[{ value: product, label: product }]} />
         {variant ? (
           <DSelect label={t('Variant')} value={variant} options={[{ value: variant, label: variant }]} />
@@ -523,19 +559,21 @@ function CompositionRow({
           <div aria-hidden="true" />
         )}
         <DDecimalInput label={t('Quantity')} value={quantity} scale={4} onValueChange={() => undefined} />
-        <DSelect
-          label={t('Unit of measure')}
-          value={unit}
-          placeholder={unitOptions[0]}
-          clearable
-          options={unitOptions.map((value) => ({ value, label: value }))}
-          hint={resolved}
-        />
+        {inventory ? (
+          <DSelect
+            label={t('Unit of measure')}
+            value={unit}
+            placeholder={unitOptions[0]}
+            clearable
+            options={unitOptions.map((value) => ({ value, label: value }))}
+            hint={resolved}
+          />
+        ) : null}
         <DButton variant="ghost" size="sm" aria-label={t('Remove material')} className="md:mt-6">
           <Trash2 className="size-4" aria-hidden="true" />
         </DButton>
       </div>
-      {note ? (
+      {note && inventory ? (
         <p
           className={`mt-2 text-xs ${
             noteTone === 'warning' ? 'text-[var(--color-warning)]' : 'text-[var(--color-text-muted)]'
@@ -561,10 +599,10 @@ function CompositionRow({
   );
 }
 
-function CompositionBoard() {
+function CompositionBoard({ inventory = true }: { inventory?: boolean }) {
   const t = useT();
   return (
-    <BackofficeShell active="catalog">
+    <BackofficeShell active="catalog" inventory={inventory}>
       <CatalogBackdrop />
       <ItemDialog
         code="SVC-COLOR"
@@ -589,14 +627,16 @@ function CompositionBoard() {
             </h4>
             <ul className="space-y-3">
               <CompositionRow
+                inventory={inventory}
                 product="Hair Color Matrix SoColor 60 g"
                 variant="6N"
-                quantity="0,5"
+                quantity={inventory ? '0,5' : '30'}
                 unit="tube"
                 unitOptions={['g', 'tube', 'box']}
                 resolved={t('= {amount} per service', { amount: '30 g' })}
               />
               <CompositionRow
+                inventory={inventory}
                 product="Developer Oxidant 6% 1 L"
                 quantity="45"
                 unit={null}
@@ -604,6 +644,7 @@ function CompositionBoard() {
                 resolved={t('Empty uses the base unit ({unit}).', { unit: 'ml' })}
               />
               <CompositionRow
+                inventory={inventory}
                 product="Shampoo Sachet 10 ml"
                 quantity="1"
                 unit={null}
@@ -611,6 +652,7 @@ function CompositionBoard() {
                 note={t('Tracked periodically: selling this service does not reduce its stock.')}
               />
               <CompositionRow
+                inventory={inventory}
                 product="Tisu wajah"
                 quantity="2"
                 unit={null}
@@ -689,8 +731,8 @@ export const catalogBoards: Board[] = [
   {
     id: 'BO-0',
     group: 'Tanpa Inventory',
-    title: 'Tenant tanpa Inventory: menu dan item tetap seperti hari ini',
-    note: 'Sidebar tanpa grup Persediaan; dialog item tanpa tab Stok. DDialog, CatalogTabs (sama persis dengan dev).',
+    title: 'Tenant tanpa Inventory: menu dan Bahan layanan tetap seperti hari ini',
+    note: 'Sidebar tanpa grup Persediaan; baris Bahan layanan tanpa kolom Satuan dan tanpa catatan stok (grid sama dengan catalog-composition-component-row.tsx). Produk tidak punya tab Stok.',
     render: () => <NoInventoryBoard />,
   },
   {
@@ -718,8 +760,8 @@ export const catalogBoards: Board[] = [
   {
     id: 'P3',
     group: 'Profil stok di Katalog',
-    title: 'Tab Stok: sachet shampoo baru, periodik',
-    note: 'Item baru tanpa pergerakan: jenis ukuran masih bisa diubah. 1 karton = 12 pack = 240 pcs.',
+    title: 'Tab Stok: sachet shampoo baru, periodik, layanan yang memakainya',
+    note: 'Item baru tanpa pergerakan: jenis ukuran masih bisa diubah. 1 karton = 12 pack = 240 pcs. Scope: saat profil stok dibuat, tampil layanan yang memakai item ini agar jumlah dan satuannya dicek.',
     render: () => <StockTabNew />,
   },
   {

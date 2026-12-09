@@ -13,7 +13,7 @@ if (shots) await mkdir(shots, { recursive: true });
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const problems = [];
 let opened = 0;
-for (const file of ['01-backoffice.html', '02-pos.html']) {
+for (const file of ['01-backoffice.html', '02-pos.html', '03-reports.html']) {
   const url = pathToFileURL(resolve(target, file)).href;
   const index = await (async () => {
     const page = await browser.newPage();

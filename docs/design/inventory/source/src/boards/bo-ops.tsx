@@ -150,9 +150,9 @@ function CountEntryBoard() {
       key: 'counted',
       label: t('Counted quantity'),
       render: (r) => (
-        <div className="flex w-56 items-start gap-2">
+        <div className="grid w-72 grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
           <DDecimalInput value={r.counted} scale={4} onValueChange={() => undefined} placeholder="0" aria-label={t('Counted quantity')} />
-          <div className="w-24 shrink-0">
+          <div>
             <DSelect value={r.unit} options={[{ value: r.unit, label: r.unit }]} aria-label={t('Unit of measure')} />
           </div>
         </div>
@@ -397,8 +397,8 @@ function PurchaseOrderEditor() {
   const t = useT();
   const { cost } = useBoard();
   const lines = [
-    { item: 'Keratin Treatment Cream 500 ml', quantity: '2', unit: 'jar', units: ['ml', 'jar'], price: 320000 },
-    { item: 'Hair Color Matrix SoColor 60 g · 7N', quantity: '1', unit: 'box', units: ['g', 'tube', 'box'], price: 750000 },
+    { item: 'Keratin Treatment Cream 500 ml', variant: '', quantity: '2', unit: 'jar', units: ['ml', 'jar'], price: 320000 },
+    { item: 'Hair Color Matrix SoColor 60 g', variant: '7N', quantity: '1', unit: 'box', units: ['g', 'tube', 'box'], price: 750000 },
   ];
   return (
     <DDialog
@@ -434,20 +434,27 @@ function PurchaseOrderEditor() {
             <ul className="space-y-3">
               {lines.map((l) => (
                 <li key={l.item} className="rounded-xl border border-[var(--color-border)] p-3">
-                  <div className={`grid gap-3 md:items-start ${cost ? 'md:grid-cols-[minmax(0,1.6fr)_6rem_7rem_minmax(0,1fr)_8rem_auto]' : 'md:grid-cols-[minmax(0,1.6fr)_6rem_7rem_auto]'}`}>
+                  <div className="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-start gap-3">
                     <DSelect label={t('Item')} value={l.item} options={[{ value: l.item, label: l.item }]} />
+                    {l.variant ? (
+                      <DSelect label={t('Variant')} value={l.variant} options={[{ value: l.variant, label: l.variant }]} />
+                    ) : (
+                      <div aria-hidden="true" />
+                    )}
+                    <DButton variant="ghost" size="sm" aria-label={t('Remove item')} className="mt-6">
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </DButton>
+                  </div>
+                  <div className={`mt-3 grid items-start gap-3 ${cost ? 'grid-cols-[8rem_9rem_14rem_minmax(0,1fr)]' : 'grid-cols-[8rem_9rem]'}`}>
                     <DDecimalInput label={t('Quantity')} value={l.quantity} scale={4} onValueChange={() => undefined} />
                     <DSelect label={t('Unit of measure')} value={l.unit} options={l.units.map((u) => ({ value: u, label: u }))} />
                     {cost ? <DCurrencyInput label={t('Price per {unit}', { unit: l.unit })} value={String(l.price)} onValueChange={() => undefined} /> : null}
                     {cost ? (
-                      <div>
+                      <div className="text-right">
                         <p className="text-xs font-medium text-[var(--color-text-muted)]">{t('Line total')}</p>
                         <p className="mt-2.5 text-sm font-semibold tabular-nums">{rp(l.price * Number(l.quantity))}</p>
                       </div>
                     ) : null}
-                    <DButton variant="ghost" size="sm" aria-label={t('Remove item')} className="md:mt-6">
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </DButton>
                   </div>
                 </li>
               ))}
