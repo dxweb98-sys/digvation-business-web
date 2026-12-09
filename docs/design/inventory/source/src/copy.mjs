@@ -200,6 +200,8 @@ const groups = [
       ['Post receipt', 'Posting penerimaan', null, 'D3, U5, K2, K5 save button'],
       ['Save as waiting for price', 'Simpan, menunggu harga', null, 'D2, D3, K2 button without inventory:read-cost'],
       ['You cannot see purchase prices. This document is saved as Waiting for price; stock increases after a user with cost access fills in the price and posts it.', 'Anda tidak melihat harga beli. Dokumen ini disimpan dengan status Menunggu harga; stok bertambah setelah pengguna dengan izin biaya mengisi harga dan memposting.', null, 'D2, D3, K2 without inventory:read-cost'],
+      ['Each item gets one opening balance per location. Items that already have one are not listed here; change their quantity with an adjustment.', 'Setiap item hanya punya satu saldo awal per lokasi. Item yang sudah punya saldo awal tidak muncul di sini; ubah jumlahnya lewat Penyesuaian.', null, 'D2 note'],
+      ['This item already has an opening balance at this location. Use an adjustment to change the quantity.', 'Item ini sudah punya saldo awal di lokasi ini. Pakai Penyesuaian untuk mengubah jumlah.', null, 'I3 opening balance import problem; API error message'],
       ['Waiting for price', 'Menunggu harga', null, 'D1 status badge and filter; D6'],
       ['Complete price', 'Lengkapi harga', null, 'D1 row action (cost permission only); D6 dialog title'],
       ['Fill in the price from the supplier note, then post. Stock increases when you post.', 'Isi harga dari nota pemasok, lalu posting. Stok bertambah saat Anda memposting.', null, 'D6 info'],
@@ -470,6 +472,8 @@ const groups = [
       ['Cash spent on stock', 'Pembelian persediaan', null, 'R7 KPI; spending split'],
       ['Spending split', 'Pembagian pengeluaran', null, 'R7 chart'],
       ['Stock purchases are not operating expenses. They are shown as cash spent on stock; their cost reaches the report as HPP when the stock is sold or used.', 'Pembelian persediaan bukan pengeluaran operasional. Pembelian ditampilkan terpisah; biayanya masuk laporan sebagai HPP saat stok dijual atau dipakai.', null, 'R7 note'],
+      ['Net revenue is revenue minus HPP and operating expenses.', 'Pendapatan bersih = pendapatan − HPP − pengeluaran operasional.', null, 'R7 note with inventory:read-cost'],
+      ['Gross profit and net revenue use HPP, so they are shown only to users who can see costs.', 'Laba kotor dan pendapatan bersih memakai HPP, jadi hanya tampil untuk pengguna dengan izin lihat biaya.', null, 'R7 note without inventory:read-cost'],
     ],
   },
   {

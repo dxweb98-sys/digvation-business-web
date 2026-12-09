@@ -543,13 +543,20 @@ function StockBackdrop({ children }: { children: ReactNode }) {
   );
 }
 
-function ImportDialog({ result }: { result: boolean }) {
+function ImportDialog({ result, kind = 'profiles' }: { result: boolean; kind?: 'profiles' | 'opening' }) {
   const t = useT();
-  const errors = [
-    { row: 12, column: 'satuan_isi', problem: t('Unit "{unit}" does not exist for this item. Example: fill satuan_isi with g.', { unit: 'tube' }) },
-    { row: 19, column: 'jumlah', problem: t('Quantity must be a number with up to 4 decimals. Example: 0,5') },
-    { row: 31, column: 'kode_item', problem: t('Item code "{code}" is not in Catalog.', { code: 'HC-65' }) },
-  ];
+  const errors =
+    kind === 'opening'
+      ? [
+          { row: 7, column: 'kode_item', problem: t('This item already has an opening balance at this location. Use an adjustment to change the quantity.') },
+          { row: 19, column: 'jumlah', problem: t('Quantity must be a number with up to 4 decimals. Example: 0,5') },
+          { row: 31, column: 'kode_item', problem: t('Item code "{code}" is not in Catalog.', { code: 'HC-65' }) },
+        ]
+      : [
+          { row: 12, column: 'satuan_isi', problem: t('Unit "{unit}" does not exist for this item. Example: fill satuan_isi with g.', { unit: 'tube' }) },
+          { row: 19, column: 'jumlah', problem: t('Quantity must be a number with up to 4 decimals. Example: 0,5') },
+          { row: 31, column: 'kode_item', problem: t('Item code "{code}" is not in Catalog.', { code: 'HC-65' }) },
+        ];
   return (
     <DDialog
       open
@@ -573,8 +580,8 @@ function ImportDialog({ result }: { result: boolean }) {
           <RecordSectionLabel>{t('What to import')}</RecordSectionLabel>
           <div className="mt-3 grid gap-2 md:grid-cols-3">
             {[
-              { title: t('Stock profiles'), body: t('Tracking, measure, packaging units, and minimum stock per item or variant.'), checked: true },
-              { title: t('Opening balances'), body: t('Quantity and cost per item and location.'), checked: false },
+              { title: t('Stock profiles'), body: t('Tracking, measure, packaging units, and minimum stock per item or variant.'), checked: kind === 'profiles' },
+              { title: t('Opening balances'), body: t('Quantity and cost per item and location.'), checked: kind === 'opening' },
               { title: t('Service materials'), body: t('Materials, quantity, and unit per service.'), checked: false },
             ].map((o) => (
               <label key={o.title} className={`flex items-start gap-3 rounded-xl border p-3.5 ${o.checked ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/5' : 'border-[var(--color-border)]'}`}>
@@ -606,12 +613,14 @@ function ImportDialog({ result }: { result: boolean }) {
                 rowKey="row"
               />
             </RecordPanel>
+            {kind === 'profiles' ? (
             <DInfoNote variant="warning" title={t('Service materials check')}>
               {t('{count} services use materials without a stock profile, so those materials will not reduce stock: {list}.', {
                 count: 2,
                 list: 'Hair Spa (Masker Rambut 1 kg), Creambath (Krim Creambath)',
               })}
             </DInfoNote>
+            ) : null}
           </>
         ) : (
           <RecordPanel>
@@ -801,6 +810,17 @@ export const opsBoards: Board[] = [
     render: () => (
       <StockBackdrop>
         <ImportDialog result />
+      </StockBackdrop>
+    ),
+  },
+  {
+    id: 'I3',
+    group: 'Impor',
+    title: 'Impor saldo awal: item yang sudah punya saldo awal',
+    note: 'Satu saldo awal per item per lokasi (PO 2026-12-09). Baris untuk item yang sudah punya saldo awal di lokasi itu ditolak; baris lain tetap bisa diimpor. Pesan yang sama dipakai API saat saldo awal kedua diposting.',
+    render: () => (
+      <StockBackdrop>
+        <ImportDialog result kind="opening" />
       </StockBackdrop>
     ),
   },

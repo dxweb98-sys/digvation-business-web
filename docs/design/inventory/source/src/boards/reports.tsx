@@ -566,15 +566,11 @@ function BusinessPerformance({ inventory }: { inventory: boolean }) {
         { label: 'Transactions', value: '86', kind: 'count' },
         { label: 'Average transaction', value: rp(144767), kind: 'money' },
         { label: 'Items sold', value: '131', kind: 'quantity' },
-        ...(cost
-          ? [
-              { label: 'Cost of goods (HPP)', value: rp(1698575), kind: 'money' as const },
-              { label: 'Gross profit', value: rp(10751425), kind: 'money' as const },
-            ]
-          : []),
+        ...(cost ? [{ label: 'Cost of goods (HPP)', value: rp(1698575), kind: 'money' as const }] : []),
+        ...(cost ? [{ label: 'Gross profit', value: rp(10751425), kind: 'money' as const }] : []),
         { label: 'Operating expenses', value: rp(1850000), kind: 'money' },
         { label: 'Cash spent on stock', value: rp(3685000), kind: 'money' },
-        { label: 'Net revenue', value: rp(10600000), kind: 'money' },
+        ...(cost ? [{ label: 'Net revenue', value: rp(8901425), kind: 'money' as const }] : []),
       ]
     : [
         { label: 'Revenue', value: rp(12450000), kind: 'money' },
@@ -625,7 +621,8 @@ function BusinessPerformance({ inventory }: { inventory: boolean }) {
       </section>
       {inventory ? (
         <DInfoNote variant="info" className="max-w-[80ch]">
-          {t('Stock purchases are not operating expenses. They are shown as cash spent on stock; their cost reaches the report as HPP when the stock is sold or used.')}
+          {t('Stock purchases are not operating expenses. They are shown as cash spent on stock; their cost reaches the report as HPP when the stock is sold or used.')}{' '}
+          {cost ? t('Net revenue is revenue minus HPP and operating expenses.') : t('Gross profit and net revenue use HPP, so they are shown only to users who can see costs.')}
         </DInfoNote>
       ) : null}
     </ReportPage>
@@ -685,7 +682,7 @@ export const reportBoards: Board[] = [
     id: 'R7',
     group: 'Ringkasan kinerja bisnis',
     title: 'Dengan Inventory: pembelian persediaan dipisah',
-    note: 'Pengeluaran operasional tanpa kategori Pembelian persediaan; pembelian stok tampil terpisah; HPP dan laba kotor dengan izin biaya. Pendapatan bersih = pendapatan − pengeluaran operasional (lihat pertanyaan di README).',
+    note: 'Pengeluaran operasional tanpa kategori Pembelian persediaan; pembelian stok tampil terpisah. Dengan izin biaya: HPP, laba kotor, dan pendapatan bersih = pendapatan − HPP − pengeluaran operasional (PO 2026-12-09). Tanpa izin biaya: ketiganya tidak tampil karena HPP bisa dihitung mundur dari pendapatan bersih.',
     costAware: true,
     render: () => <BusinessPerformance inventory />,
   },

@@ -481,6 +481,7 @@ function OpeningBalanceDialog() {
           <LocationSelect />
           <DDatePicker label={t('Balance date')} value="2026-12-01" onChange={() => undefined} />
         </ContextPanel>
+        <DInfoNote variant="info">{t('Each item gets one opening balance per location. Items that already have one are not listed here; change their quantity with an adjustment.')}</DInfoNote>
         <RecordPanel padded={false}>
           <RecordPanelHeader title={t('Items')} count={3} trailing={<DButton variant="ghost" size="sm" leftIcon={<FileSpreadsheet className="size-4" />}>{t('Import from spreadsheet')}</DButton>} />
           <RecordPanelBody>
@@ -744,7 +745,7 @@ export const stockBoards: Board[] = [
     id: 'D2',
     group: 'Dokumen stok',
     title: 'Saldo awal',
-    note: 'DDialog xl, pola RecordPanel seperti Pengeluaran. Biaya per satuan dikonversi ke biaya per satuan dasar. Tanpa izin biaya: tombol menjadi Simpan, menunggu harga.',
+    note: 'DDialog xl, pola RecordPanel seperti Pengeluaran. Satu saldo awal per item per lokasi (PO 2026-12-09): item yang sudah punya saldo awal, termasuk yang Menunggu harga, tidak muncul di pilihan item; koreksi lewat Penyesuaian. Biaya per satuan dikonversi ke biaya per satuan dasar. Tanpa izin biaya: tombol menjadi Simpan, menunggu harga.',
     costAware: true,
     render: () => (
       <DocumentsPage>

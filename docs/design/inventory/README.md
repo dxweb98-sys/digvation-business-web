@@ -37,7 +37,7 @@ The HTML files and `inventory-copy.md` are generated. Do not edit them by hand.
 5. `npm run check:boards [screenshot-folder]`: opens every board in every state, with and without cost access, in ID and EN, at every width of its set (Playwright Chromium; run `npx playwright install chromium` once, or set `CHROME_PATH`). It fails on a console error, a missing copy key, or page-level horizontal scroll.
 6. From the repository root: `pnpm prettier --write docs/design/inventory/*.md`.
 
-Last run: `npm run build` passed (549 copy rows, 547 keys), `npm run typecheck` passed, `check:boards` opened 468 board views without a problem.
+Last run: `npm run build` passed (553 copy rows, 551 keys), `npm run typecheck` passed, `check:boards` opened 472 board views without a problem.
 
 ## Board index
 
@@ -72,6 +72,7 @@ Last run: `npm run build` passed (549 copy rows, 547 keys), `npm run typecheck` 
 | U5   | Receive against an order: partial, in another unit                                         | default                        | n/a                                       |
 | I1   | Import: choose type and file                                                               | default                        | n/a                                       |
 | I2   | Import result: row errors and service materials check                                      | default                        | n/a                                       |
+| I3   | Import opening balances: item that already has one                                         | default                        | n/a                                       |
 | F1   | Finance expense with "Pembelian persediaan" and optional stock reference                   | default                        | n/a                                       |
 
 ### POS Salon (`02-pos.html`)
@@ -127,18 +128,18 @@ Last run: `npm run build` passed (549 copy rows, 547 keys), `npm run typecheck` 
 16. Receipts without cost access (PO, 2026-12-09, option B): a user without `inventory:read-cost` saves a manual receipt or opening balance as "Menunggu harga"; stock does not change yet. A user with cost access opens it from Stock documents, clicks Lengkapi harga, fills in the prices, and posts; stock increases then (D6). A receipt against a purchase order takes the price from the order and is never held (U5, K5). This adds a draft state to receipts and opening balances, so it is pending confirmation in the architecture discussion chat and in `scopes/INVENTORY.md` (affects the stock documents backend unit).
 17. Creating a stock profile lists the services that use the item, with quantity and unit, so the quantities can be confirmed in the right unit (scope, BOM line units).
 18. Material usage (M1, M2) needs `sales:record-material-usage`; the linked adjustment after completion (D5) needs `inventory:adjust`. Low-stock and below-zero notifications go to owner and manager (copy table).
-19. Inventory reports join the existing "Report type" select and reuse the Reports page. With Inventory, Business Performance shows operating expenses without the "Pembelian persediaan" category, cash spent on stock separately, and HPP and gross profit with cost access; net revenue stays revenue minus operating expenses. Without Inventory it is unchanged.
+19. Inventory reports join the existing "Report type" select and reuse the Reports page. With Inventory, Business Performance shows operating expenses without the "Pembelian persediaan" category, cash spent on stock separately, and, with cost access, HPP, gross profit, and net revenue = revenue − HPP − operating expenses (PO, 2026-12-09). Without cost access these three are hidden, because HPP can be worked out from net revenue. Without Inventory the page is unchanged. This changes what net revenue means when Inventory is active; confirm it in `scopes/INVENTORY.md` through the architecture discussion chat.
 20. Every dialog has one header at the top: the `DDialog` title, description, and close button (Backoffice record dialogs use `RecordDialogTitle` in the same slot). Do not put a second title row or a second close button inside the dialog body. The existing POS `SaleLineTaskDialog` renders `DDialog` without a title and then its own header, which shows two close buttons; the Inventory version of that dialog (M1, M2) fixes this.
 21. Buttons with an icon use `leftIcon`. Footer buttons stay on one line and wrap as a group on narrow screens. Unit selects that must always have a value are not clearable. Purchase order lines use the same two-row layout as stock document lines (item and variant, then quantity, unit, price, and line total).
+22. One opening balance per item (or variant) and location (PO, 2026-12-09). An opening balance saved as "Menunggu harga" counts. The opening balance dialog does not list items that already have one (D2); the import rejects those rows with "Item ini sudah punya saldo awal di lokasi ini. Pakai Penyesuaian untuk mengubah jumlah." and imports the rest (I3); the API returns the same message if a second one is posted. A wrong opening balance is corrected with an adjustment or a count.
 
 ## Questions for the product owner
 
 Answered on 2026-12-09: blind count (yes), where a count is posted (by permission, POS or Backoffice), receipts without cost access (option B, "Menunggu harga"), stock settings per variant, unavailable options hidden. The six proposals of draft 3 were accepted as well (stock pill for items in stock, one reason per service line, supplier field hidden without `INVENTORY_PURCHASING`, stock card oldest first); the cancellation question follows the scope (decision 10). See decisions 2, 5, 10, 14, 15, 16.
 
-Still open:
+Also answered on 2026-12-09: one opening balance per item and location (decision 22) and net revenue with Inventory subtracts HPP (decision 19).
 
-1. **Opening balance.** May an opening balance be recorded more than once per item and location (before other movements), or only once? The boards do not restrict it yet.
-2. **Net revenue with Inventory (R7).** The boards keep net revenue as revenue minus operating expenses, now without stock purchases. Should it also subtract HPP?
+Still open: none.
 
 ## Repository facts found while designing
 
