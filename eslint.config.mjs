@@ -13,6 +13,7 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'packages/api/generated/**',
+      'docs/design/**/source/**',
     ],
   },
   eslint.configs.recommended,

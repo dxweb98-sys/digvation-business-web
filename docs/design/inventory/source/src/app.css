@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+@source './';
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  background-color: var(--color-background);
+}
+body.frame {
+  overflow: hidden;
+}
+* {
+  box-sizing: border-box;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Board annotations: design-review chrome only, never part of the product UI. */
+.board-note {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 9999;
+  max-width: 340px;
+  border-radius: 10px;
+  background: #1f2a44;
+  color: #fff;
+  font: 500 11px/1.45 ui-sans-serif, system-ui, sans-serif;
+  padding: 8px 10px;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+/* Shell responsiveness, copied from apps/backoffice/src/app/app.css and apps/operational/src/app/app.css */
+.backoffice-shell__sidebar,
+.operational-shell__sidebar {
+  display: none;
+}
+.backoffice-shell__mobile-navigation,
+.operational-shell__mobile-navigation {
+  display: block;
+}
+.backoffice-shell__header-date,
+.backoffice-shell__header-metadata,
+.backoffice-shell__header-workspace,
+.backoffice-shell__header-status,
+.operational-shell__header-date {
+  display: none;
+}
+@media (min-width: 768px) {
+  .backoffice-shell__sidebar,
+  .operational-shell__sidebar {
+    display: flex;
+    width: 232px;
+  }
+  .backoffice-shell__mobile-navigation,
+  .operational-shell__mobile-navigation {
+    display: none;
+  }
+  .backoffice-shell__header-date,
+  .backoffice-shell__header-metadata {
+    display: block;
+  }
+  .backoffice-shell__header-workspace {
+    display: inline-flex;
+  }
+  .backoffice-shell__header-status {
+    display: flex;
+  }
+  .operational-shell__header-date {
+    display: inline;
+  }
+}
+@media (min-width: 1024px) {
+  .backoffice-shell__sidebar,
+  .operational-shell__sidebar {
+    width: 280px;
+  }
+}
