@@ -479,7 +479,7 @@ function OpeningBalanceDialog() {
       <div className="space-y-4">
         <ContextPanel>
           <LocationSelect />
-          <DDatePicker label={t('Balance date')} value="2026-12-01" onChange={() => undefined} />
+          <DDatePicker label={t('Balance date')} value="2026-12-01" maxDate="2026-12-09" hint={t('For the record only. Stock changes when the document is posted.')} onChange={() => undefined} />
         </ContextPanel>
         <DInfoNote variant="info">{t('Each item gets one opening balance per location. Items that already have one are not listed here; change their quantity with an adjustment.')}</DInfoNote>
         <RecordPanel padded={false}>
@@ -511,7 +511,7 @@ function ReceiptDialog() {
       <div className="space-y-4">
         <ContextPanel>
           <LocationSelect />
-          <DDatePicker label={t('Received on')} value="2026-12-09" onChange={() => undefined} />
+          <DDatePicker label={t('Received on')} value="2026-12-09" maxDate="2026-12-09" hint={t('For the record only. Stock changes when the document is posted.')} onChange={() => undefined} />
           <DSelect
             label={`${t('Supplier')} ${t('(optional)')}`}
             value="abadi"
@@ -584,7 +584,7 @@ function AdjustmentDialog({ linked = false }: { linked?: boolean }) {
             <RecordSectionLabel>{t('Document context')}</RecordSectionLabel>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <LocationSelect />
-              <DDatePicker label={t('Date')} value="2026-12-09" onChange={() => undefined} />
+              <DDatePicker label={t('Date')} value="2026-12-09" maxDate="2026-12-09" hint={t('For the record only. Stock changes when the document is posted.')} onChange={() => undefined} />
             </div>
             <fieldset className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
               <legend className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">{t('Direction')}</legend>
@@ -745,7 +745,7 @@ export const stockBoards: Board[] = [
     id: 'D2',
     group: 'Dokumen stok',
     title: 'Saldo awal',
-    note: 'DDialog xl, pola RecordPanel seperti Pengeluaran. Satu saldo awal per item per lokasi (PO 2026-12-09): item yang sudah punya saldo awal, termasuk yang Menunggu harga, tidak muncul di pilihan item; koreksi lewat Penyesuaian. Biaya per satuan dikonversi ke biaya per satuan dasar. Tanpa izin biaya: tombol menjadi Simpan, menunggu harga.',
+    note: 'DDialog xl, pola RecordPanel seperti Pengeluaran. Tanggal hanya keterangan (PO 2026-12-10): default hari ini, tidak boleh tanggal masa depan, stok bergerak saat posting. Satu saldo awal per item per lokasi (PO 2026-12-09): item yang sudah punya saldo awal, termasuk yang Menunggu harga, tidak muncul di pilihan item; koreksi lewat Penyesuaian. Biaya per satuan dikonversi ke biaya per satuan dasar. Tanpa izin biaya: tombol menjadi Simpan, menunggu harga.',
     costAware: true,
     render: () => (
       <DocumentsPage>
@@ -757,7 +757,7 @@ export const stockBoards: Board[] = [
     id: 'D3',
     group: 'Dokumen stok',
     title: 'Terima stok manual (box, bal ≈, botol)',
-    note: 'Penerimaan tanpa PO. Satuan apa pun; jumlah terukur untuk satuan perkiraan. Tanpa izin biaya: harga tidak tampil dan tombol menjadi Simpan, menunggu harga.',
+    note: 'Penerimaan tanpa PO. Tanggal terima hanya keterangan; stok bertambah saat posting. Pemasok hanya tampil dengan INVENTORY_PURCHASING. Satuan apa pun; jumlah terukur untuk satuan perkiraan. Tanpa izin biaya: harga tidak tampil dan tombol menjadi Simpan, menunggu harga.',
     costAware: true,
     render: () => (
       <DocumentsPage>

@@ -133,7 +133,13 @@ function OptionCard({
   );
 }
 
-function TrackingChoice({ value }: { value: 'PER_TRANSACTION' | 'PERIODIC' | 'NOT_TRACKED' }) {
+function TrackingChoice({
+  value,
+  pending,
+}: {
+  value: 'PER_TRANSACTION' | 'PERIODIC' | 'NOT_TRACKED';
+  pending?: 'PER_TRANSACTION' | 'PERIODIC';
+}) {
   const t = useT();
   return (
     <div className="space-y-3">
@@ -158,9 +164,15 @@ function TrackingChoice({ value }: { value: 'PER_TRANSACTION' | 'PERIODIC' | 'NO
           description={t('No stock is kept. A receipt records the purchase cost only.')}
         />
       </div>
-      <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-        {t('A switch between Per transaction and Periodic takes effect when the next stock count is posted.')}
-      </p>
+      {pending ? (
+        <DInfoNote variant="info" title={t('Waiting: {method}', { method: pending === 'PERIODIC' ? t('Periodic') : t('Per transaction') })}>
+          {t('The new tracking method applies after the next posted stock count that includes this item.')}
+        </DInfoNote>
+      ) : (
+        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+          {t('A switch between Per transaction and Periodic takes effect when the next stock count is posted.')}
+        </p>
+      )}
     </div>
   );
 }
@@ -440,7 +452,7 @@ function StockTabHairColor() {
             variants={t('Variant {variant} at {location}', { variant: '5N', location: 'Nova Kemang' })}
             avg={`${rp(1250)} / g`}
           />
-          <TrackingChoice value="PER_TRANSACTION" />
+          <TrackingChoice value="PER_TRANSACTION" pending="PERIODIC" />
           <UnitsSection
             measure="WEIGHT"
             base="g"
@@ -686,7 +698,7 @@ function SettingsPage() {
     <BackofficeShell active="inventory-settings">
       <BackofficePage>
         <BackofficePageHeader
-          eyebrow={t('Inventory')}
+          eyebrow={t('Configuration')}
           title={t('Inventory settings')}
           description={t('Cost method, where stock work appears in POS, and how stock below zero is handled.')}
         />
@@ -739,7 +751,7 @@ export const catalogBoards: Board[] = [
     id: 'S1',
     group: 'Pengaturan',
     title: 'Pengaturan persediaan',
-    note: 'Halaman baru di Persediaan › Pengaturan persediaan. Release 1 hanya punya satu nilai untuk metode biaya dan penempatan, jadi keduanya tampil sebagai nilai, bukan pilihan. FIFO dan Terpisah disembunyikan sampai tersedia.',
+    note: 'Halaman baru di Konfigurasi › Persediaan (PO, 2026-12-10: pengaturan ada di Konfigurasi, bukan di grup Persediaan). Release 1 hanya punya satu nilai untuk metode biaya dan penempatan, jadi keduanya tampil sebagai nilai, bukan pilihan. FIFO dan Terpisah disembunyikan sampai tersedia.',
     render: () => <SettingsPage />,
   },
   {
@@ -753,7 +765,7 @@ export const catalogBoards: Board[] = [
     id: 'P2',
     group: 'Profil stok di Katalog',
     title: 'Tab Stok: hair colour, pengaturan per varian, satuan dasar terkunci',
-    note: 'Setiap varian punya pelacakan, satuan, dan stok minimum sendiri; pemilih varian di atas, tombol Salin ke varian lain. Rantai tube/box. DSelect nonaktif setelah pergerakan pertama. Biaya rata-rata hilang tanpa izin biaya.',
+    note: 'Setiap varian punya pelacakan, satuan, dan stok minimum sendiri; pemilih varian di atas, tombol Salin ke varian lain. Rantai tube/box. DSelect nonaktif setelah pergerakan pertama. Contoh perubahan pelacakan yang menunggu opname (pendingTrackingMethod). Biaya rata-rata hilang tanpa izin biaya.',
     costAware: true,
     render: () => <StockTabHairColor />,
   },

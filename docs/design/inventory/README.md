@@ -37,7 +37,7 @@ The HTML files and `inventory-copy.md` are generated. Do not edit them by hand.
 5. `npm run check:boards [screenshot-folder]`: opens every board in every state, with and without cost access, in ID and EN, at every width of its set (Playwright Chromium; run `npx playwright install chromium` once, or set `CHROME_PATH`). It fails on a console error, a missing copy key, or page-level horizontal scroll.
 6. From the repository root: `pnpm prettier --write docs/design/inventory/*.md`.
 
-Last run: `npm run build` passed (553 copy rows, 551 keys), `npm run typecheck` passed, `check:boards` opened 472 board views without a problem.
+Last run (Draft 8, 2026-12-10): `npm run build` passed (593 keys), `npm run typecheck` passed.
 
 ## Board index
 
@@ -110,7 +110,7 @@ Last run: `npm run build` passed (553 copy rows, 551 keys), `npm run typecheck` 
 
 ## Decisions taken while designing
 
-1. Backoffice sidebar gets a "Persediaan" group between "Data Master" and "Keuangan": Stok, Dokumen stok, Stok opname, Pesanan pembelian, Pemasok (both only with `INVENTORY_PURCHASING`), Pengaturan persediaan.
+1. Backoffice sidebar gets a "Persediaan" group between "Data Master" and "Keuangan": Stok, Dokumen stok, Stok opname, Pesanan pembelian, Pemasok (both only with `INVENTORY_PURCHASING`). Inventory settings live under "Konfigurasi" as "Persediaan", after Bisnis and Kontrol Akses (PO, 2026-12-10). Each entry appears only when its feature is delivered; the group is hidden while it has no entry.
 2. The stock profile is a new "Stok" tab in the existing Catalog item dialog, for Products only. Each variant has its own tracking, units, and minimum stock per location (PO, 2026-12-09); a variant picker sits at the top of the tab, with "Salin ke varian lain" to copy one variant's settings to others.
 3. The service material row gains a "Satuan" select. Empty means the base unit, with the hint "Kosong berarti satuan dasar (ml)". A chosen packaging unit shows the base amount ("= 30 g per jasa").
 4. One action, one entry point: Opening balance, Adjust stock, and Receive stock start from the Stock documents page; Import starts from the Stock page; purchase orders are created in Backoffice only, and POS receives against them.
@@ -132,6 +132,9 @@ Last run: `npm run build` passed (553 copy rows, 551 keys), `npm run typecheck` 
 20. Every dialog has one header at the top: the `DDialog` title, description, and close button (Backoffice record dialogs use `RecordDialogTitle` in the same slot). Do not put a second title row or a second close button inside the dialog body. The existing POS `SaleLineTaskDialog` renders `DDialog` without a title and then its own header, which shows two close buttons; the Inventory version of that dialog (M1, M2) fixes this.
 21. Buttons with an icon use `leftIcon`. Footer buttons stay on one line and wrap as a group on narrow screens. Unit selects that must always have a value are not clearable. Purchase order lines use the same two-row layout as stock document lines (item and variant, then quantity, unit, price, and line total).
 22. One opening balance per item (or variant) and location (PO, 2026-12-09). An opening balance saved as "Menunggu harga" counts. The opening balance dialog does not list items that already have one (D2); the import rejects those rows with "Item ini sudah punya saldo awal di lokasi ini. Pakai Penyesuaian untuk mengubah jumlah." and imports the rest (I3); the API returns the same message if a second one is posted. A wrong opening balance is corrected with an adjustment or a count.
+23. Document dates are for the record only (PO, 2026-12-10). "Tanggal saldo" (D2), "Tanggal terima" (D3), and "Tanggal" (D4) default to today, cannot be in the future, appear in the document list and detail, and set the year of the document number. Stock moves when the document is posted; the stock card, average cost, and stock count use the posting time. The date field hint says so.
+24. A tracking method change between Per transaction and Periodic on an item that already has stock movements waits for the next posted stock count that includes the item (scope). The Stock tab shows it as an info note "Menunggu: {method}" (P2).
+25. Stock count rules (PO, 2026-12-10): posting is refused until every item has a counted quantity (enter 0 for items not found); a periodic item counted above its system quantity is recorded as a count variance, not as negative usage; cancelling a count needs `inventory:count-post`. The count list shows "Semua item" for a count of every tracked item at the location, otherwise the categories of the chosen items (C1).
 
 ## Questions for the product owner
 

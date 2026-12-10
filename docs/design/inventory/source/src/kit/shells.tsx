@@ -113,12 +113,6 @@ function BackofficeNavigation({
                     { key: 'suppliers', label: t('Suppliers'), icon: Truck, added: true },
                   ]
                 : []),
-              {
-                key: 'inventory-settings',
-                label: t('Inventory settings'),
-                icon: Settings2,
-                added: true,
-              },
             ],
           },
         ]
@@ -142,6 +136,9 @@ function BackofficeNavigation({
       items: [
         { key: 'business', label: t('Business'), icon: Building2 },
         { key: 'access', label: t('Access Control'), icon: CircleUserRound },
+        ...(inventory
+          ? [{ key: 'inventory-settings', label: t('Inventory'), icon: Settings2, added: true }]
+          : []),
       ],
     },
   ];
