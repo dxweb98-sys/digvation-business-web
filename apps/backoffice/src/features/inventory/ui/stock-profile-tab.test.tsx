@@ -12,6 +12,13 @@ import type { CatalogApi, Item, Variant } from '../../catalog/api/catalog-api';
 import { CatalogItemDialog } from '../../catalog/item-editor/ui/catalog-item-dialog';
 import type { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import type { InventoryApi, StockProfile } from '../api/inventory-api';
+import type * as ItemStockStripModule from './item-stock-strip';
+
+// The stock strip reads balances through the Runtime providers; the Stok tab rules are tested here.
+vi.mock('./item-stock-strip', async (original) => ({
+  ...(await original<typeof ItemStockStripModule>()),
+  ItemStockStrip: () => null,
+}));
 
 vi.mock('../../../auth/backoffice-auth-context', () => ({
   useBackofficeAuth: () => ({ status: 'authenticated', session: null }),
@@ -53,6 +60,7 @@ const variant = (id: string, name: string): Variant => ({
 });
 
 const savedProfile = (overrides: Partial<StockProfile> = {}): StockProfile => ({
+  openingBalances: [],
   id: 'p-5n',
   catalogItemId: 'item-1',
   catalogVariantId: 'v-5n',
@@ -61,6 +69,7 @@ const savedProfile = (overrides: Partial<StockProfile> = {}): StockProfile => ({
   trackingMethod: 'PERIODIC',
   version: 2,
   locked: false,
+  pendingTrackingMethod: null,
   units: [
     {
       id: 'u-pack',
@@ -194,6 +203,8 @@ describe('Catalog item Stok tab', () => {
       fireEvent.click(dialog.getByRole('button', { name: 'Lacak stok' }));
     });
     expect(dialog.getByText(/belum punya pergerakan stok/)).toBeTruthy();
+    expect(dialog.getByLabelText('Stok saat ini')).toBeTruthy();
+    expect(dialog.getByRole('button', { name: 'Simpan pengaturan stok' })).toBeTruthy();
     act(() => {
       fireEvent.click(dialog.getByText('Periodik'));
     });
@@ -224,6 +235,24 @@ describe('Catalog item Stok tab', () => {
     expect(dialog.queryByRole('button', { name: 'Tambah satuan kemasan' })).toBeNull();
     expect(dialog.queryByRole('button', { name: 'Hapus satuan' })).toBeNull();
     expect((dialog.getAllByLabelText('Nama satuan')[0] as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('shows the pending tracking method note until the next posted count', async () => {
+    const dialog = renderDialog({
+      inventory: {
+        api: inventoryApi([
+          savedProfile({ catalogVariantId: null, pendingTrackingMethod: 'PER_TRANSACTION' }),
+        ]),
+        canConfigure: true,
+      },
+    });
+    await openStockTab(dialog);
+    expect(await dialog.findByText('Menunggu: Per transaksi')).toBeTruthy();
+    expect(
+      dialog.getByText(
+        'Metode pelacakan baru berlaku setelah hitung stok berikutnya yang memuat item ini diselesaikan.',
+      ),
+    ).toBeTruthy();
   });
 
   it('picks a variant and copies its settings to another variant', async () => {

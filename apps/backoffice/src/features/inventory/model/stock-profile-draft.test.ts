@@ -42,6 +42,7 @@ const unit = (
 });
 
 const profile = (overrides: Partial<StockProfile> = {}): StockProfile => ({
+  openingBalances: [],
   id: 'p-1',
   catalogItemId: 'item-1',
   catalogVariantId: null,
@@ -50,6 +51,7 @@ const profile = (overrides: Partial<StockProfile> = {}): StockProfile => ({
   trackingMethod: 'PERIODIC',
   version: 3,
   locked: false,
+  pendingTrackingMethod: null,
   units: [
     unit('u-pack', 'pack', '20', { standard: 'pcs' }),
     unit('u-karton', 'karton', '12', { unit: 'u-pack' }),

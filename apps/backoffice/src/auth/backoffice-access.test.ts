@@ -178,6 +178,26 @@ describe('Inventory settings access', () => {
     access: { ...session.access, products },
   });
 
+  it('keeps stock navigation, count posting, and cost visibility permission scoped', () => {
+    const counter = withProducts(backofficeSessionWith('inventory:count'), ['INVENTORY']);
+    const reviewer = withProducts(backofficeSessionWith('inventory:count-post'), ['INVENTORY']);
+    const reader = withProducts(backofficeSessionWith('inventory:read'), ['INVENTORY']);
+    const costReader = withProducts(
+      backofficeSessionWith('inventory:read', 'inventory:read-cost'),
+      ['INVENTORY'],
+    );
+    expect(canAccessBackoffice(counter, 'inventoryHome')).toBe(true);
+    expect(canAccessBackoffice(counter, 'inventoryStock')).toBe(false);
+    expect(canAccessBackoffice(counter, 'inventoryCounts')).toBe(true);
+    expect(canPerformBackofficeAction(counter, 'postStockCount')).toBe(false);
+    expect(canPerformBackofficeAction(reviewer, 'postStockCount')).toBe(true);
+    expect(canPerformBackofficeAction(reader, 'readStockCost')).toBe(false);
+    expect(canPerformBackofficeAction(costReader, 'readStockCost')).toBe(true);
+    expect(canAccessBackoffice(backofficeSessionWith('inventory:count'), 'inventoryHome')).toBe(
+      false,
+    );
+  });
+
   it('needs the INVENTORY grant and inventory:read', () => {
     const reader = backofficeSessionWith('inventory:read');
     expect(

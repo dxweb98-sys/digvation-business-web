@@ -121,12 +121,18 @@ export function RecordInfoTile({
   value,
   icon,
   mono = false,
+  hint,
+  tone,
   className = '',
 }: {
   label: string;
   value: ReactNode;
   icon?: ReactNode;
   mono?: boolean;
+  /** Muted line under the value. */
+  hint?: ReactNode | undefined;
+  /** Colours the value for a warning or a problem (stock below minimum or below zero). */
+  tone?: 'danger' | 'warning' | undefined;
   className?: string;
 }) {
   const empty = value === null || value === undefined || value === '';
@@ -140,11 +146,20 @@ export function RecordInfoTile({
       </div>
       <div
         className={`mt-1.5 break-words text-sm font-semibold ${
-          empty ? 'text-[var(--color-text-muted)]' : 'text-[var(--color-text)]'
+          empty
+            ? 'text-[var(--color-text-muted)]'
+            : tone === 'danger'
+              ? 'text-[var(--color-danger)]'
+              : tone === 'warning'
+                ? 'text-[var(--color-warning)]'
+                : 'text-[var(--color-text)]'
         } ${mono && !empty ? 'font-mono' : ''}`}
       >
         {empty ? EMPTY_VALUE : value}
       </div>
+      {hint ? (
+        <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{hint}</p>
+      ) : null}
     </div>
   );
 }

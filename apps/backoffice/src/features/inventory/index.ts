@@ -8,3 +8,6 @@ export {
 export { StockProfileTab, type StockLocation } from './ui/stock-profile-tab';
 export { inventoryFailure } from './model/inventory-errors';
 export { useInventoryLocalization } from './localization/use-inventory-localization';
+export { StockPage } from './ui/stock-page';
+export { StockDocumentsPage } from './ui/stock-documents-page';
+export { StockCountsPage } from './ui/stock-counts-page';

@@ -30,6 +30,7 @@ import {
 import { MEASURE_TYPES, STANDARD_UNITS } from '../model/stock-units';
 import { unitChainLines } from '../model/unit-chain';
 import { CopyStockSettingsDialog } from './copy-stock-settings-dialog';
+import { ItemStockStrip, PendingTrackingNote } from './item-stock-strip';
 
 export interface StockLocation {
   id: string;
@@ -567,6 +568,8 @@ export function StockProfileTab({
 }) {
   const { copy } = useInventoryLocalization();
   const [copyOpen, setCopyOpen] = useState(false);
+  const [openingQuantities, setOpeningQuantities] = useState<Record<string, string>>({});
+  const [savingProfile, setSavingProfile] = useState(false);
   const hasVariants = targets.some((target) => target.variantId !== null);
   const target = targets.find((candidate) => candidate.key === activeTarget) ?? targets[0];
 
@@ -588,12 +591,52 @@ export function StockProfileTab({
             )}
           </DInfoNote>
         )}
+        {draft.profile ? (
+          <ItemStockStrip
+            profile={draft.profile}
+            quantity={openingQuantities[target.key] ?? ''}
+            onQuantityChange={(value) =>
+              setOpeningQuantities((current) => ({ ...current, [target.key]: value }))
+            }
+          />
+        ) : (
+          <div className="space-y-3">
+            <DDecimalInput
+              label={copy('Current stock')}
+              value={openingQuantities[target.key] ?? ''}
+              scale={4}
+              onValueChange={(value) =>
+                setOpeningQuantities((current) => ({ ...current, [target.key]: value }))
+              }
+            />
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {copy('Save stock settings first, then confirm opening stock separately.')}
+            </p>
+            {!readOnly ? (
+              <DButton
+                variant="outline"
+                loading={savingProfile}
+                disabled={stock.hasIssues}
+                onClick={() => {
+                  setSavingProfile(true);
+                  void stock
+                    .saveAll()
+                    .catch((error) => onCopyFailed(error, draftBaseUnit(draft)))
+                    .finally(() => setSavingProfile(false));
+                }}
+              >
+                {copy('Save stock settings')}
+              </DButton>
+            ) : null}
+          </div>
+        )}
         <TrackingChoice
           targetKey={target.key}
           value={draft.trackingMethod}
           readOnly={readOnly}
           onChange={(trackingMethod) => stock.setDraft(target.key, { ...draft, trackingMethod })}
         />
+        <PendingTrackingNote profile={draft.profile} />
         <UnitsSection
           draft={draft}
           readOnly={readOnly}
