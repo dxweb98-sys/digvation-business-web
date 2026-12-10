@@ -25,6 +25,11 @@ export interface SessionEntitlementHierarchy {
       readonly selling: { readonly PRODUCT: boolean; readonly SERVICE: boolean };
       readonly features: { readonly PRODUCT_COMMISSION: boolean };
     };
+    /** Additive: Runtime versions before Inventory do not project it. */
+    readonly INVENTORY?: {
+      readonly enabled: boolean;
+      readonly features: { readonly PURCHASING: boolean; readonly TRANSFER: boolean };
+    };
   };
   readonly modules: {
     readonly ORGANIZATION?: { readonly MULTI_BRANCH: boolean };

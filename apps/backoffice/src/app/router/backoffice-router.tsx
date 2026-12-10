@@ -31,6 +31,7 @@ import { EmployeesPage } from '../../modules/workforce';
 import { MembersPage } from '../../modules/membership';
 import { FinancialAccountsPage } from '../../features/financial-accounts';
 import { ExpensesPage } from '../../features/expenses';
+import { InventorySettingsPage } from '../../features/inventory';
 import { TransactionHistoryPage } from '../../features/transaction-history';
 import { ReportsPage } from '../../features/reporting';
 import { ActivityPage } from '../../features/activity';
@@ -111,6 +112,10 @@ export const backofficeRouter = createBrowserRouter([
                 element: <FinancialAccountsPage />,
               },
             ],
+          },
+          {
+            element: <AuthorizedRoute capability="inventorySettings" />,
+            children: [{ path: '/inventory/settings', element: <InventorySettingsPage /> }],
           },
           {
             element: <AuthorizedRoute capability="expenses" />,

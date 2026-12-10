@@ -686,7 +686,7 @@ function SettingsPage() {
     <BackofficeShell active="inventory-settings">
       <BackofficePage>
         <BackofficePageHeader
-          eyebrow={t('Inventory')}
+          eyebrow={t('Configuration')}
           title={t('Inventory settings')}
           description={t('Cost method, where stock work appears in POS, and how stock below zero is handled.')}
         />
@@ -739,7 +739,7 @@ export const catalogBoards: Board[] = [
     id: 'S1',
     group: 'Pengaturan',
     title: 'Pengaturan persediaan',
-    note: 'Halaman baru di Persediaan › Pengaturan persediaan. Release 1 hanya punya satu nilai untuk metode biaya dan penempatan, jadi keduanya tampil sebagai nilai, bukan pilihan. FIFO dan Terpisah disembunyikan sampai tersedia.',
+    note: 'Halaman baru di Konfigurasi › Persediaan (PO, 2026-12-10: pengaturan ada di Konfigurasi, bukan di grup Persediaan). Release 1 hanya punya satu nilai untuk metode biaya dan penempatan, jadi keduanya tampil sebagai nilai, bukan pilihan. FIFO dan Terpisah disembunyikan sampai tersedia.',
     render: () => <SettingsPage />,
   },
   {

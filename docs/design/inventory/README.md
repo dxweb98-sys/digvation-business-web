@@ -110,7 +110,7 @@ Last run: `npm run build` passed (553 copy rows, 551 keys), `npm run typecheck` 
 
 ## Decisions taken while designing
 
-1. Backoffice sidebar gets a "Persediaan" group between "Data Master" and "Keuangan": Stok, Dokumen stok, Stok opname, Pesanan pembelian, Pemasok (both only with `INVENTORY_PURCHASING`), Pengaturan persediaan.
+1. Backoffice sidebar gets a "Persediaan" group between "Data Master" and "Keuangan": Stok, Dokumen stok, Stok opname, Pesanan pembelian, Pemasok (both only with `INVENTORY_PURCHASING`). Inventory settings live under "Konfigurasi" as "Persediaan", after Bisnis and Kontrol Akses (PO, 2026-12-10). Each entry appears only when its feature is delivered; the group is hidden while it has no entry.
 2. The stock profile is a new "Stok" tab in the existing Catalog item dialog, for Products only. Each variant has its own tracking, units, and minimum stock per location (PO, 2026-12-09); a variant picker sits at the top of the tab, with "Salin ke varian lain" to copy one variant's settings to others.
 3. The service material row gains a "Satuan" select. Empty means the base unit, with the hint "Kosong berarti satuan dasar (ml)". A chosen packaging unit shows the base amount ("= 30 g per jasa").
 4. One action, one entry point: Opening balance, Adjust stock, and Receive stock start from the Stock documents page; Import starts from the Stock page; purchase orders are created in Backoffice only, and POS receives against them.
