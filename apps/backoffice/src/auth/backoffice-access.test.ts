@@ -171,3 +171,57 @@ describe('Backoffice effective permission access', () => {
     expect(canAccessBackoffice(operationalOnly, 'dashboard')).toBe(false);
   });
 });
+
+describe('Inventory settings access', () => {
+  const withProducts = (session: AuthSession, products: string[]): AuthSession => ({
+    ...session,
+    access: { ...session.access, products },
+  });
+
+  it('needs the INVENTORY grant and inventory:read', () => {
+    const reader = backofficeSessionWith('inventory:read');
+    expect(
+      canAccessBackoffice(withProducts(reader, ['POS', 'INVENTORY']), 'inventorySettings'),
+    ).toBe(true);
+    expect(canAccessBackoffice(withProducts(reader, ['POS']), 'inventorySettings')).toBe(false);
+    expect(
+      canAccessBackoffice(
+        withProducts(backofficeSessionWith('catalog:read'), ['POS', 'INVENTORY']),
+        'inventorySettings',
+      ),
+    ).toBe(false);
+  });
+
+  it('respects a disabled INVENTORY product in the entitlement hierarchy', () => {
+    const session = withProducts(backofficeSessionWith('inventory:read'), ['INVENTORY']);
+    const disabled = {
+      ...session,
+      access: {
+        ...session.access,
+        entitlements: {
+          products: {
+            POS: {
+              enabled: true,
+              selling: { PRODUCT: true, SERVICE: true },
+              features: { PRODUCT_COMMISSION: false },
+            },
+            INVENTORY: { enabled: false, features: { PURCHASING: false, TRANSFER: false } },
+          },
+        },
+      },
+    } as unknown as AuthSession;
+    expect(canAccessBackoffice(disabled, 'inventorySettings')).toBe(false);
+  });
+
+  it('separates configure from read', () => {
+    const reader = backofficeSessionWith('inventory:read');
+    expect(canPerformBackofficeAction(reader, 'readInventory')).toBe(true);
+    expect(canPerformBackofficeAction(reader, 'configureInventory')).toBe(false);
+    expect(
+      canPerformBackofficeAction(
+        backofficeSessionWith('inventory:read', 'inventory:configure'),
+        'configureInventory',
+      ),
+    ).toBe(true);
+  });
+});

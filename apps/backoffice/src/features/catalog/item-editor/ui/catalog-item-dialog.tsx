@@ -1,5 +1,17 @@
-import { DBadge, DDialog } from '@digvation/ui';
+import { DBadge, DDialog, useToast } from '@digvation/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { isSessionExpiredError } from '../../../../auth/backoffice-auth-context';
+import {
+  ITEM_TARGET_KEY,
+  StockProfileTab,
+  inventoryFailure,
+  useInventoryLocalization,
+  useItemStockProfiles,
+  type InventoryApi,
+  type StockLocation,
+  type StockTarget,
+} from '../../../inventory';
 import { useCatalogItemEditorData } from '../api/use-catalog-item-editor-data';
 import { useCatalogItemEditorSave } from '../api/use-catalog-item-editor-save';
 import { useServiceComposition } from '../api/use-service-composition';
@@ -19,6 +31,8 @@ import { CatalogPanel, DialogFooter, Status } from '../../ui/catalog-shared';
 import { CatalogTabs } from '../../ui/catalog-tabs';
 import { editableAmount } from '../model/variant-price-draft';
 
+type EditorTab = 'additional' | 'pricing' | 'composition' | 'stock';
+
 export function CatalogItemDialog({
   item,
   categories,
@@ -35,6 +49,7 @@ export function CatalogItemDialog({
   canEditComposition,
   canSellProducts = true,
   canSellServices = true,
+  inventory,
   onClose,
   onSaved,
 }: {
@@ -53,6 +68,14 @@ export function CatalogItemDialog({
   canEditComposition: boolean;
   canSellProducts?: boolean;
   canSellServices?: boolean;
+  /** Present only with the INVENTORY grant and inventory:read: adds the Stok tab to Products. */
+  inventory?:
+    | {
+        api: InventoryApi;
+        canConfigure: boolean;
+        locations: readonly StockLocation[];
+      }
+    | undefined;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -60,14 +83,14 @@ export function CatalogItemDialog({
   const editorIdentity = item === undefined ? 'closed' : item === null ? 'new' : item.id;
   const [editorTabState, setEditorTabState] = useState<{
     identity: string;
-    value: 'additional' | 'pricing' | 'composition';
+    value: EditorTab;
   }>({
     identity: editorIdentity,
     value: 'additional',
   });
   const activeEditorTab =
     editorTabState.identity === editorIdentity ? editorTabState.value : 'additional';
-  const setActiveEditorTab = (value: 'additional' | 'pricing' | 'composition') => {
+  const setActiveEditorTab = (value: EditorTab) => {
     setEditorTabState({ identity: editorIdentity, value });
   };
   const { copy, formatMoney } = useCatalogLocalization();
@@ -225,6 +248,43 @@ export function CatalogItemDialog({
     [categories, item?.categoryId],
   );
 
+  const { showToast } = useToast();
+  const { copy: inventoryCopy } = useInventoryLocalization();
+  const showStock = Boolean(inventory && item && item.type === 'PRODUCT');
+  const stockEditable = Boolean(showStock && inventory?.canConfigure);
+  const stockVariants = useQuery({
+    queryKey: ['catalog', 'variants', item?.id ?? 'new'],
+    queryFn: () => api.listVariants(item!.id),
+    enabled: showStock,
+  });
+  // Runtime requires a profile per variant once an item has variants (any status).
+  const stockTargets = useMemo<StockTarget[]>(() => {
+    if (!item || !stockVariants.data) return [];
+    const variants = stockVariants.data.items;
+    return variants.length
+      ? variants.map((variant) => ({ key: variant.id, variantId: variant.id, name: variant.name }))
+      : [{ key: ITEM_TARGET_KEY, variantId: null, name: item.name }];
+  }, [item, stockVariants.data]);
+  const stock = useItemStockProfiles({
+    api: inventory?.api as InventoryApi,
+    itemId: item?.id ?? null,
+    targets: stockTargets,
+    enabled: showStock,
+  });
+  const [stockTarget, setStockTarget] = useState(ITEM_TARGET_KEY);
+  const [stockIssues, setStockIssues] = useState(false);
+  const [stockSaving, setStockSaving] = useState(false);
+  const activeStockTarget = stockTargets.some((target) => target.key === stockTarget)
+    ? stockTarget
+    : (stockTargets[0]?.key ?? ITEM_TARGET_KEY);
+  const showStockFailure = (error: unknown) => {
+    if (isSessionExpiredError(error)) return;
+    const baseUnit = stock.saved.get(activeStockTarget)?.baseUnit ?? '';
+    const failure = inventoryFailure(error, inventoryCopy, baseUnit);
+    showToast({ variant: failure.conflict ? 'warning' : 'danger', title: failure.message });
+    if (failure.conflict) void stock.refresh(stock.dirtyKeys);
+  };
+
   const save = useCatalogItemEditorSave({
     item,
     editor,
@@ -292,9 +352,32 @@ export function CatalogItemDialog({
               return;
             }
 
+            if (stockEditable && stock.dirty) {
+              if (stock.hasIssues) {
+                setStockIssues(true);
+                setActiveEditorTab('stock');
+                return;
+              }
+              void (async () => {
+                setStockSaving(true);
+                try {
+                  await stock.saveAll();
+                  showToast({ variant: 'success', title: inventoryCopy('Stock profile saved.') });
+                } catch (error) {
+                  setActiveEditorTab('stock');
+                  showStockFailure(error);
+                  return;
+                } finally {
+                  setStockSaving(false);
+                }
+                await save();
+              })();
+              return;
+            }
+
             void save();
           }}
-          disabled={saving || !name.trim()}
+          disabled={saving || stockSaving || !name.trim()}
         />
       }
     >
@@ -326,11 +409,31 @@ export function CatalogItemDialog({
               ...(showComposition
                 ? [{ value: 'composition' as const, label: copy('Service materials') }]
                 : []),
+              ...(showStock ? [{ value: 'stock' as const, label: inventoryCopy('Stock') }] : []),
             ]}
             onChange={setActiveEditorTab}
           />
 
-          {activeEditorTab === 'composition' && showComposition ? (
+          {activeEditorTab === 'stock' && showStock ? (
+            <div role="tabpanel" aria-label={inventoryCopy('Stock')}>
+              <StockProfileTab
+                stock={stock}
+                targets={stockTargets}
+                locations={inventory?.locations ?? []}
+                readOnly={!stockEditable || stockSaving}
+                showIssues={stockIssues}
+                activeTarget={activeStockTarget}
+                onActiveTargetChange={setStockTarget}
+                onCopied={(count) =>
+                  showToast({
+                    variant: 'success',
+                    title: inventoryCopy('Stock settings copied to {count} variants.', { count }),
+                  })
+                }
+                onCopyFailed={(error) => showStockFailure(error)}
+              />
+            </div>
+          ) : activeEditorTab === 'composition' && showComposition ? (
             <div role="tabpanel" aria-label={copy('Service materials')}>
               <CatalogItemCompositionSection
                 composition={editor.composition}

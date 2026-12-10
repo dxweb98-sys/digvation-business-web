@@ -20,6 +20,7 @@ import {
   UserCircle,
   UsersRound,
   ContactRound,
+  Settings2,
   WalletCards,
   type LucideIcon,
   ChevronDown,
@@ -125,6 +126,13 @@ const navigationSections: ReadonlyArray<{
         to: '/access-control',
         icon: CircleUserRound,
         capability: 'accessControl',
+      },
+      // Inventory settings live under Konfigurasi (PO, 2026-12-10).
+      {
+        label: 'inventory',
+        to: '/inventory/settings',
+        icon: Settings2,
+        capability: 'inventorySettings',
       },
     ],
   },

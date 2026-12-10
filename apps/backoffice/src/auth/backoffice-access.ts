@@ -10,6 +10,7 @@ export type BackofficeCapability =
   | 'employees'
   | 'memberships'
   | 'customers'
+  | 'inventorySettings'
   | 'attendance'
   | 'finance'
   | 'expenses'
@@ -23,6 +24,8 @@ export type BackofficeCapability =
 
 export type BackofficeAction =
   | 'createRole'
+  | 'readInventory'
+  | 'configureInventory'
   | 'updateRole'
   | 'manageRolePermissions'
   | 'viewUsers'
@@ -91,6 +94,7 @@ const capabilityPermissions: Record<BackofficeCapability, PermissionRequirement>
   employees: { allOf: ['employees:read'] },
   memberships: { allOf: ['membership:read'] },
   customers: { allOf: ['customers:read'] },
+  inventorySettings: { allOf: ['inventory:read'] },
   attendance: { allOf: ['attendance:read'] },
   finance: { allOf: ['payments:read'] },
   expenses: { allOf: ['expenses:read'] },
@@ -111,6 +115,8 @@ const capabilityPermissions: Record<BackofficeCapability, PermissionRequirement>
 
 const actionPermissions: Record<BackofficeAction, readonly string[]> = {
   createRole: ['roles:create'],
+  readInventory: ['inventory:read'],
+  configureInventory: ['inventory:configure'],
   updateRole: ['roles:update'],
   manageRolePermissions: ['roles:permissions'],
   viewUsers: ['users:read'],
@@ -167,6 +173,9 @@ export function canAccessBackoffice(
   // must not expose an empty Reports page.
   if (capability === 'reports')
     return REPORT_CATALOG.some(({ type }) => canAccessReport(session, type));
+  // Inventory follows the INVENTORY grant alone; without it Backoffice stays exactly as today.
+  if (capability === 'inventorySettings' && !hasSessionFeature(session.access, 'INVENTORY'))
+    return false;
   if (capability === 'customers' && !session.access.foundations.includes('CUSTOMER_IDENTITY'))
     return false;
   // Employee management belongs to the shared Workforce foundation,

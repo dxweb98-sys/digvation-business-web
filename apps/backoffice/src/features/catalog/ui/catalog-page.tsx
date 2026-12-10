@@ -32,6 +32,8 @@ import { CatalogItemDetailDialog } from './catalog-item-detail-dialog';
 import { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import { CatalogItemThumbnail } from './catalog-item-thumbnail';
 import { useCatalogLocalization } from '../localization/use-catalog-localization';
+import { useBusinessLocation } from '../../../app/providers/business-location-context';
+import { InventoryApi } from '../../inventory';
 import { PriceLabel, Status, humanize } from './catalog-shared';
 
 type ItemFilterState = {
@@ -104,6 +106,28 @@ export function CatalogPage() {
           ? 'SERVICE'
           : null;
   const canViewLoyalty = hasLoyaltyCapability && can('viewLoyalty');
+  const { locations: accessibleLocations } = useBusinessLocation();
+  const inventoryApi = useMemo(
+    () => new InventoryApi(createApiClient(apiBaseUrl)),
+    [apiBaseUrl, createApiClient],
+  );
+  // Entitlement, not business type, decides: the Stok tab needs the INVENTORY grant and inventory:read.
+  const inventory = useMemo(
+    () =>
+      session && hasSessionFeature(session.access, 'INVENTORY') && can('readInventory')
+        ? {
+            api: inventoryApi,
+            canConfigure: can('configureInventory'),
+            locations: accessibleLocations.map((location) => ({
+              id: location.id,
+              name: location.name ?? location.displayName ?? location.code,
+            })),
+          }
+        : undefined,
+    // `can` reads the session only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session, inventoryApi, accessibleLocations],
+  );
   const canConfigureLoyalty = hasLoyaltyCapability && can('configureLoyalty');
 
   const categoryOptions = useQuery({
@@ -418,6 +442,7 @@ export function CatalogPage() {
         canEditComposition={canSellServices && canConfigureComposition && can('updateCatalog')}
         canSellProducts={canSellProducts}
         canSellServices={canSellServices}
+        inventory={inventory}
         onClose={() => setItem(undefined)}
         onSaved={refreshItems}
       />

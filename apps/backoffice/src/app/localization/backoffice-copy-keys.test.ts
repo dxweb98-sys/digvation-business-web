@@ -5,6 +5,7 @@ import { catalogCopy } from '../../features/catalog/localization/catalog-copy';
 import { catalogItemStatusHint } from '../../features/catalog/item-editor/model/catalog-item-status-hint';
 import { sellingModelCopy } from '../../features/catalog/model/catalog-selling';
 import { expensesCopy } from '../../features/expenses/localization/expenses-copy';
+import { inventoryCopy } from '../../features/inventory/localization/inventory-copy';
 import { financialAccountsCopy } from '../../features/financial-accounts/localization/financial-accounts-copy';
 import { reportingCopy } from '../../features/reporting/localization/reporting-copy';
 import { transactionHistoryCopy } from '../../features/transaction-history/localization/transaction-history-copy';
@@ -29,6 +30,7 @@ const featureScopes: Array<{ folder: string; hook: string; dictionary: Dictionar
     hook: 'useFinancialAccountsLocalization',
     dictionary: financialAccountsCopy,
   },
+  { folder: 'features/inventory/', hook: 'useInventoryLocalization', dictionary: inventoryCopy },
   { folder: 'features/reporting/', hook: 'useReportingLocalization', dictionary: reportingCopy },
   {
     folder: 'features/transaction-history/',

@@ -7,6 +7,7 @@ import type { SessionAccess } from './auth.types';
  */
 export type SessionFeature =
   | 'POS'
+  | 'INVENTORY'
   | 'MULTI_BRANCH'
   | 'EMPLOYEE_WORKFORCE'
   | 'POS_PRODUCT_SALES'
@@ -25,6 +26,12 @@ export type SessionFeature =
 export function hasSessionFeature(access: SessionAccess, feature: SessionFeature): boolean {
   const pos = access.products.includes('POS');
   if (feature === 'POS') return pos && (access.entitlements?.products.POS.enabled ?? true);
+  // Inventory is a separate product grant; a session without it never shows Inventory.
+  if (feature === 'INVENTORY')
+    return (
+      access.products.includes('INVENTORY') &&
+      (access.entitlements?.products.INVENTORY?.enabled ?? true)
+    );
   // Insights are part of the dashboard baseline, still subject to report RBAC.
   if (feature === 'BUSINESS_ANALYTICS') return true;
   if (feature === 'CATALOG_SERVICE_COMPOSITION') {
