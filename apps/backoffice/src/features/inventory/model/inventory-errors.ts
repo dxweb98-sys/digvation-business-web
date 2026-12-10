@@ -14,7 +14,7 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   STOCK_PROFILE_PRODUCT_REQUIRED: 'Only Products can have stock. Services use materials instead.',
   STOCK_PROFILE_VARIANT_REQUIRED: 'This item has variants. Set up stock for each variant.',
   STOCK_PROFILE_LOCKED:
-    "This stock profile can't be deleted because the item already has stock movements.",
+    "This stock profile can't be deleted because the item already has stock movements or stock documents.",
   UNIT_LOCKED: "This unit is used in posted stock documents and can't be changed.",
   STOCK_UNIT_NOT_FOUND: 'This unit does not exist for this item.',
   UNIT_NAME_INVALID: 'Enter a unit name of up to 32 characters.',
@@ -26,11 +26,54 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   BASE_UNIT_LOCKED: 'The measure is locked because this item already has stock movements.',
   UNIT_CHAIN_LOOP: 'A unit cannot refer back to itself. Check the Of unit column.',
   UNIT_QUANTITY_INVALID: 'Contains must be greater than zero, with up to 4 decimals. Example: 60',
+  // Stock documents and counts (DIG-264)
+  OPENING_BALANCE_EXISTS:
+    'This item already has an opening balance at this location. Use an adjustment to change the quantity.',
+  STOCK_PRICE_NOT_PERMITTED:
+    'You cannot enter purchase prices. Save the document as waiting for price.',
+  STOCK_PRICE_REQUIRED: 'Fill in the price. Example: 85000',
+  STOCK_PRICE_INVALID: 'Price must be greater than zero. Example: 750000',
+  STOCK_DOCUMENT_PRICE_MISSING: 'Fill in the price of every line before posting.',
+  STOCK_NOT_TRACKED: 'This item is not tracked in stock.',
+  STOCK_MEASURED_QUANTITY_NOT_APPROXIMATE:
+    'A measured amount can only replace an approximate unit.',
+  STOCK_DOCUMENT_LINE_DUPLICATE: 'Each item can appear only once in a document.',
+  STOCK_LOCATION_INVALID: 'Choose an active location of this business.',
+  STOCK_DOCUMENT_POSTED: 'This stock document is already posted and cannot be changed.',
+  STOCK_DOCUMENT_NOT_FOUND: 'This stock document does not exist.',
+  STOCK_DOCUMENT_LINE_NOT_FOUND: 'This line is not part of this stock document.',
+  STOCK_DOCUMENT_DATE_IN_FUTURE: 'The date cannot be in the future.',
+  STOCK_COUNT_NOT_FOUND: 'This stock count does not exist.',
+  STOCK_COUNT_LINE_NOT_FOUND: 'This item is not part of this stock count.',
+  STOCK_COUNT_ENTRY_DUPLICATE: 'Enter each item once.',
+  STOCK_COUNT_ITEM_INVALID: 'Choose tracked items of this business.',
+  STOCK_COUNT_EMPTY: 'Choose at least one tracked item to count.',
+  STOCK_COUNT_INCOMPLETE: 'Enter a counted quantity for every item before posting.',
+  STOCK_COUNT_CONFIRMATION_REQUIRED: 'Confirm the variances before posting.',
+};
+
+/**
+ * Codes with more than one Runtime message: the English message picks the copy row, and an
+ * unknown message falls back to the first row.
+ */
+const MESSAGES_BY_CODE: Record<string, readonly string[]> = {
+  STOCK_LINE_UNIT_INVALID: [
+    'This unit does not exist for this item.',
+    'Choose one unit for this line.',
+  ],
+  STOCK_LINE_QUANTITY_INVALID: ['Quantity must be greater than zero.', 'Quantity is too large.'],
+  STOCK_COUNT_STATE_INVALID: [
+    'This stock count is already posted and cannot be changed.',
+    'This stock count is cancelled.',
+    'This stock count is not in the right step for this action.',
+  ],
 };
 
 export interface InventoryFailure {
   code: string;
   message: string;
+  /** Runtime error details, for example ADJUSTMENT_BELOW_ZERO {stockProfileId, available, requested}. */
+  details: Record<string, unknown> | null;
   /** Version conflicts reload the data and use the existing warning pattern. */
   conflict: boolean;
 }
@@ -45,8 +88,10 @@ export function inventoryFailure(
   const normalized = normalizeBackofficeApiError(error, copy('Could not save. Try again.'));
   const { code } = normalized;
   const known = MESSAGE_BY_CODE[code];
+  const several = MESSAGES_BY_CODE[code];
   let message: string;
   if (known) message = copy(known);
+  else if (several) message = copy(several.find((text) => text === runtimeMessage) ?? several[0]!);
   else if (code === 'UNIT_CHAIN_NOT_ANCHORED')
     message = runtimeMessage.startsWith('Choose one unit')
       ? copy('Choose one unit that this unit contains.')
@@ -60,5 +105,9 @@ export function inventoryFailure(
       units: /^Choose (.+) or another/.exec(runtimeMessage)?.[1] ?? baseUnit,
     });
   else message = copy(normalized.safeMessage);
-  return { code, message, conflict: code === 'VERSION_CONFLICT' };
+  const details =
+    value.details && typeof value.details === 'object'
+      ? (value.details as Record<string, unknown>)
+      : null;
+  return { code, message, details, conflict: code === 'VERSION_CONFLICT' };
 }

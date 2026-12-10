@@ -43,8 +43,12 @@ export interface StockProfile {
   version: number;
   /** True once stock movements exist: the measure is then locked. */
   locked: boolean;
+  /** Method that applies at the next posted stock count that includes this profile, or null. */
+  pendingTrackingMethod: StockTrackingMethod | null;
   units: StockUnit[];
   minimumStocks: MinimumStock[];
+  /** Opening balance per location; a location that is not listed has none yet. */
+  openingBalances: { sellingLocationId: string; status: 'WAITING_FOR_PRICE' | 'POSTED' }[];
 }
 
 export interface StockUnitInput {
@@ -67,6 +71,10 @@ export class InventoryApi {
 
   getSettings() {
     return this.client.get<InventorySettings>('/api/v1/inventory/settings');
+  }
+
+  getProfile(id: string) {
+    return this.client.get<StockProfile>(`/api/v1/inventory/stock-profiles/${id}`);
   }
 
   /** Every profile of one Catalog item: the item's own or one per variant. */

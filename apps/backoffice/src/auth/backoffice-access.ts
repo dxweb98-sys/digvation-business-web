@@ -11,6 +11,10 @@ export type BackofficeCapability =
   | 'memberships'
   | 'customers'
   | 'inventorySettings'
+  | 'inventoryHome'
+  | 'inventoryStock'
+  | 'inventoryDocuments'
+  | 'inventoryCounts'
   | 'attendance'
   | 'finance'
   | 'expenses'
@@ -26,6 +30,11 @@ export type BackofficeAction =
   | 'createRole'
   | 'readInventory'
   | 'configureInventory'
+  | 'readStockCost'
+  | 'receiveStock'
+  | 'adjustStock'
+  | 'countStock'
+  | 'postStockCount'
   | 'updateRole'
   | 'manageRolePermissions'
   | 'viewUsers'
@@ -82,6 +91,14 @@ const entitlementForArea: Partial<Record<BackofficeCapability, SessionFeature>> 
 
 export const BACKOFFICE_ACCESS_PERMISSION = 'backoffice:access';
 
+const INVENTORY_CAPABILITIES: ReadonlySet<BackofficeCapability> = new Set([
+  'inventorySettings',
+  'inventoryHome',
+  'inventoryStock',
+  'inventoryDocuments',
+  'inventoryCounts',
+]);
+
 interface PermissionRequirement {
   allOf?: readonly string[];
   anyOf?: readonly string[];
@@ -95,6 +112,10 @@ const capabilityPermissions: Record<BackofficeCapability, PermissionRequirement>
   memberships: { allOf: ['membership:read'] },
   customers: { allOf: ['customers:read'] },
   inventorySettings: { allOf: ['inventory:read'] },
+  inventoryHome: { anyOf: ['inventory:read', 'inventory:count', 'inventory:count-post'] },
+  inventoryStock: { allOf: ['inventory:read'] },
+  inventoryDocuments: { allOf: ['inventory:read'] },
+  inventoryCounts: { anyOf: ['inventory:count', 'inventory:count-post'] },
   attendance: { allOf: ['attendance:read'] },
   finance: { allOf: ['payments:read'] },
   expenses: { allOf: ['expenses:read'] },
@@ -117,6 +138,11 @@ const actionPermissions: Record<BackofficeAction, readonly string[]> = {
   createRole: ['roles:create'],
   readInventory: ['inventory:read'],
   configureInventory: ['inventory:configure'],
+  readStockCost: ['inventory:read-cost'],
+  receiveStock: ['inventory:receive'],
+  adjustStock: ['inventory:adjust'],
+  countStock: ['inventory:count'],
+  postStockCount: ['inventory:count-post'],
   updateRole: ['roles:update'],
   manageRolePermissions: ['roles:permissions'],
   viewUsers: ['users:read'],
@@ -174,7 +200,7 @@ export function canAccessBackoffice(
   if (capability === 'reports')
     return REPORT_CATALOG.some(({ type }) => canAccessReport(session, type));
   // Inventory follows the INVENTORY grant alone; without it Backoffice stays exactly as today.
-  if (capability === 'inventorySettings' && !hasSessionFeature(session.access, 'INVENTORY'))
+  if (INVENTORY_CAPABILITIES.has(capability) && !hasSessionFeature(session.access, 'INVENTORY'))
     return false;
   if (capability === 'customers' && !session.access.foundations.includes('CUSTOMER_IDENTITY'))
     return false;

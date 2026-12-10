@@ -154,6 +154,7 @@ export class ApiClient {
           payload.error.code,
           payload.error.message,
           payload.request_id,
+          payload.error.details,
         );
       }
 

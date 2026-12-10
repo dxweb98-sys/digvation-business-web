@@ -7,6 +7,7 @@ import {
 import { DAvatar, DButton, DDropdown } from '@digvation/ui';
 import {
   BadgePercent,
+  Boxes,
   BookOpen,
   Building2,
   ChartNoAxesCombined,
@@ -24,6 +25,8 @@ import {
   WalletCards,
   type LucideIcon,
   ChevronDown,
+  ClipboardCheck,
+  FileClock,
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useCallback, useState } from 'react';
@@ -90,6 +93,34 @@ const navigationSections: ReadonlyArray<{
         to: '/memberships',
         icon: ContactRound,
         capability: 'memberships',
+      },
+    ],
+  },
+  {
+    // Persediaan sits between Data Master and Keuangan (design decision 1). Purchase orders and
+    // suppliers join it with purchasing.
+    label: 'inventory',
+    items: [
+      {
+        label: 'inventory',
+        localizedLabel: { id: 'Stok', en: 'Stock' },
+        to: '/inventory/stock',
+        icon: Boxes,
+        capability: 'inventoryStock',
+      },
+      {
+        label: 'inventory',
+        localizedLabel: { id: 'Riwayat', en: 'Stock documents' },
+        to: '/inventory/documents',
+        icon: FileClock,
+        capability: 'inventoryDocuments',
+      },
+      {
+        label: 'inventory',
+        localizedLabel: { id: 'Hitung stok', en: 'Stock counts' },
+        to: '/inventory/counts',
+        icon: ClipboardCheck,
+        capability: 'inventoryCounts',
       },
     ],
   },
