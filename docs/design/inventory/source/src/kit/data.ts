@@ -102,11 +102,13 @@ export interface CountDoc {
   poster?: string;
   date: string;
   varianceValue?: number;
+  /** Value of periodic usage recorded at completion. */
+  usedValue?: number;
 }
 
 export const counts: CountDoc[] = [
   { number: 'OPN-2026-0003', status: 'COUNTING', location: 'Nova Kemang', scope: 'Pewarna, Perawatan', items: 8, counted: 5, counter: 'Sari Wulandari', date: '9 Des 2026' },
-  { number: 'OPN-2026-0002', status: 'POSTED', location: 'Nova Kemang', scope: 'Semua item', items: 42, counted: 42, counter: 'Sari Wulandari', poster: 'Linda Hartono', date: '30 Nov 2026', varianceValue: -171500 },
+  { number: 'OPN-2026-0002', status: 'POSTED', location: 'Nova Kemang', scope: 'Semua item', items: 42, counted: 42, counter: 'Sari Wulandari', poster: 'Linda Hartono', date: '30 Nov 2026', varianceValue: -171500, usedValue: 1260000 },
   { number: 'OPN-2026-0001', status: 'CANCELLED', location: 'Nova Kemang', scope: 'Habis pakai', items: 6, counted: 0, counter: 'Sari Wulandari', date: '29 Nov 2026' },
 ];
 

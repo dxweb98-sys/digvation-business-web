@@ -10,18 +10,20 @@ import {
   DDialog,
   DEmptyState,
   DInfoNote,
-  DRadio,
   DSelect,
   DSelectFilter,
   DSkeleton,
+  DTabs,
+  DTabsList,
+  DTabsTrigger,
   DTextarea,
   type TableColumn,
 } from '@digvation/ui';
-import { Boxes, Eye, FileSpreadsheet, Pencil, Plus, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, Boxes, Eye, FileSpreadsheet, PackageMinus, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BackofficePage, BackofficePageHeader, BackofficeShell } from '../kit/shells';
 import { rp, useBoard, useQty, useT } from '../kit/i18n';
-import { documents, movementLabel, movements, stockRows, type Movement, type StockDocument, type StockRow } from '../kit/data';
+import { counts, documents, movementLabel, movements, stockRows, type Movement, type StockDocument, type StockRow } from '../kit/data';
 import {
   RecordDialogFooter,
   RecordDialogTitle,
@@ -36,6 +38,45 @@ import {
   trackingLabel,
 } from '../kit/ui';
 import type { Board } from '../kit/viewer';
+
+/* ---------------- stock page with tabs ---------------- */
+
+export type StockTab = 'stock' | 'history' | 'counts';
+
+/** One Stok page: fixed title, the two everyday actions, and tabs. Only the content under the tabs changes. */
+export function StockHub({ tab, children, dialog }: { tab: StockTab; children: ReactNode; dialog?: ReactNode }) {
+  const t = useT();
+  return (
+    <BackofficeShell active="stock">
+      <BackofficePage>
+        <BackofficePageHeader
+          eyebrow={t('Inventory')}
+          title={t('Stock')}
+          description={t('Stock on hand, everything that came in or went out, and stock counts.')}
+          actions={
+            <div className="flex flex-wrap justify-end gap-2">
+              <DButton variant="outline" className="whitespace-nowrap" leftIcon={<PackageMinus aria-hidden="true" className="size-4" />}>
+                {t('Adjust stock')}
+              </DButton>
+              <DButton className="whitespace-nowrap" leftIcon={<PackagePlus aria-hidden="true" className="size-4" />}>
+                {t('Receive stock')}
+              </DButton>
+            </div>
+          }
+        />
+        <DTabs value={tab} defaultValue={tab} className="mt-6">
+          <DTabsList>
+            <DTabsTrigger value="stock">{t('Stock on hand')}</DTabsTrigger>
+            <DTabsTrigger value="history">{t('Stock documents')}</DTabsTrigger>
+            <DTabsTrigger value="counts">{t('Stock counts')}</DTabsTrigger>
+          </DTabsList>
+        </DTabs>
+        <div className="mt-6 space-y-4">{children}</div>
+      </BackofficePage>
+      {dialog}
+    </BackofficeShell>
+  );
+}
 
 /* ---------------- stock list ---------------- */
 
@@ -69,10 +110,11 @@ function StockListPage() {
     {
       key: 'item',
       label: t('Item'),
-      render: (row) => <Stacked main={row.name} sub={[row.code, row.variant].filter(Boolean).join(' · ')} />,
+      render: (row) => (
+        <Stacked main={row.name} sub={[row.code, row.variant, t(trackingLabel[row.tracking])].filter(Boolean).join(' · ')} />
+      ),
     },
     { key: 'category', label: t('Category'), render: (row) => row.category },
-    { key: 'tracking', label: t('Tracking'), render: (row) => t(trackingLabel[row.tracking]) },
     {
       key: 'balance',
       label: t('Stock'),
@@ -114,82 +156,68 @@ function StockListPage() {
   ];
 
   return (
-    <BackofficeShell active="stock">
-      <BackofficePage>
-        <BackofficePageHeader
-          eyebrow={t('Inventory')}
-          title={t('Stock')}
-          description={t('Stock balance per item at the active location, from every recorded movement.')}
-        />
-        <div className="mt-6 space-y-4">
-          {state === 'error' ? (
-            <DConnectionError
-              title={t('Could not load stock.')}
-              message={t('Try loading the stock list again.')}
-              onRetry={() => undefined}
+    <StockHub tab="stock">
+      {state === 'error' ? (
+        <DConnectionError title={t('Could not load stock.')} message={t('Try loading the stock list again.')} onRetry={() => undefined} />
+      ) : state === 'empty' ? (
+        <>
+          <StockSummary />
+          <RecordPanel>
+            <DEmptyState
+              icon={<Boxes className="size-6" />}
+              title={t('No item is tracked yet')}
+              description={t('Open an item in Catalog, choose the Stock tab, then click Track stock.')}
             />
-          ) : state === 'empty' ? (
-            <>
-              <StockSummary />
-              <RecordPanel>
-                <DEmptyState
-                  icon={<Boxes className="size-6" />}
-                  title={t('No item is tracked yet')}
-                  description={t('Open an item in Catalog, choose the Stock tab, then click Track stock. Or import stock profiles from a spreadsheet.')}
-                  action={
-                    <DButton variant="outline" leftIcon={<FileSpreadsheet className="size-4" />}>
-                      {t('Import')}
-                    </DButton>
-                  }
+          </RecordPanel>
+        </>
+      ) : (
+        <>
+          {state === 'default' ? (
+            <DInfoNote variant="warning" title={t('{count} items have no opening stock yet', { count: 3 })}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>{t('Their stock is only counted after the opening stock is filled in.')}</span>
+                <DButton size="sm" variant="outline" className="whitespace-nowrap">
+                  {t('Fill in opening stock')}
+                </DButton>
+              </div>
+            </DInfoNote>
+          ) : null}
+          <StockSummary />
+          <DDataTable
+            columns={columns}
+            data={state === 'loading' ? [] : stockRows}
+            loading={state === 'loading'}
+            rowKey="id"
+            searchable
+            searchPlaceholder={t('Search item, code, or variant...')}
+            filters={
+              <>
+                <DSelectFilter
+                  label={t('Status')}
+                  placeholder={t('All statuses')}
+                  options={[
+                    { value: 'LOW', label: t('Low stock') },
+                    { value: 'OUT', label: t('Out of stock') },
+                    { value: 'NEGATIVE', label: t('Below zero') },
+                  ]}
                 />
-              </RecordPanel>
-            </>
-          ) : (
-            <>
-              <StockSummary />
-              <DDataTable
-                columns={columns}
-                data={state === 'loading' ? [] : stockRows}
-                loading={state === 'loading'}
-                rowKey="id"
-                searchable
-                searchPlaceholder={t('Search item, code, or variant...')}
-                filters={
-                  <>
-                    <DSelectFilter
-                      label={t('Status')}
-                      placeholder={t('All statuses')}
-                      options={[
-                        { value: 'LOW', label: t('Low stock') },
-                        { value: 'OUT', label: t('Out of stock') },
-                        { value: 'NEGATIVE', label: t('Below zero') },
-                      ]}
-                    />
-                    <DSelectFilter
-                      label={t('Tracking')}
-                      placeholder={t('All methods')}
-                      options={[
-                        { value: 'PER_TRANSACTION', label: t('Per transaction') },
-                        { value: 'PERIODIC', label: t('Periodic') },
-                        { value: 'NOT_TRACKED', label: t('Not tracked') },
-                      ]}
-                    />
-                  </>
-                }
-                headerActions={
-                  <DButton variant="outline" leftIcon={<FileSpreadsheet aria-hidden="true" className="size-4" />}>
-                    {t('Import')}
-                  </DButton>
-                }
-                actions={[{ label: t('Open stock card'), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => undefined }]}
-                pagination={{ page: 1, pageSize: 20, total: stockRows.length }}
-                emptyMessage={t('No matching items found.')}
-              />
-            </>
-          )}
-        </div>
-      </BackofficePage>
-    </BackofficeShell>
+                <DSelectFilter
+                  label={t('Tracking')}
+                  placeholder={t('All methods')}
+                  options={[
+                    { value: 'PER_TRANSACTION', label: t('Per transaction') },
+                    { value: 'PERIODIC', label: t('Periodic') },
+                  ]}
+                />
+              </>
+            }
+            actions={[{ label: t('Open stock card'), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => undefined }]}
+            pagination={{ page: 1, pageSize: 20, total: stockRows.length }}
+            emptyMessage={t('No matching items found.')}
+          />
+        </>
+      )}
+    </StockHub>
   );
 }
 
@@ -249,11 +277,13 @@ function StockCardPage() {
   return (
     <BackofficeShell active="stock">
       <BackofficePage>
+        <DButton variant="ghost" size="sm" className="-ml-2 mb-3" leftIcon={<ArrowLeft aria-hidden="true" className="size-4" />}>
+          {t('Stock')}
+        </DButton>
         <BackofficePageHeader
           eyebrow={t('Stock card')}
           title="Hair Color Matrix SoColor 60 g · 7N"
           description={t('Every movement of this item at Nova Kemang, oldest first, with the running balance.')}
-          actions={<DButton variant="outline">{t('Back to stock')}</DButton>}
         />
         <div className="mt-6 space-y-4">
           <div className={`grid gap-3 ${cost ? 'grid-cols-4' : 'grid-cols-2'}`}>
@@ -294,85 +324,84 @@ const documentLabel: Record<StockDocument['type'], string> = {
   ADJUSTMENT: 'Adjustment',
 };
 
+type HistoryRow = StockDocument | { number: string; type: 'STOCK_COUNT'; date: string; location: string; lines: number; by: string; status: 'POSTED'; value: number | null; reference?: string };
+
+const historyRows: HistoryRow[] = [
+  ...documents,
+  ...counts
+    .filter((c) => c.status === 'POSTED')
+    .map((c) => ({ number: c.number, type: 'STOCK_COUNT' as const, date: c.date, location: c.location, lines: c.items, by: c.poster ?? c.counter, status: 'POSTED' as const, value: c.varianceValue ?? null, reference: c.scope })),
+];
+
 function DocumentsPage({ children }: { children?: ReactNode }) {
   const t = useT();
   const { cost, state } = useBoard();
-  const columns: TableColumn<StockDocument>[] = [
-    { key: 'number', label: t('Number'), render: (d) => <span className="font-mono text-xs font-semibold">{d.number}</span> },
-    { key: 'type', label: t('Type'), render: (d) => t(documentLabel[d.type]) },
+  const typeLabel = (r: HistoryRow) => (r.type === 'STOCK_COUNT' ? t('Stock count') : t(documentLabel[r.type]));
+  const columns: TableColumn<HistoryRow>[] = [
     { key: 'date', label: t('Date'), render: (d) => <span className="whitespace-nowrap">{d.date}</span> },
+    { key: 'type', label: t('Type'), render: (d) => <Stacked main={typeLabel(d)} sub={d.reference} /> },
+    { key: 'number', label: t('Number'), render: (d) => <span className="whitespace-nowrap font-mono text-xs text-[var(--color-text-muted)]">{d.number}</span> },
     { key: 'lines', label: t('Items'), align: 'right', render: (d) => <span className="tabular-nums">{d.lines}</span> },
-    { key: 'reference', label: t('Reference'), render: (d) => d.reference ?? '—' },
     { key: 'by', label: t('Recorded by'), render: (d) => <span className="whitespace-nowrap">{d.by}</span> },
-    { key: 'status', label: t('Status'), render: (d) => <span className="whitespace-nowrap"><DocStatus value={d.status} /></span> },
+    {
+      key: 'status',
+      label: t('Status'),
+      render: (d) => (
+        <span className="whitespace-nowrap">
+          <DocStatus value={d.type === 'STOCK_COUNT' ? 'POSTED' : d.status === 'POSTED' ? 'SAVED' : d.status} />
+        </span>
+      ),
+    },
     ...(cost
-      ? [{ key: 'value', label: t('Value'), align: 'right' as const, render: (d: StockDocument) => (d.value === null ? '—' : <span className="whitespace-nowrap font-medium tabular-nums">{rp(d.value)}</span>) }]
+      ? [{ key: 'value', label: t('Value'), align: 'right' as const, render: (d: HistoryRow) => (d.value === null ? '—' : <span className="whitespace-nowrap font-medium tabular-nums">{rp(d.value)}</span>) }]
       : []),
   ];
   return (
-    <BackofficeShell active="documents">
-      <BackofficePage>
-        <BackofficePageHeader
-          eyebrow={t('Inventory')}
-          title={t('Stock documents')}
-          description={t('Opening balances, receipts, and adjustments. A posted document cannot be edited; a correction is a new adjustment.')}
+    <StockHub tab="history" dialog={children}>
+      {state === 'error' ? (
+        <DConnectionError title={t('Could not load stock documents.')} message={t('Try loading the document list again.')} onRetry={() => undefined} />
+      ) : (
+        <DDataTable
+          columns={columns}
+          data={state === 'default' ? historyRows : []}
+          loading={state === 'loading'}
+          rowKey="number"
+          searchable
+          searchPlaceholder={t('Search number or reference...')}
+          filters={
+            <>
+              <DSelectFilter
+                label={t('Type')}
+                placeholder={t('All types')}
+                options={[
+                  ...Object.entries(documentLabel).map(([value, label]) => ({ value, label: t(label) })),
+                  { value: 'STOCK_COUNT', label: t('Stock count') },
+                ]}
+              />
+              <DSelectFilter
+                label={t('Status')}
+                placeholder={t('All statuses')}
+                options={[
+                  { value: 'WAITING_FOR_PRICE', label: t('Waiting for price') },
+                  { value: 'SAVED', label: t('Saved') },
+                ]}
+              />
+            </>
+          }
+          actions={[
+            {
+              label: t('Complete price'),
+              icon: <Pencil aria-hidden="true" className="size-4" />,
+              onClick: () => undefined,
+              show: (d) => cost && d.status === 'WAITING_FOR_PRICE',
+            },
+            { label: t('View document'), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => undefined },
+          ]}
+          pagination={{ page: 1, pageSize: 20, total: state === 'default' ? historyRows.length : 0 }}
+          emptyMessage={t('No stock document yet. Start with an opening balance or receive stock.')}
         />
-        <section className="mt-6">
-          {state === 'error' ? (
-            <DConnectionError
-              title={t('Could not load stock documents.')}
-              message={t('Try loading the document list again.')}
-              onRetry={() => undefined}
-            />
-          ) : (
-            <DDataTable
-              columns={columns}
-              data={state === 'default' ? documents : []}
-              loading={state === 'loading'}
-              rowKey="number"
-              searchable
-              searchPlaceholder={t('Search number or reference...')}
-              filters={
-                <>
-                  <DSelectFilter
-                    label={t('Type')}
-                    placeholder={t('All types')}
-                    options={Object.entries(documentLabel).map(([value, label]) => ({ value, label: t(label) }))}
-                  />
-                  <DSelectFilter
-                    label={t('Status')}
-                    placeholder={t('All statuses')}
-                    options={[
-                      { value: 'WAITING_FOR_PRICE', label: t('Waiting for price') },
-                      { value: 'POSTED', label: t('Posted') },
-                    ]}
-                  />
-                </>
-              }
-              headerActions={
-                <div className="flex flex-wrap gap-2">
-                  <DButton variant="outline">{t('Opening balance')}</DButton>
-                  <DButton variant="outline">{t('Adjust stock')}</DButton>
-                  <DButton leftIcon={<Truck aria-hidden="true" className="size-4" />}>{t('Receive stock')}</DButton>
-                </div>
-              }
-              actions={[
-                {
-                  label: t('Complete price'),
-                  icon: <Pencil aria-hidden="true" className="size-4" />,
-                  onClick: () => undefined,
-                  show: (d) => cost && d.status === 'WAITING_FOR_PRICE',
-                },
-                { label: t('View document'), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => undefined },
-              ]}
-              pagination={{ page: 1, pageSize: 20, total: state === 'default' ? documents.length : 0 }}
-              emptyMessage={t('No stock document yet. Start with an opening balance or receive stock.')}
-            />
-          )}
-        </section>
-      </BackofficePage>
-      {children}
-    </BackofficeShell>
+      )}
+    </StockHub>
   );
 }
 
@@ -586,17 +615,6 @@ function AdjustmentDialog({ linked = false }: { linked?: boolean }) {
               <LocationSelect />
               <DDatePicker label={t('Date')} value="2026-12-09" maxDate="2026-12-09" hint={t('For the record only. Stock changes when the document is posted.')} onChange={() => undefined} />
             </div>
-            <fieldset className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              <legend className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">{t('Direction')}</legend>
-              <label className="flex items-center gap-2 text-sm">
-                <DRadio name="dir" checked onChange={() => undefined} />
-                {t('Reduce stock')}
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <DRadio name="dir" checked={false} onChange={() => undefined} />
-                {t('Add stock')}
-              </label>
-            </fieldset>
           </RecordPanel>
         )}
         <RecordPanel>
@@ -719,7 +737,7 @@ export const stockBoards: Board[] = [
     id: 'L1',
     group: 'Stok',
     title: 'Daftar stok',
-    note: 'Persediaan › Stok. RecordInfoTile ringkasan + DDataTable dengan DSelectFilter (status, pelacakan). Kolom Nilai dan ubin Nilai stok hilang tanpa izin biaya.',
+    note: 'Satu halaman Stok (PO 2026-12-10): judul tetap, aksi Barang keluar dan Barang masuk di header, tab Sisa stok / Riwayat / Hitung stok. Pengingat item tanpa stok awal; tombol Isi stok awal membuka D2. Metode pelacakan di baris kedua nama item. Kolom Kategori hanya tampil jika ada item berkategori. Kolom Nilai dan ubin Nilai stok hilang tanpa izin biaya.',
     states: ['default', 'empty', 'loading', 'error'],
     costAware: true,
     render: () => <StockListPage />,
@@ -727,24 +745,24 @@ export const stockBoards: Board[] = [
   {
     id: 'L2',
     group: 'Stok',
-    title: 'Kartu stok: titik saldo menjadi minus',
-    note: 'Halaman kartu stok per item dan varian. Sumber, jasa, karyawan, pencatat, lokasi, waktu, saldo berjalan; DBadge "Mulai minus" pada pergerakan yang membuat saldo minus.',
+    title: 'Riwayat barang: titik saldo menjadi minus',
+    note: 'Halaman satu barang, tanpa tab; tombol ← Stok kembali ke halaman Stok. Waktu memakai format tanggal dan jam dari pengaturan Bisnis. Lokasi ada di deskripsi, bukan kolom. Sumber, jasa, karyawan, pencatat, saldo berjalan; DBadge "Mulai minus" pada pergerakan yang membuat saldo minus.',
     costAware: true,
     render: () => <StockCardPage />,
   },
   {
     id: 'D1',
-    group: 'Dokumen stok',
-    title: 'Daftar dokumen stok',
-    note: 'Persediaan › Dokumen stok. Tiga aksi buat di header tabel. Kolom Status (Diposting, Menunggu harga) dan aksi Lengkapi harga untuk pengguna dengan izin biaya.',
+    group: 'Riwayat',
+    title: 'Riwayat: semua yang tercatat',
+    note: 'Tab Riwayat di halaman Stok: stok awal, barang masuk, barang keluar, dan hitung stok yang sudah selesai. Aksi ada di header halaman, bukan di tabel. Status Tersimpan atau Harga belum diisi; aksi Lengkapi harga untuk pengguna dengan izin biaya.',
     states: ['default', 'empty', 'loading', 'error'],
     costAware: true,
     render: () => <DocumentsPage />,
   },
   {
     id: 'D2',
-    group: 'Dokumen stok',
-    title: 'Saldo awal',
+    group: 'Riwayat',
+    title: 'Stok awal',
     note: 'DDialog xl, pola RecordPanel seperti Pengeluaran. Tanggal hanya keterangan (PO 2026-12-10): default hari ini, tidak boleh tanggal masa depan, stok bergerak saat posting. Satu saldo awal per item per lokasi (PO 2026-12-09): item yang sudah punya saldo awal, termasuk yang Menunggu harga, tidak muncul di pilihan item; koreksi lewat Penyesuaian. Biaya per satuan dikonversi ke biaya per satuan dasar. Tanpa izin biaya: tombol menjadi Simpan, menunggu harga.',
     costAware: true,
     render: () => (
@@ -755,8 +773,8 @@ export const stockBoards: Board[] = [
   },
   {
     id: 'D3',
-    group: 'Dokumen stok',
-    title: 'Terima stok manual (box, bal ≈, botol)',
+    group: 'Riwayat',
+    title: 'Barang masuk (box, bal ≈, botol)',
     note: 'Penerimaan tanpa PO. Tanggal terima hanya keterangan; stok bertambah saat posting. Pemasok hanya tampil dengan INVENTORY_PURCHASING. Satuan apa pun; jumlah terukur untuk satuan perkiraan. Tanpa izin biaya: harga tidak tampil dan tombol menjadi Simpan, menunggu harga.',
     costAware: true,
     render: () => (
@@ -767,8 +785,8 @@ export const stockBoards: Board[] = [
   },
   {
     id: 'D6',
-    group: 'Dokumen stok',
-    title: 'Lengkapi harga penerimaan yang menunggu harga',
+    group: 'Riwayat',
+    title: 'Lengkapi harga barang masuk yang harganya belum diisi',
     note: 'Penerimaan manual dari pengguna tanpa izin biaya tersimpan dengan status Menunggu harga. Pengguna dengan izin biaya mengisi harga lalu posting; stok bertambah saat posting. Tombol Posting nonaktif sampai semua harga terisi.',
     render: () => (
       <DocumentsPage>
@@ -778,9 +796,9 @@ export const stockBoards: Board[] = [
   },
   {
     id: 'D4',
-    group: 'Dokumen stok',
-    title: 'Penyesuaian dengan alasan, ditolak karena stok kurang',
-    note: 'Alasan wajib. Error inline di Jumlah saat penyesuaian akan membuat saldo minus.',
+    group: 'Riwayat',
+    title: 'Barang keluar dengan alasan, ditolak karena stok kurang',
+    note: 'Barang keluar: hanya mengurangi stok (tidak ada pilihan Tambah stok; kelebihan stok dibetulkan lewat Hitung stok). Alasan wajib: Rusak, Hilang, Dipakai sendiri, Koreksi. Error inline di Jumlah saat barang keluar akan membuat stok minus.',
     render: () => (
       <DocumentsPage>
         <AdjustmentDialog />
@@ -789,8 +807,8 @@ export const stockBoards: Board[] = [
   },
   {
     id: 'D5',
-    group: 'Dokumen stok',
-    title: 'Penyesuaian terhubung ke baris jasa (setelah transaksi selesai)',
+    group: 'Riwayat',
+    title: 'Barang keluar terhubung ke baris jasa (setelah transaksi selesai)',
     note: 'Pemakaian bahan tambahan setelah transaksi selesai dicatat sebagai penyesuaian dengan referensi transaksi dan baris jasa. Butuh izin inventory:adjust; transaksinya tidak berubah.',
     render: () => (
       <DocumentsPage>

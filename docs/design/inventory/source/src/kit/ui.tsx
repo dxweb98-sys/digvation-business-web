@@ -207,6 +207,7 @@ const statusMeta: Record<string, { label: string; variant: BadgeVariant }> = {
   PARTIALLY_RECEIVED: { label: 'Partly received', variant: 'warning' },
   RECEIVED: { label: 'Received', variant: 'success' },
   WAITING_FOR_PRICE: { label: 'Waiting for price', variant: 'warning' },
+  SAVED: { label: 'Saved', variant: 'success' },
 };
 
 export function DocStatus({ value }: { value: string }) {

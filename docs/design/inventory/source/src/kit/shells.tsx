@@ -11,7 +11,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   ContactRound,
-  FileStack,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -100,8 +99,6 @@ function BackofficeNavigation({
             label: t('Inventory'),
             items: [
               { key: 'stock', label: t('Stock'), icon: Boxes, added: true },
-              { key: 'documents', label: t('Stock documents'), icon: FileStack, added: true },
-              { key: 'counts', label: t('Stock counts'), icon: ClipboardCheck, added: true },
               ...(purchasing
                 ? [
                     {

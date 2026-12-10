@@ -15,9 +15,10 @@ import {
   DTextarea,
   type TableColumn,
 } from '@digvation/ui';
-import { CheckCircle2, ClipboardCheck, Download, Eye, FileSpreadsheet, Pencil, Plus, Trash2, Truck, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Download, Eye, FileSpreadsheet, Pencil, Plus, Trash2, Truck, Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BackofficePage, BackofficePageHeader, BackofficeShell } from '../kit/shells';
+import { StockHub } from './bo-stock';
 import { rp, useBoard, useQty, useT } from '../kit/i18n';
 import { counts, purchaseOrders, suppliers, type CountDoc, type PurchaseOrder } from '../kit/data';
 import {
@@ -39,56 +40,66 @@ function CountsPage() {
   const t = useT();
   const { cost, state } = useBoard();
   const columns: TableColumn<CountDoc>[] = [
-    { key: 'number', label: t('Number'), render: (c) => <span className="font-mono text-xs font-semibold">{c.number}</span> },
-    { key: 'status', label: t('Status'), render: (c) => <DocStatus value={c.status} /> },
-    { key: 'scope', label: t('Counted items'), render: (c) => <Stacked main={c.scope} sub={c.location} /> },
-    { key: 'progress', label: t('Progress'), render: (c) => t('{counted} of {total} items', { counted: c.counted, total: c.items }) },
-    { key: 'counter', label: t('Counted by'), render: (c) => c.counter },
-    { key: 'poster', label: t('Posted by'), render: (c) => c.poster ?? '—' },
     { key: 'date', label: t('Date'), render: (c) => <span className="whitespace-nowrap">{c.date}</span> },
+    { key: 'scope', label: t('Counted items'), render: (c) => <Stacked main={c.scope} sub={<span className="font-mono whitespace-nowrap">{c.number}</span>} /> },
+    { key: 'status', label: t('Status'), render: (c) => <span className="whitespace-nowrap"><DocStatus value={c.status} /></span> },
+    { key: 'progress', label: t('Progress'), render: (c) => <span className="whitespace-nowrap">{t('{counted} of {total} items', { counted: c.counted, total: c.items })}</span> },
+    {
+      key: 'counter',
+      label: t('Counted by'),
+      render: (c) => <Stacked main={c.counter} sub={c.poster ? `${t('Posted by')}: ${c.poster}` : undefined} />,
+    },
     ...(cost
-      ? [{ key: 'variance', label: t('Variance value'), align: 'right' as const, render: (c: CountDoc) => (c.varianceValue === undefined ? '—' : <span className="font-medium tabular-nums">{rp(c.varianceValue)}</span>) }]
+      ? [
+          {
+            key: 'variance',
+            label: t('Variance value'),
+            align: 'right' as const,
+            render: (c: CountDoc) =>
+              c.varianceValue === undefined ? (
+                '—'
+              ) : (
+                <span className="block text-right whitespace-nowrap">
+                  <span className="block font-medium tabular-nums">{rp(c.varianceValue)}</span>
+                  {c.usedValue !== undefined ? (
+                    <span className="block text-xs text-[var(--color-text-muted)]">{`${t('Used value')}: ${rp(c.usedValue)}`}</span>
+                  ) : null}
+                </span>
+              ),
+          },
+        ]
       : []),
   ];
   return (
-    <BackofficeShell active="counts">
-      <BackofficePage>
-        <BackofficePageHeader
-          eyebrow={t('Inventory')}
-          title={t('Stock counts')}
-          description={t('Count physical stock, review the difference, then post it. Selling continues while you count.')}
-        />
-        <section className="mt-6">
-          {state === 'error' ? (
-            <DConnectionError title={t('Could not load stock counts.')} message={t('Try loading the stock count list again.')} onRetry={() => undefined} />
-          ) : (
-            <DDataTable
-              columns={columns}
-              data={state === 'default' ? counts : []}
-              loading={state === 'loading'}
-              rowKey="number"
-              filters={
-                <DSelectFilter
-                  label={t('Status')}
-                  placeholder={t('All statuses')}
-                  options={['DRAFT', 'COUNTING', 'POSTED', 'CANCELLED'].map((value) => ({
-                    value,
-                    label: t({ DRAFT: 'Draft', COUNTING: 'Counting', POSTED: 'Posted', CANCELLED: 'Cancelled' }[value]!),
-                  }))}
-                />
-              }
-              headerActions={<DButton leftIcon={<Plus aria-hidden="true" className="size-4" />}>{t('Start stock count')}</DButton>}
-              actions={[
-                { label: t('Continue counting'), icon: <Pencil aria-hidden="true" className="size-4" />, onClick: () => undefined, show: (c) => c.status === 'COUNTING' || c.status === 'DRAFT' },
-                { label: t('View stock count'), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => undefined },
-              ]}
-              pagination={{ page: 1, pageSize: 20, total: state === 'default' ? counts.length : 0 }}
-              emptyMessage={t('No stock count yet. Click Start stock count to count the first items.')}
+    <StockHub tab="counts">
+      {state === 'error' ? (
+        <DConnectionError title={t('Could not load stock counts.')} message={t('Try loading the stock count list again.')} onRetry={() => undefined} />
+      ) : (
+        <DDataTable
+          columns={columns}
+          data={state === 'default' ? counts : []}
+          loading={state === 'loading'}
+          rowKey="number"
+          filters={
+            <DSelectFilter
+              label={t('Status')}
+              placeholder={t('All statuses')}
+              options={['COUNTING', 'POSTED', 'CANCELLED'].map((value) => ({
+                value,
+                label: t({ COUNTING: 'Counting', POSTED: 'Posted', CANCELLED: 'Cancelled' }[value]!),
+              }))}
             />
-          )}
-        </section>
-      </BackofficePage>
-    </BackofficeShell>
+          }
+          headerActions={<DButton leftIcon={<Plus aria-hidden="true" className="size-4" />}>{t('Start stock count')}</DButton>}
+          actions={[
+            { label: t('Continue counting'), icon: <Pencil aria-hidden="true" className="size-4" />, onClick: () => undefined, show: (c) => c.status === 'COUNTING' || c.status === 'DRAFT' },
+            { label: t('View stock count'), icon: <Eye aria-hidden="true" className="size-4" />, onClick: () => undefined },
+          ]}
+          pagination={{ page: 1, pageSize: 20, total: state === 'default' ? counts.length : 0 }}
+          emptyMessage={t('No stock count yet. Click Start stock count to count the first items.')}
+        />
+      )}
+    </StockHub>
   );
 }
 
@@ -120,11 +131,46 @@ function countedBase(row: CountRow) {
   return row.unit === 'tube' ? n * 60 : n;
 }
 
-function CountShell({ status, children, actions }: { status: string; children: ReactNode; actions?: ReactNode }) {
+function CountSteps({ step }: { step: 1 | 2 | 3 }) {
+  const t = useT();
+  const labels = [t('Count'), t('Check the difference'), t('Complete')];
+  return (
+    <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label={t('Stock count')}>
+      {labels.map((label, i) => {
+        const n = i + 1;
+        const current = n === step;
+        const done = n < step;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              aria-current={current ? 'step' : undefined}
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-medium whitespace-nowrap ${
+                current
+                  ? 'border-[var(--color-brand)] bg-[var(--color-brand-soft,transparent)] text-[var(--color-brand)]'
+                  : done
+                    ? 'border-[var(--color-border)] text-[var(--color-text)]'
+                    : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
+              }`}
+            >
+              <span className="tabular-nums">{n}</span>
+              {label}
+            </span>
+            {n < labels.length ? <span aria-hidden="true" className="text-[var(--color-text-muted)]">›</span> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CountShell({ status, step, children, actions }: { status: string; step: 1 | 2 | 3; children: ReactNode; actions?: ReactNode }) {
   const t = useT();
   return (
-    <BackofficeShell active="counts">
+    <BackofficeShell active="stock">
       <BackofficePage>
+        <DButton variant="ghost" size="sm" className="-ml-2 mb-3" leftIcon={<ArrowLeft aria-hidden="true" className="size-4" />}>
+          {t('Stock')}
+        </DButton>
         <BackofficePageHeader
           eyebrow={t('Stock count')}
           title="OPN-2026-0003"
@@ -136,6 +182,9 @@ function CountShell({ status, children, actions }: { status: string; children: R
             </div>
           }
         />
+        <div className="mt-4">
+          <CountSteps step={step} />
+        </div>
         <div className="mt-6 space-y-4">{children}</div>
       </BackofficePage>
     </BackofficeShell>
@@ -153,7 +202,7 @@ function CountEntryBoard() {
         <div className="grid w-72 grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
           <DDecimalInput value={r.counted} scale={4} onValueChange={() => undefined} placeholder="0" aria-label={t('Counted quantity')} />
           <div>
-            <DSelect value={r.unit} options={[{ value: r.unit, label: r.unit }]} aria-label={t('Unit of measure')} />
+            <DSelect clearable={false} value={r.unit} options={[{ value: r.unit, label: r.unit }]} aria-label={t('Unit of measure')} />
           </div>
         </div>
       ),
@@ -164,6 +213,7 @@ function CountEntryBoard() {
   return (
     <CountShell
       status="COUNTING"
+      step={1}
       actions={
         <>
           <DButton variant="secondary">{t('Cancel stock count')}</DButton>
@@ -174,6 +224,7 @@ function CountEntryBoard() {
       <DInfoNote variant="info" title={t('System quantities are hidden while counting')}>
         {t('Selling continues. Each item is compared with its balance at the time it was counted, so a sale after counting does not create a false difference.')}
       </DInfoNote>
+      <DInfoNote variant="warning">{t('Items without opening stock are not counted. Fill in their opening stock first.')}</DInfoNote>
       <DDataTable
         columns={columns}
         data={countRows}
@@ -223,6 +274,7 @@ function CountReview({ posted }: { posted: boolean }) {
   return (
     <CountShell
       status={posted ? 'POSTED' : 'COUNTING'}
+      step={posted ? 3 : 2}
       actions={
         posted ? null : (
           <>
@@ -707,40 +759,40 @@ function ExpenseBoard() {
 export const opsBoards: Board[] = [
   {
     id: 'C1',
-    group: 'Stok opname',
+    group: 'Hitung stok',
     title: 'Daftar stok opname',
-    note: 'Persediaan › Stok opname. Status Draf, Sedang dihitung, Diposting, Dibatalkan. Penghitung dan pemosting bisa berbeda.',
+    note: 'Tab Hitung stok di halaman Stok. Status Sedang dihitung, Selesai, Dibatalkan. Kolom Nilai selisih (kurang atau lebih) dan Nilai terpakai (barang periodik) dipisah supaya pemakaian tidak terlihat seperti kehilangan. Penghitung dan yang menyelesaikan bisa berbeda.',
     states: ['default', 'empty', 'loading', 'error'],
     costAware: true,
     render: () => <CountsPage />,
   },
   {
     id: 'C2',
-    group: 'Stok opname',
+    group: 'Hitung stok',
     title: 'Menghitung: jumlah dan waktu hitung per item',
-    note: 'Jumlah sistem disembunyikan saat menghitung (lihat pertanyaan di README). Waktu hitung per item dicatat otomatis.',
+    note: 'Langkah 1 dari 3. Tombol ← Stok kembali ke halaman Stok. Jumlah sistem disembunyikan saat menghitung. Waktu hitung per item dicatat otomatis. Item yang belum punya stok awal tidak ikut dihitung (PO 2026-12-10).',
     render: () => <CountEntryBoard />,
   },
   {
     id: 'C3',
-    group: 'Stok opname',
+    group: 'Hitung stok',
     title: 'Tinjau selisih (jumlah dan nilai)',
-    note: 'Saldo sistem pada waktu hitung vs hasil hitung; item periodik menghitung pemakaian periode. Nilai hilang tanpa izin biaya.',
+    note: 'Langkah 2 dari 3, untuk pengguna yang boleh menyelesaikan hitung stok. Saldo sistem pada waktu hitung vs hasil hitung; barang periodik menghitung yang terpakai. Nilai hilang tanpa izin biaya.',
     costAware: true,
     render: () => <CountReview posted={false} />,
   },
   {
     id: 'C4',
-    group: 'Stok opname',
+    group: 'Hitung stok',
     title: 'Konfirmasi posting (pemosting berbeda dari penghitung)',
     note: 'DConfirmDialog menyebut nama penghitung.',
     render: () => <CountPostConfirm />,
   },
   {
     id: 'C5',
-    group: 'Stok opname',
+    group: 'Hitung stok',
     title: 'Stok opname terposting (hanya baca)',
-    note: 'Tanpa aksi; badge Diposting dan pemosting tercatat.',
+    note: 'Langkah 3 dari 3, selesai. Tanpa aksi; badge Selesai dan yang menyelesaikan tercatat.',
     costAware: true,
     render: () => <CountReview posted />,
   },
