@@ -32,7 +32,7 @@ Only the Inventory orchestration chat changes and builds the boards (product own
 
 Implementation agents read `01-backoffice.html`, `02-pos.html`, `03-reports.html`, `inventory-copy.md`, and this README. They never edit files in `docs/design/` and never run a build here. App copy lives in the app's own localization files and must match `inventory-copy.md`.
 
-Last design build: Draft 8 (2026-12-10), 593 copy keys.
+Last design build: Draft 9 (2026-12-10), 596 copy keys.
 
 ## Board index
 
@@ -105,7 +105,7 @@ Last design build: Draft 8 (2026-12-10), 593 copy keys.
 
 ## Decisions taken while designing
 
-1. Backoffice sidebar gets a "Persediaan" group between "Data Master" and "Keuangan": Stok, Dokumen stok, Stok opname, Pesanan pembelian, Pemasok (both only with `INVENTORY_PURCHASING`). Inventory settings live under "Konfigurasi" as "Persediaan", after Bisnis and Kontrol Akses (PO, 2026-12-10). Each entry appears only when its feature is delivered; the group is hidden while it has no entry.
+1. Backoffice sidebar gets a "Persediaan" group between "Data Master" and "Keuangan" with one entry "Stok" (decision 26), plus Pesanan pembelian and Pemasok (both only with `INVENTORY_PURCHASING`). Inventory settings live under "Konfigurasi" as "Persediaan", after Bisnis and Kontrol Akses (PO, 2026-12-10). Each entry appears only when its feature is delivered; the group is hidden while it has no entry.
 2. The stock profile is a new "Stok" tab in the existing Catalog item dialog, for Products only. Each variant has its own tracking, units, and minimum stock per location (PO, 2026-12-09); a variant picker sits at the top of the tab, with "Salin ke varian lain" to copy one variant's settings to others.
 3. The service material row gains a "Satuan" select. Empty means the base unit, with the hint "Kosong berarti satuan dasar (ml)". A chosen packaging unit shows the base amount ("= 30 g per jasa").
 4. One action, one entry point: Opening balance, Adjust stock, and Receive stock start from the Stock documents page; Import starts from the Stock page; purchase orders are created in Backoffice only, and POS receives against them.
@@ -130,6 +130,7 @@ Last design build: Draft 8 (2026-12-10), 593 copy keys.
 23. Document dates are for the record only (PO, 2026-12-10). "Tanggal saldo" (D2), "Tanggal terima" (D3), and "Tanggal" (D4) default to today, cannot be in the future, appear in the document list and detail, and set the year of the document number. Stock moves when the document is posted; the stock card, average cost, and stock count use the posting time. The date field hint says so.
 24. A tracking method change between Per transaction and Periodic on an item that already has stock movements waits for the next posted stock count that includes the item (scope). The Stock tab shows it as an info note "Menunggu: {method}" (P2).
 25. Stock count rules (PO, 2026-12-10): posting is refused until every item has a counted quantity (enter 0 for items not found); a periodic item counted above its system quantity is recorded as a count variance, not as negative usage; cancelling a count needs `inventory:count-post`. The count list shows "Semua item" for a count of every tracked item at the location, otherwise the categories of the chosen items (C1).
+26. One Stok page, written for salon staff (PO, 2026-12-10, after the slice 2 review). The page title stays "Stok"; "Barang keluar" and "Barang masuk" are always in the page header; tabs "Sisa stok", "Riwayat", and "Hitung stok" change only the content below. Riwayat lists everything recorded: stok awal, barang masuk, barang keluar, and finished stock counts. One item's history and one stock count open as their own page with "← Stok", without tabs. Words: Stok awal, Barang masuk, Barang keluar, Riwayat, Hitung stok (steps Hitung stok, Periksa selisih, Selesaikan), Tersimpan, Selesai, Harga belum diisi, Harga modal rata-rata; stock states stay Tersedia, Stok menipis, Habis. Barang keluar only reduces stock; extra stock is corrected through Hitung stok. Opening stock is filled in when tracking starts (Catalog Stok tab) or from the reminder on the Stok page. Items without opening stock are not included in a stock count. The count list shows the variance value and, for periodic items, the used value separately. Dates and times follow the date and time format in the Business settings.
 
 ## Questions for the product owner
 
