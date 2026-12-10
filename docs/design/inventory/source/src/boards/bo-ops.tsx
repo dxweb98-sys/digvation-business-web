@@ -15,7 +15,7 @@ import {
   DTextarea,
   type TableColumn,
 } from '@digvation/ui';
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Download, Eye, FileSpreadsheet, Pencil, Plus, Trash2, Truck, Upload } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Download, Eye, FileSpreadsheet, Pencil, Plus, Trash2, Truck, Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BackofficePage, BackofficePageHeader, BackofficeShell } from '../kit/shells';
 import { StockHub } from './bo-stock';
@@ -36,7 +36,7 @@ import type { Board } from '../kit/viewer';
 
 /* ---------------- stock counts ---------------- */
 
-function CountsPage() {
+function CountsPage({ dialog }: { dialog?: ReactNode }) {
   const t = useT();
   const { cost, state } = useBoard();
   const columns: TableColumn<CountDoc>[] = [
@@ -71,7 +71,7 @@ function CountsPage() {
       : []),
   ];
   return (
-    <StockHub tab="counts">
+    <StockHub tab="counts" dialog={dialog}>
       {state === 'error' ? (
         <DConnectionError title={t('Could not load stock counts.')} message={t('Try loading the stock count list again.')} onRetry={() => undefined} />
       ) : (
@@ -166,28 +166,27 @@ function CountSteps({ step }: { step: 1 | 2 | 3 }) {
 function CountShell({ status, step, children, actions }: { status: string; step: 1 | 2 | 3; children: ReactNode; actions?: ReactNode }) {
   const t = useT();
   return (
-    <BackofficeShell active="stock">
-      <BackofficePage>
-        <DButton variant="ghost" size="sm" className="-ml-2 mb-3" leftIcon={<ArrowLeft aria-hidden="true" className="size-4" />}>
-          {t('Stock')}
-        </DButton>
-        <BackofficePageHeader
-          eyebrow={t('Stock count')}
-          title="OPN-2026-0003"
-          description="Nova Kemang · Pewarna, Perawatan"
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
+    <CountsPage
+      dialog={
+        <DDialog
+          open
+          onClose={() => undefined}
+          size="full"
+          title={
+            <RecordDialogTitle title={`${t('Stock count')} OPN-2026-0003`}>
               <DocStatus value={status} />
-              {actions}
-            </div>
+            </RecordDialogTitle>
           }
-        />
-        <div className="mt-4">
-          <CountSteps step={step} />
-        </div>
-        <div className="mt-6 space-y-4">{children}</div>
-      </BackofficePage>
-    </BackofficeShell>
+          description="Nova Kemang · Pewarna, Perawatan"
+          footer={<div className="flex flex-wrap justify-end gap-2">{actions ?? <DButton variant="secondary">{t('Close')}</DButton>}</div>}
+        >
+          <div className="space-y-4">
+            <CountSteps step={step} />
+            {children}
+          </div>
+        </DDialog>
+      }
+    />
   );
 }
 
@@ -761,7 +760,7 @@ export const opsBoards: Board[] = [
     id: 'C1',
     group: 'Hitung stok',
     title: 'Daftar stok opname',
-    note: 'Tab Hitung stok di halaman Stok. Status Sedang dihitung, Selesai, Dibatalkan. Kolom Nilai selisih (kurang atau lebih) dan Nilai terpakai (barang periodik) dipisah supaya pemakaian tidak terlihat seperti kehilangan. Penghitung dan yang menyelesaikan bisa berbeda.',
+    note: 'Menu Persediaan › Hitung stok (halaman sendiri). Status Sedang dihitung, Selesai, Dibatalkan. Kolom Nilai selisih (kurang atau lebih) dan Nilai terpakai (barang periodik) dipisah supaya pemakaian tidak terlihat seperti kehilangan. Penghitung dan yang menyelesaikan bisa berbeda.',
     states: ['default', 'empty', 'loading', 'error'],
     costAware: true,
     render: () => <CountsPage />,
@@ -770,14 +769,14 @@ export const opsBoards: Board[] = [
     id: 'C2',
     group: 'Hitung stok',
     title: 'Menghitung: jumlah dan waktu hitung per item',
-    note: 'Langkah 1 dari 3. Tombol ← Stok kembali ke halaman Stok. Jumlah sistem disembunyikan saat menghitung. Waktu hitung per item dicatat otomatis. Item yang belum punya stok awal tidak ikut dihitung (PO 2026-12-10).',
+    note: 'Dialog di atas halaman Hitung stok (PO 2026-12-10: aksi memakai dialog), langkah 1 dari 3. Jumlah sistem disembunyikan saat menghitung. Waktu hitung per item dicatat otomatis. Item yang belum punya stok awal tidak ikut dihitung (PO 2026-12-10).',
     render: () => <CountEntryBoard />,
   },
   {
     id: 'C3',
     group: 'Hitung stok',
     title: 'Tinjau selisih (jumlah dan nilai)',
-    note: 'Langkah 2 dari 3, untuk pengguna yang boleh menyelesaikan hitung stok. Saldo sistem pada waktu hitung vs hasil hitung; barang periodik menghitung yang terpakai. Nilai hilang tanpa izin biaya.',
+    note: 'Dialog yang sama, langkah 2 dari 3, untuk pengguna yang boleh menyelesaikan hitung stok. Saldo sistem pada waktu hitung vs hasil hitung; barang periodik menghitung yang terpakai. Nilai hilang tanpa izin biaya.',
     costAware: true,
     render: () => <CountReview posted={false} />,
   },
@@ -792,7 +791,7 @@ export const opsBoards: Board[] = [
     id: 'C5',
     group: 'Hitung stok',
     title: 'Stok opname terposting (hanya baca)',
-    note: 'Langkah 3 dari 3, selesai. Tanpa aksi; badge Selesai dan yang menyelesaikan tercatat.',
+    note: 'Dialog yang sama, langkah 3 dari 3, selesai. Tanpa aksi; badge Selesai dan yang menyelesaikan tercatat.',
     costAware: true,
     render: () => <CountReview posted />,
   },

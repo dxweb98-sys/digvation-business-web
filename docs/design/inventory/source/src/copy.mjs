@@ -13,8 +13,8 @@ const groups = [
     rows: [
       ['Inventory', 'Persediaan', null, 'Sidebar group (Backoffice, POS); Configuration menu item for Inventory settings'],
       ['Stock', 'Stok', null, 'Backoffice menu; page title; Catalog item tab; table column'],
-      ['Stock documents', 'Riwayat', null, 'Stock page tab: everything recorded'],
-      ['Stock counts', 'Hitung stok', null, 'Stock page tab; POS menu'],
+      ['Stock documents', 'Riwayat', null, 'Backoffice menu; page title'],
+      ['Stock counts', 'Hitung stok', null, 'Backoffice and POS menu; page title; back link from one count'],
       ['Stock count', 'Hitung stok', null, 'Page eyebrow of one stock count'],
       ['Purchase orders', 'Pesanan pembelian', null, 'Backoffice and POS menu; page title; supplier table column'],
       ['Suppliers', 'Pemasok', null, 'Backoffice menu; page title'],
@@ -119,8 +119,9 @@ const groups = [
     status: 'NEW',
     rows: [
       ['Stock balance per item at the active location, from every recorded movement.', 'Saldo stok per item di lokasi aktif, dari semua pergerakan yang tercatat.', null, 'L1 description'],
-      ['Stock on hand, everything that came in or went out, and stock counts.', 'Sisa stok, semua barang masuk dan keluar, serta hitung stok.', null, 'Stock page description'],
-      ['Stock on hand', 'Sisa stok', null, 'Stock page tab'],
+      ['Stock left per item at this location.', 'Sisa barang per item di lokasi ini.', null, 'L1 description'],
+      ['Everything that came in or went out, and finished stock counts.', 'Semua barang masuk dan keluar, serta hitung stok yang sudah selesai.', null, 'D1 description'],
+      ['Count what is on the shelf, then check the difference.', 'Hitung barang di rak, lalu periksa selisihnya.', null, 'C1 description'],
       ['{count} items have no opening stock yet', '{count} item belum punya stok awal', null, 'L1 reminder title'],
       ['Their stock is only counted after the opening stock is filled in.', 'Stoknya baru dihitung setelah stok awal diisi.', null, 'L1 reminder'],
       ['Fill in opening stock', 'Isi stok awal', null, 'L1 reminder button; opens D2'],

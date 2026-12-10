@@ -10,6 +10,7 @@ import {
   CircleUserRound,
   ClipboardCheck,
   ClipboardList,
+  FileClock,
   ContactRound,
   LayoutDashboard,
   LayoutGrid,
@@ -99,6 +100,8 @@ function BackofficeNavigation({
             label: t('Inventory'),
             items: [
               { key: 'stock', label: t('Stock'), icon: Boxes, added: true },
+              { key: 'documents', label: t('Stock documents'), icon: FileClock, added: true },
+              { key: 'counts', label: t('Stock counts'), icon: ClipboardCheck, added: true },
               ...(purchasing
                 ? [
                     {
