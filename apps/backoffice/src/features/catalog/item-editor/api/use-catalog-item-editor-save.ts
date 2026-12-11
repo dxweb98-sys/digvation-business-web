@@ -44,6 +44,7 @@ export function useCatalogItemEditorSave({
   shouldSaveComposition,
   compositionHasIssues,
   pricingOnly = false,
+  selectedEffectiveFrom,
   onSaved,
   onClose,
 }: {
@@ -68,6 +69,7 @@ export function useCatalogItemEditorSave({
   shouldSaveComposition: boolean;
   compositionHasIssues: boolean;
   pricingOnly?: boolean;
+  selectedEffectiveFrom: string | null;
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -100,7 +102,9 @@ export function useCatalogItemEditorSave({
         form: editor.form,
         parsedDefaultDuration,
       });
-      const effectiveFrom = new Date().toISOString();
+      const effectiveFrom = (
+        selectedEffectiveFrom ? new Date(selectedEffectiveFrom) : new Date()
+      ).toISOString();
       const createdVariantIds = new Map<string, string>();
 
       if (item === null) {
@@ -316,6 +320,7 @@ export function useCatalogItemEditorSave({
     onSaved,
     parsedDefaultDuration,
     pricingOnly,
+    selectedEffectiveFrom,
     refreshPricingViews,
     shouldSaveComposition,
     compositionHasIssues,

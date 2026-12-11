@@ -91,18 +91,20 @@ export function CatalogPage() {
   const canSellProducts = Boolean(
     session && hasSessionFeature(session.access, 'POS_PRODUCT_SALES'),
   );
+  const canManageProducts = Boolean(
+    canSellProducts || (session && hasSessionFeature(session.access, 'INVENTORY')),
+  );
   const canSellServices = Boolean(
     session && hasSessionFeature(session.access, 'POS_SERVICE_SALES'),
   );
   const canConfigureComposition = Boolean(
     session && hasSessionFeature(session.access, 'CATALOG_SERVICE_COMPOSITION'),
   );
-  // Disable standalone Product queries when Product Sales is not entitled.
-  // Service composition uses its own Product component candidate API.
+  // Inventory can manage Catalog Products independently of POS selling.
   const availableItemType: Item['type'] | '' | null =
-    canSellProducts && canSellServices
+    canManageProducts && canSellServices
       ? itemQuery.type
-      : canSellProducts
+      : canManageProducts
         ? 'PRODUCT'
         : canSellServices
           ? 'SERVICE'
@@ -302,7 +304,7 @@ export function CatalogPage() {
                   onChange={(type) => changeItemFilter({ type: (type ?? '') as '' | Item['type'] })}
                   clearable
                   options={[
-                    ...(canSellProducts ? [{ label: copy('Product'), value: 'PRODUCT' }] : []),
+                    ...(canManageProducts ? [{ label: copy('Product'), value: 'PRODUCT' }] : []),
                     ...(canSellServices ? [{ label: copy('Service'), value: 'SERVICE' }] : []),
                   ]}
                 />
@@ -446,6 +448,7 @@ export function CatalogPage() {
         canManageImage={can('updateCatalog')}
         canEditComposition={canSellServices && canConfigureComposition && can('updateCatalog')}
         canSellProducts={canSellProducts}
+        canManageProducts={canManageProducts}
         canSellServices={canSellServices}
         inventory={inventory}
         onClose={() => {

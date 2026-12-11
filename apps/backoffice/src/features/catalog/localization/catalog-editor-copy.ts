@@ -48,6 +48,10 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
   // Additional information
   'Additional information': { id: 'Informasi tambahan', en: 'Additional information' },
   'Product (service material)': { id: 'Produk (bahan jasa)', en: 'Product (service material)' },
+  'Product sales are not active; this product is not shown at checkout.': {
+    id: 'Penjualan produk tidak aktif; produk ini tidak ditampilkan di kasir.',
+    en: 'Product sales are not active; this product is not shown at checkout.',
+  },
   'Service duration': { id: 'Durasi jasa', en: 'Service duration' },
   'Service duration (minutes)': { id: 'Durasi jasa (menit)', en: 'Service duration (minutes)' },
   'Duration must be a positive whole number.': {

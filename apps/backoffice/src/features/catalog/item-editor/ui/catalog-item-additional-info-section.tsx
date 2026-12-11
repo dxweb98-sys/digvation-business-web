@@ -18,6 +18,7 @@ export function CatalogItemAdditionalInfoSection({
   categoryOptions,
   validDefaultDuration,
   canSellProducts,
+  canManageProducts,
   canSellServices,
   canViewLoyalty,
   loyaltyRule,
@@ -31,6 +32,7 @@ export function CatalogItemAdditionalInfoSection({
   categoryOptions: Category[];
   validDefaultDuration: boolean;
   canSellProducts: boolean;
+  canManageProducts: boolean;
   canSellServices: boolean;
   model: SellingModel;
   canViewLoyalty: boolean;
@@ -61,7 +63,7 @@ export function CatalogItemAdditionalInfoSection({
           disabled={!fresh}
           options={[
             {
-              label: canSellProducts ? copy('Product') : copy('Product (service material)'),
+              label: canManageProducts ? copy('Product') : copy('Product (service material)'),
               value: 'PRODUCT',
             },
             ...(canSellServices ? [{ label: copy('Service'), value: 'SERVICE' }] : []),
@@ -144,13 +146,15 @@ export function CatalogItemAdditionalInfoSection({
                 {copy('Sold at checkout')}
               </span>
               <span className="mt-0.5 block text-xs leading-5 text-[var(--color-text-muted)]">
-                {!canSellProducts
-                  ? copy(
-                      'Product sales are not active; the product is used only as a service material.',
-                    )
-                  : directlySellable
-                    ? copy('Shown at checkout and usable as a service material.')
-                    : copy('Used as a service material, not shown at checkout.')}
+                {!canSellProducts && canManageProducts
+                  ? copy('Product sales are not active; this product is not shown at checkout.')
+                  : !canSellProducts
+                    ? copy(
+                        'Product sales are not active; the product is used only as a service material.',
+                      )
+                    : directlySellable
+                      ? copy('Shown at checkout and usable as a service material.')
+                      : copy('Used as a service material, not shown at checkout.')}
               </span>
             </span>
           </label>
