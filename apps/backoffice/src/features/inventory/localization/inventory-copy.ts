@@ -4,6 +4,58 @@
  * the caller. Do not add a text that has no row in the copy table.
  */
 export const inventoryCopy: Record<string, { id: string; en: string }> = {
+  'Template location': { id: 'Lokasi template', en: 'Template location' },
+  'Template location (optional)': {
+    id: 'Lokasi template (opsional)',
+    en: 'Template location (optional)',
+  },
+  'File contains other locations': {
+    id: 'File memuat lokasi lain',
+    en: 'File contains other locations',
+  },
+  'These rows use locations other than the selected location: {rows}.': {
+    id: 'Baris berikut menggunakan lokasi selain yang dipilih: {rows}.',
+    en: 'These rows use locations other than the selected location: {rows}.',
+  },
+  'Import for other locations?': {
+    id: 'Impor untuk lokasi lain?',
+    en: 'Import for other locations?',
+  },
+  'The file includes other locations. Import all ready records for accessible locations?': {
+    id: 'File memuat lokasi lain. Impor semua data siap untuk lokasi yang dapat diakses?',
+    en: 'The file includes other locations. Import all ready records for accessible locations?',
+  },
+  'Import ready records': { id: 'Impor data yang siap', en: 'Import ready records' },
+  'Import from spreadsheet': { id: 'Impor dari spreadsheet', en: 'Import from spreadsheet' },
+  'Choose file': { id: 'Pilih file', en: 'Choose file' },
+  'Choose another file': { id: 'Pilih file lain', en: 'Choose another file' },
+  Row: { id: 'Baris', en: 'Row' },
+  Column: { id: 'Kolom', en: 'Column' },
+  Problem: { id: 'Masalah', en: 'Problem' },
+  '{count} services use materials without a stock profile, so those materials will not reduce stock: {list}.':
+    {
+      id: '{count} jasa memakai bahan tanpa profil stok, jadi bahan itu tidak mengurangi stok: {list}.',
+      en: '{count} services use materials without a stock profile, so those materials will not reduce stock: {list}.',
+    },
+  'Outcome unknown': { id: 'Hasil belum diketahui', en: 'Outcome unknown' },
+  'Not processed': { id: 'Belum diproses', en: 'Not processed' },
+  Rejected: { id: 'Ditolak', en: 'Rejected' },
+  Imported: { id: 'Berhasil diimpor', en: 'Imported' },
+  Available: { id: 'Tersedia', en: 'Available' },
+  'Not permitted': { id: 'Tidak memiliki izin', en: 'Not permitted' },
+  Unavailable: { id: 'Tidak tersedia', en: 'Unavailable' },
+  'The import result is unknown. Check the records before retrying.': {
+    id: 'Hasil impor belum diketahui. Periksa data sebelum mencoba lagi.',
+    en: 'The import result is unknown. Check the records before retrying.',
+  },
+  'You cannot enter prices without cost permission.': {
+    id: 'Anda tidak dapat mengisi harga tanpa izin biaya.',
+    en: 'You cannot enter prices without cost permission.',
+  },
+  'Stock settings could not be loaded.': {
+    id: 'Pengaturan stok tidak dapat dimuat.',
+    en: 'Stock settings could not be loaded.',
+  },
   // Navigation and shells
   Inventory: { id: 'Persediaan', en: 'Inventory' },
   Configuration: { id: 'Konfigurasi', en: 'Configuration' },
@@ -702,4 +754,74 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: 'Hitung barang di rak, lalu periksa selisihnya.',
     en: 'Count what is on the shelf, then check the difference.',
   },
+  'Empty uses the base unit ({unit}).': {
+    id: 'Kosong berarti satuan dasar ({unit}).',
+    en: 'Empty uses the base unit ({unit}).',
+  },
+  'What to import': { id: 'Yang diimpor', en: 'What to import' },
+  'Stock profiles': { id: 'Profil stok', en: 'Stock profiles' },
+  'Opening balances': { id: 'Stok awal', en: 'Opening balances' },
+  'Service materials': { id: 'Bahan layanan', en: 'Service materials' },
+  'Drop an .xlsx or .csv file here, or click to choose': {
+    id: 'Taruh file .xlsx atau .csv di sini, atau klik untuk memilih',
+    en: 'Drop an .xlsx or .csv file here, or click to choose',
+  },
+  'Download template': { id: 'Unduh template', en: 'Download template' },
+  'Check file': { id: 'Periksa file', en: 'Check file' },
+  'Ready to import': { id: 'Siap diimpor', en: 'Ready to import' },
+  'Rows with a problem': { id: 'Baris bermasalah', en: 'Rows with a problem' },
+  'Service materials check': { id: 'Pemeriksaan bahan layanan', en: 'Service materials check' },
+  'Import {count} rows': { id: 'Impor {count} baris', en: 'Import {count} rows' },
+  '= {amount} per service': { id: '= {amount} per jasa', en: '= {amount} per service' },
+  'Stock tracking: per transaction.': {
+    id: 'Pelacakan stok: per transaksi.',
+    en: 'Stock tracking: per transaction.',
+  },
+  'Stock tracking: periodic; usage is recorded through stock counts.': {
+    id: 'Pelacakan stok: periodik; pemakaian dicatat melalui hitung stok.',
+    en: 'Stock tracking: periodic; usage is recorded through stock counts.',
+  },
+  'Stock tracking: not tracked; stock is not deducted.': {
+    id: 'Pelacakan stok: tidak dilacak; stok tidak dikurangi.',
+    en: 'Stock tracking: not tracked; stock is not deducted.',
+  },
+  'Stock settings have not been configured for this product or variant.': {
+    id: 'Pengaturan stok untuk produk atau varian ini belum dikonfigurasi.',
+    en: 'Stock settings have not been configured for this product or variant.',
+  },
+  'Pending tracking method: {method}. It applies after the next posted stock count that includes this item.':
+    {
+      id: 'Metode pelacakan menunggu: {method}. Berlaku setelah hitung stok berikutnya yang mencakup item ini diposting.',
+      en: 'Pending tracking method: {method}. It applies after the next posted stock count that includes this item.',
+    },
+  'Tracked periodically: selling this service does not reduce its stock.': {
+    id: 'Dilacak periodik: menjual jasa ini tidak mengurangi stoknya.',
+    en: 'Tracked periodically: selling this service does not reduce its stock.',
+  },
+  'Stock is not tracked for this product, so it does not reduce stock.': {
+    id: 'Stok produk ini tidak dilacak, jadi tidak mengurangi stok.',
+    en: 'Stock is not tracked for this product, so it does not reduce stock.',
+  },
+  'Use the template so the columns match.': {
+    id: 'Pakai template agar kolomnya cocok.',
+    en: 'Use the template so the columns match.',
+  },
+  'Rows read': { id: 'Baris dibaca', en: 'Rows read' },
+  'Tracking, measure, packaging units, and minimum stock per item or variant.': {
+    id: 'Pelacakan, ukuran, satuan kemasan, dan stok minimum per item atau varian.',
+    en: 'Tracking, measure, packaging units, and minimum stock per item or variant.',
+  },
+  'Quantity and cost per item and location.': {
+    id: 'Jumlah dan biaya per item dan lokasi.',
+    en: 'Quantity and cost per item and location.',
+  },
+  'Materials, quantity, and unit per service.': {
+    id: 'Bahan, jumlah, dan satuan per jasa.',
+    en: 'Materials, quantity, and unit per service.',
+  },
+  'Fix them in the file, or import the ready rows now.': {
+    id: 'Perbaiki di file, atau impor baris yang siap sekarang.',
+    en: 'Fix them in the file, or import the ready rows now.',
+  },
+  'Download problem list': { id: 'Unduh daftar masalah', en: 'Download problem list' },
 };

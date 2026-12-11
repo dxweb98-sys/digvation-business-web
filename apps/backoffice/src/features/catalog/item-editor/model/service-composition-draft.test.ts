@@ -44,6 +44,57 @@ const apiComponent = (
 
 const optional = () => 'OPTIONAL' as const;
 
+describe('material units', () => {
+  it('keeps a selected unit when creating a variant override and reloading it', () => {
+    const material = draft({ stockUnitId: 'box', standardUnit: null, unitChanged: true });
+    const draftWithUnit = updateDefaultComponents(emptyServiceCompositionDraft(), [material]);
+    const withVariant = setVariantCustom(draftWithUnit, 'variant', true);
+    const submitted = compositionSubmission(withVariant, [{ key: 'variant', variantId: 'red' }], 1);
+    expect(submitted.default[0]).toMatchObject({ stockUnitId: 'box', standardUnit: null });
+    expect(submitted.variantOverrides[0]?.components[0]).toMatchObject({
+      stockUnitId: 'box',
+      standardUnit: null,
+    });
+    const reloaded = compositionDraftFromApi({
+      catalogItemId: 'service',
+      version: 2,
+      default: [apiComponent({ stockUnitId: 'box', standardUnit: null })],
+      variantOverrides: [
+        {
+          catalogVariantId: 'red',
+          components: [apiComponent({ id: 'v1', stockUnitId: 'box', standardUnit: null })],
+        },
+      ],
+    });
+    expect(reloaded.default[0]?.stockUnitId).toBe('box');
+    expect(reloaded.variants.red?.components[0]?.stockUnitId).toBe('box');
+  });
+  it('retains loaded units and only sends an explicit unit when changed', () => {
+    const composition = compositionDraftFromApi({
+      catalogItemId: 'service',
+      version: 1,
+      default: [apiComponent({ stockUnitId: 'box', standardUnit: null })],
+      variantOverrides: [],
+    });
+    expect(composition.default[0]?.stockUnitId).toBe('box');
+    expect(compositionSubmission(composition, [], 1).default[0]).not.toHaveProperty('stockUnitId');
+    const changed = updateDefaultComponents(composition, [
+      { ...composition.default[0]!, stockUnitId: null, standardUnit: 'g', unitChanged: true },
+    ]);
+    expect(compositionSubmission(changed, [], 1).default[0]).toMatchObject({
+      stockUnitId: null,
+      standardUnit: 'g',
+    });
+    const reset = updateDefaultComponents(changed, [
+      { ...changed.default[0]!, standardUnit: null },
+    ]);
+    expect(compositionSubmission(reset, [], 1).default[0]).toMatchObject({
+      stockUnitId: null,
+      standardUnit: null,
+    });
+  });
+});
+
 describe('component pricing toggle', () => {
   it('defaults to included in the Service price with no price controls active', () => {
     const component = newComponentDraft();

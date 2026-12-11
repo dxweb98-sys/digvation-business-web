@@ -1,5 +1,24 @@
 /** Item editor and item detail copy. Placeholders such as {count} are replaced by the caller. */
 export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
+  'Location pricing availability could not be checked.': {
+    id: 'Ketersediaan harga lokasi tidak dapat diperiksa.',
+    en: 'Location pricing availability could not be checked.',
+  },
+  'Existing location prices could not be checked.': {
+    id: 'Harga lokasi yang ada tidak dapat diperiksa.',
+    en: 'Existing location prices could not be checked.',
+  },
+  'Existing location prices still apply until reconciled. Changing the general price may not change the selling price.':
+    {
+      id: 'Harga lokasi yang ada tetap berlaku sampai direkonsiliasi. Mengubah harga umum mungkin tidak mengubah harga jual.',
+      en: 'Existing location prices still apply until reconciled. Changing the general price may not change the selling price.',
+    },
+  'Location prices': { id: 'Harga lokasi', en: 'Location prices' },
+  'Locations use the general price unless a location price is set.': {
+    id: 'Lokasi memakai harga umum kecuali harga lokasi diatur.',
+    en: 'Locations use the general price unless a location price is set.',
+  },
+  'Set location price': { id: 'Atur harga lokasi', en: 'Set location price' },
   // Item information and status
   'Item information': { id: 'Informasi item', en: 'Item information' },
   'Item settings': { id: 'Pengaturan item', en: 'Item settings' },
@@ -322,6 +341,25 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
     id: 'Produk dan varian yang sama sudah ada di bahan ini.',
     en: 'The same product and variant is already in these materials.',
   },
+  'Current configured materials and their pricing.': {
+    id: 'Bahan layanan dan pengaturan harganya saat ini.',
+    en: 'Current configured materials and their pricing.',
+  },
+  'Included in service price': { id: 'Termasuk harga jasa', en: 'Included in service price' },
+  'Unit unavailable': { id: 'Satuan tidak tersedia', en: 'Unit unavailable' },
+  'Base unit': { id: 'Satuan dasar', en: 'Base unit' },
+  'Price unavailable': { id: 'Harga tidak tersedia', en: 'Price unavailable' },
+  'Material contribution': { id: 'Kontribusi harga bahan', en: 'Material contribution' },
+  'Configured selling price': { id: 'Harga jual terkonfigurasi', en: 'Configured selling price' },
+  'General prices': { id: 'Harga umum', en: 'General prices' },
+  'General base price; configured materials and location prices are shown below.': {
+    id: 'Harga dasar umum; bahan dan harga lokasi terkonfigurasi ditampilkan di bawah.',
+    en: 'General base price; configured materials and location prices are shown below.',
+  },
+  'General price': { id: 'Harga umum', en: 'General price' },
+  'Location price': { id: 'Harga lokasi', en: 'Location price' },
+  'Variant price': { id: 'Harga varian', en: 'Variant price' },
+  'Item price': { id: 'Harga item', en: 'Item price' },
   'Current setup. Recorded on every sale of this service; not shown to the customer and does not add to the price.':
     {
       id: 'Pengaturan saat ini. Dicatat di setiap penjualan layanan ini, tidak tampil ke pelanggan, dan tidak menambah harga.',

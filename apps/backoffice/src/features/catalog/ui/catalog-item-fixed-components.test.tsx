@@ -57,10 +57,14 @@ const component = (
 
 function renderPanel(
   composition: ServiceComposition,
-  options: { type?: 'SERVICE' | 'PRODUCT'; variants?: Variant[] } = {},
+  options: { type?: 'SERVICE' | 'PRODUCT'; variants?: Variant[]; canViewPricing?: boolean } = {},
 ) {
   const api = {
     getServiceComposition: vi.fn(async () => composition),
+    resolvePrice: vi.fn(async ({ catalogItemId }: { catalogItemId: string }) => ({
+      amount: catalogItemId === 'svc' ? '200000' : '20000',
+      sourceScope: { locationId: null, catalogVariantId: null },
+    })),
   } as unknown as CatalogApi;
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -70,6 +74,7 @@ function renderPanel(
             item={{ id: 'svc', type: options.type ?? 'SERVICE' }}
             api={api}
             variants={options.variants ?? [variant('red', 'Red'), variant('blue', 'Blue')]}
+            canViewPricing={options.canViewPricing ?? false}
           />
         </DeploymentBootstrapProvider>
       </BackofficeLocalizationProvider>
@@ -83,6 +88,41 @@ const base = { catalogItemId: 'svc', version: 3 };
 afterEach(cleanup);
 
 describe('Catalog item detail — fixed components (current configuration)', () => {
+  it('shows persisted pricing modes and their configured total without Inventory', async () => {
+    renderPanel(
+      {
+        ...base,
+        default: [
+          component({
+            id: 'included',
+            componentName: 'Included',
+            quantity: '1',
+            pricingMode: 'INCLUDED_IN_SERVICE_PRICE',
+          }),
+          component({
+            id: 'follow',
+            componentName: 'Followed',
+            quantity: '2',
+            pricingMode: 'FOLLOW_PRODUCT_PRICE',
+          }),
+          component({
+            id: 'fixed',
+            componentName: 'Fixed',
+            quantity: '1',
+            pricingMode: 'FIXED_COMPONENT_PRICE',
+            fixedUnitPrice: '30000',
+            standardUnit: 'pcs',
+          }),
+        ],
+        variantOverrides: [],
+      },
+      { variants: [], canViewPricing: true },
+    );
+    expect(await screen.findByText('Rp 270.000')).toBeTruthy();
+    expect(screen.getByText(/Termasuk harga jasa/)).toBeTruthy();
+    expect(screen.getByText(/Ikuti harga produk/)).toBeTruthy();
+    expect(screen.getByText(/Harga khusus/)).toBeTruthy();
+  });
   it('explains an empty state instead of omitting the concept', async () => {
     renderPanel({ ...base, default: [], variantOverrides: [] });
     expect(await screen.findByText(/Belum ada bahan layanan/)).toBeTruthy();

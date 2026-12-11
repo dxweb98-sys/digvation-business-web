@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BackofficeLocalizationProvider } from '../../../../app/localization/backoffice-localization-base';
 import type { LoyaltyApi } from '../../../../modules/loyalty/loyalty-api';
+import type { InventoryApi } from '../../../inventory';
 import type {
   CatalogApi,
   Item,
@@ -163,7 +164,12 @@ const empty: ServiceComposition = {
   variantOverrides: [],
 };
 
-function renderDialog(mocks: ReturnType<typeof fakeApi>, item: Item | null) {
+function renderDialog(
+  mocks: ReturnType<typeof fakeApi>,
+  item: Item | null,
+  inventoryApi?: InventoryApi,
+  serviceOnly = false,
+) {
   render(
     <DeploymentBootstrapProvider config={bootstrap}>
       <BackofficeLocalizationProvider>
@@ -183,6 +189,10 @@ function renderDialog(mocks: ReturnType<typeof fakeApi>, item: Item | null) {
               canUpdateVariants
               canManageImage={false}
               canEditComposition
+              canSellProducts={!serviceOnly}
+              {...(inventoryApi
+                ? { inventory: { api: inventoryApi, canConfigure: false, locations: [] } }
+                : {})}
               onClose={vi.fn()}
               onSaved={vi.fn()}
             />
@@ -300,6 +310,160 @@ describe('Product usage control', () => {
 });
 
 describe('Service composition editor', () => {
+  it.each([
+    ['PER_TRANSACTION', null, 'Pelacakan stok: per transaksi.'],
+    [
+      'PERIODIC',
+      'PER_TRANSACTION',
+      'Pelacakan stok: periodik; pemakaian dicatat melalui hitung stok.',
+    ],
+    ['NOT_TRACKED', null, 'Pelacakan stok: tidak dilacak; stok tidak dikurangi.'],
+    [null, null, 'Pengaturan stok untuk produk atau varian ini belum dikonfigurasi.'],
+  ])(
+    'shows the authoritative tracking state %s',
+    async (trackingMethod, pendingTrackingMethod, message) => {
+      const inventory = {
+        listItemProfiles: vi.fn(async () =>
+          trackingMethod
+            ? [
+                {
+                  catalogVariantId: null,
+                  trackingMethod,
+                  pendingTrackingMethod,
+                  baseUnit: 'pcs',
+                  measureType: 'COUNT',
+                  units: [],
+                },
+              ]
+            : [],
+        ),
+      } as unknown as InventoryApi;
+      const scope = renderDialog(
+        fakeApi({ ...empty, default: [component({ id: 'c1' })] }),
+        service,
+        inventory,
+      );
+      const panel = within(await openComposition(scope));
+      expect(await panel.findByText(message)).toBeTruthy();
+      if (pendingTrackingMethod)
+        expect(panel.getByText(/Metode pelacakan menunggu: Per transaksi/)).toBeTruthy();
+      await click(panel.getByRole('checkbox', { name: /Tambahkan harga bahan/ }));
+      expect(panel.getByText(message)).toBeTruthy();
+    },
+  );
+  it('configures materials before saving a newly created service', async () => {
+    const api = fakeApi(empty);
+    const inventory = {
+      listItemProfiles: vi.fn(async () => [
+        {
+          id: 'profile',
+          catalogItemId: 'cap',
+          catalogVariantId: null,
+          measureType: 'COUNT',
+          baseUnit: 'pcs',
+          trackingMethod: 'PER_TRANSACTION',
+          version: 1,
+          locked: false,
+          pendingTrackingMethod: null,
+          units: [
+            {
+              id: 'box',
+              name: 'box',
+              quantity: '12',
+              ofUnitId: null,
+              ofStandardUnit: 'pcs',
+              unitType: 'FIXED',
+              position: 0,
+              factorToBase: '12',
+            },
+          ],
+          minimumStocks: [],
+          openingBalances: [],
+        },
+      ]),
+    } as unknown as InventoryApi;
+    const scope = renderDialog(api, null, inventory, true);
+    await act(async () =>
+      fireEvent.change(scope.getByLabelText('Nama item'), { target: { value: 'New service' } }),
+    );
+    const panel = within(await openComposition(scope));
+    expect(scope.queryByRole('tab', { name: /^Stok/ })).toBeNull();
+    await click(await panel.findByRole('button', { name: 'Tambah bahan' }));
+    const search = await panel.findByPlaceholderText('Cari produk');
+    await act(async () => {
+      fireEvent.focus(search);
+      fireEvent.change(search, { target: { value: 'Cap' } });
+    });
+    await click(await screen.findByText('Disposable Cap · Hanya bahan layanan'));
+    await click(await panel.findByLabelText('Satuan'));
+    await click(await screen.findByRole('option', { name: 'box' }));
+    await click(scope.getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(api.replaceServiceComposition).toHaveBeenCalled());
+    expect(api.replaceServiceComposition).toHaveBeenCalledWith(
+      'new-svc',
+      expect.objectContaining({
+        default: [
+          expect.objectContaining({
+            componentItemId: 'cap',
+            quantity: '1',
+            stockUnitId: 'box',
+            standardUnit: null,
+          }),
+        ],
+      }),
+    );
+    const [, saved] = api.replaceServiceComposition.mock.calls[0] as unknown as [
+      string,
+      { default: Array<{ stockUnitId: string | null }> },
+    ];
+    cleanup();
+    const reopened = renderDialog(
+      fakeApi({
+        ...empty,
+        default: [component({ id: 'saved', stockUnitId: saved.default[0]!.stockUnitId })],
+      }),
+      service,
+      inventory,
+    );
+    const reopenedMaterials = await openComposition(reopened);
+    expect(await within(reopenedMaterials).findByText('box')).toBeTruthy();
+  });
+  it('loads an existing material unit from its stock profile', async () => {
+    const api = fakeApi({ ...empty, default: [component({ id: 'c1', stockUnitId: 'box' })] });
+    const inventory = {
+      listItemProfiles: vi.fn(async () => [
+        {
+          id: 'profile',
+          catalogItemId: 'cap',
+          catalogVariantId: null,
+          measureType: 'COUNT',
+          baseUnit: 'pcs',
+          trackingMethod: 'PER_TRANSACTION',
+          version: 1,
+          locked: false,
+          pendingTrackingMethod: null,
+          units: [
+            {
+              id: 'box',
+              name: 'box',
+              quantity: '12',
+              ofUnitId: null,
+              ofStandardUnit: 'pcs',
+              unitType: 'FIXED',
+              position: 0,
+              factorToBase: '12',
+            },
+          ],
+          minimumStocks: [],
+          openingBalances: [],
+        },
+      ]),
+    } as unknown as InventoryApi;
+    const scope = renderDialog(api, service, inventory);
+    const materials = await openComposition(scope);
+    await waitFor(() => expect(inventory.listItemProfiles).toHaveBeenCalledWith('cap'));
+    expect(await within(materials).findByText('box')).toBeTruthy();
+  });
   it('shows a Service default composition with included pricing and no price controls', async () => {
     const api = fakeApi({ ...empty, default: [component({ id: 'c1' })] });
     const scope = renderDialog(api, service);
@@ -529,6 +693,7 @@ describe('Service variant composition', () => {
     const scope = renderDialog(api, service);
     const panel = within(await openComposition(scope));
 
+    await panel.findByRole('listitem', { name: 'Varian Blue' });
     const blue = () => within(panel.getByRole('listitem', { name: 'Varian Blue' }));
     await click(await blue().findByRole('button', { name: 'Atur khusus untuk varian ini' }));
     expect(blue().getByText('Bahan khusus')).toBeTruthy();

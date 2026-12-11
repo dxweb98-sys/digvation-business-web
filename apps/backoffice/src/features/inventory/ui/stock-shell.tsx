@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 
 import { BackofficePage, BackofficePageHeader } from '../../../app/layout/backoffice-page';
 import { AdjustmentDialog, ReceiptDialog } from './stock-document-dialogs';
+import { InventoryImportDialog } from './inventory-import-dialog';
 import { useStockScreen } from './stock-ui';
 
 export type StockTab = 'stock' | 'history' | 'counts';
@@ -22,7 +23,7 @@ const PAGE: Record<StockTab, { title: string; description: string }> = {
   },
 };
 
-type StockDialog = 'OPENING_BALANCE' | 'RECEIPT' | 'ADJUSTMENT';
+type StockDialog = 'OPENING_BALANCE' | 'RECEIPT' | 'ADJUSTMENT' | 'IMPORT' | 'IMPORT_OPENING';
 
 const StockShellContext = createContext<{ open: (dialog: StockDialog) => void }>({
   open: () => undefined,
@@ -56,8 +57,17 @@ export function StockShell({ tab, children }: { tab: StockTab; children: ReactNo
           title={copy(PAGE[tab].title)}
           description={copy(PAGE[tab].description)}
           actions={
-            tab !== 'counts' && (can('adjustStock') || can('receiveStock')) ? (
+            tab !== 'counts' &&
+            (can('adjustStock') ||
+              can('receiveStock') ||
+              (tab === 'stock' && (can('configureInventory') || can('updateCatalog')))) ? (
               <div className="flex flex-wrap justify-end gap-2">
+                {tab === 'stock' &&
+                (can('configureInventory') || can('receiveStock') || can('updateCatalog')) ? (
+                  <DButton variant="outline" onClick={() => setDialog('IMPORT')}>
+                    {copy('Import')}
+                  </DButton>
+                ) : null}
                 {can('adjustStock') ? (
                   <DButton
                     variant="outline"
@@ -83,9 +93,20 @@ export function StockShell({ tab, children }: { tab: StockTab; children: ReactNo
         />
         <div className="mt-6 space-y-4">{children}</div>
         {dialog === 'OPENING_BALANCE' || dialog === 'RECEIPT' ? (
-          <ReceiptDialog kind={dialog} open onClose={close} />
+          <ReceiptDialog
+            kind={dialog}
+            open
+            onClose={close}
+            {...(tab === 'stock' ? { onImport: () => setDialog('IMPORT_OPENING') } : {})}
+          />
         ) : null}
         {dialog === 'ADJUSTMENT' ? <AdjustmentDialog open onClose={close} /> : null}
+        {dialog === 'IMPORT' || dialog === 'IMPORT_OPENING' ? (
+          <InventoryImportDialog
+            onClose={close}
+            initialKind={dialog === 'IMPORT_OPENING' ? 'opening' : undefined}
+          />
+        ) : null}
       </BackofficePage>
     </StockShellContext.Provider>
   );

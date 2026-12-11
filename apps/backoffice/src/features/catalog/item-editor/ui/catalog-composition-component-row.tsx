@@ -12,6 +12,9 @@ import { Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import type { CatalogApi } from '../../api/catalog-api';
+import type { InventoryApi } from '../../../inventory/api/inventory-api';
+import { baseQuantityPreview, lineUnitOptions } from '../../../inventory/model/stock-quantity';
+import { useInventoryLocalization } from '../../../inventory/localization/use-inventory-localization';
 import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import type { ComponentProductInfo } from '../api/use-service-composition';
 import {
@@ -36,8 +39,10 @@ export function CompositionComponentRow({
   showIssues,
   disabled,
   api,
+  inventoryApi,
   currency,
   effectiveAt,
+  locationId,
   onChange,
   onRemove,
 }: {
@@ -47,12 +52,34 @@ export function CompositionComponentRow({
   showIssues: boolean;
   disabled: boolean;
   api: CatalogApi;
+  inventoryApi?: InventoryApi | undefined;
   currency: string;
   effectiveAt: string;
+  locationId: string | null;
   onChange: (change: Partial<CompositionComponentDraft>) => void;
   onRemove: () => void;
 }) {
   const { copy, formatMoney } = useCatalogLocalization();
+  const { copy: inventoryCopy } = useInventoryLocalization();
+  const profiles = useQuery({
+    queryKey: ['inventory', 'item-profiles', component.productId],
+    queryFn: () => inventoryApi!.listItemProfiles(component.productId!),
+    enabled: Boolean(inventoryApi && component.productId),
+  });
+  const profile = profiles.data?.find(
+    (entry) => entry.catalogVariantId === component.productVariantId,
+  );
+  const selectedUnit = component.stockUnitId
+    ? `unit:${component.stockUnitId}`
+    : component.standardUnit
+      ? `std:${component.standardUnit}`
+      : null;
+  const option =
+    profile &&
+    lineUnitOptions(profile).find(
+      (unit) => unit.value === (selectedUnit ?? `std:${profile.baseUnit}`),
+    );
+  const baseQuantity = baseQuantityPreview(component.quantity, option);
   const componentOnlyLabel = copy('Service material only');
   const [search, setSearch] = useState('');
   const requirement = info?.requirement ?? 'NONE';
@@ -104,7 +131,7 @@ export function CompositionComponentRow({
   ]);
 
   const referenceReady =
-    following &&
+    (following || fixed) &&
     Boolean(component.productId) &&
     (requirement !== 'REQUIRED' || Boolean(component.productVariantId));
   const referencePrice = useQuery({
@@ -113,6 +140,7 @@ export function CompositionComponentRow({
       'composition-reference-price',
       component.productId,
       component.productVariantId,
+      locationId,
       currency,
       effectiveAt,
     ],
@@ -120,6 +148,7 @@ export function CompositionComponentRow({
       api.resolvePrice({
         catalogItemId: component.productId!,
         catalogVariantId: component.productVariantId,
+        locationId,
         currency,
         effectiveAt,
       }),
@@ -140,7 +169,9 @@ export function CompositionComponentRow({
 
   return (
     <li className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_auto] md:items-start">
+      <div
+        className={`grid gap-3 md:items-start ${inventoryApi ? 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_6.5rem_9rem_auto]' : 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_auto]'}`}
+      >
         <DAutocomplete
           label={copy('Product')}
           ariaLabel={copy('Material product')}
@@ -159,6 +190,9 @@ export function CompositionComponentRow({
               productLabel: chosen?.name ?? '',
               productUsage: chosen?.productUsage ?? null,
               productVariantId: null,
+              stockUnitId: null,
+              standardUnit: null,
+              unitChanged: Boolean(inventoryApi),
             });
           }}
         />
@@ -177,7 +211,12 @@ export function CompositionComponentRow({
             disabled={disabled}
             error={issue === 'VARIANT_REQUIRED' ? visibleIssue : undefined}
             onChange={(value) =>
-              onChange({ productVariantId: value === null ? null : String(value) })
+              onChange({
+                productVariantId: value === null ? null : String(value),
+                stockUnitId: null,
+                standardUnit: null,
+                unitChanged: Boolean(inventoryApi),
+              })
             }
           />
         ) : (
@@ -193,6 +232,42 @@ export function CompositionComponentRow({
           error={issue === 'QUANTITY_INVALID' ? visibleIssue : undefined}
         />
 
+        {inventoryApi ? (
+          profile ? (
+            <DSelect
+              label={inventoryCopy('Unit of measure')}
+              value={selectedUnit}
+              options={lineUnitOptions(profile).map(({ value, label }) => ({ value, label }))}
+              clearable
+              disabled={disabled}
+              hint={
+                baseQuantity && selectedUnit
+                  ? inventoryCopy('= {amount} per service', {
+                      amount: `${baseQuantity} ${profile!.baseUnit}`,
+                    })
+                  : profile
+                    ? inventoryCopy('Empty uses the base unit ({unit}).', {
+                        unit: profile.baseUnit,
+                      })
+                    : undefined
+              }
+              placeholder={inventoryCopy('Empty uses the base unit ({unit}).', {
+                unit: profile.baseUnit,
+              })}
+              onChange={(value) => {
+                const selected = value === null ? '' : String(value);
+                onChange({
+                  stockUnitId: selected.startsWith('unit:') ? selected.slice(5) : null,
+                  standardUnit: selected.startsWith('std:') ? selected.slice(4) : null,
+                  unitChanged: true,
+                });
+              }}
+            />
+          ) : (
+            <div />
+          )
+        ) : null}
+
         <DButton
           variant="ghost"
           size="sm"
@@ -204,6 +279,45 @@ export function CompositionComponentRow({
           <Trash2 className="size-4" aria-hidden="true" />
         </DButton>
       </div>
+
+      {profile ? (
+        <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+          {profile.trackingMethod === 'PER_TRANSACTION'
+            ? inventoryCopy('Stock tracking: per transaction.')
+            : profile.trackingMethod === 'PERIODIC'
+              ? inventoryCopy('Stock tracking: periodic; usage is recorded through stock counts.')
+              : inventoryCopy('Stock tracking: not tracked; stock is not deducted.')}
+        </p>
+      ) : null}
+      {profile?.pendingTrackingMethod ? (
+        <p className="mt-1 text-xs text-[var(--color-warning)]">
+          {inventoryCopy(
+            'Pending tracking method: {method}. It applies after the next posted stock count that includes this item.',
+            {
+              method: inventoryCopy(
+                profile.pendingTrackingMethod === 'PER_TRANSACTION'
+                  ? 'Per transaction'
+                  : profile.pendingTrackingMethod === 'PERIODIC'
+                    ? 'Periodic'
+                    : 'Not tracked',
+              ),
+            },
+          )}
+        </p>
+      ) : null}
+      {inventoryApi && component.productId && profiles.isError ? (
+        <p role="alert" className="mt-2 text-xs text-[var(--color-danger)]">
+          {inventoryCopy('Stock settings could not be loaded.')}
+        </p>
+      ) : inventoryApi &&
+        component.productId &&
+        !profiles.isLoading &&
+        !profile &&
+        (requirement !== 'REQUIRED' || component.productVariantId) ? (
+        <p className="mt-2 text-xs text-[var(--color-warning)]">
+          {inventoryCopy('Stock settings have not been configured for this product or variant.')}
+        </p>
+      ) : null}
 
       {issue === 'DUPLICATE' && visibleIssue ? (
         <p role="alert" className="mt-2 text-xs text-[var(--color-danger)]">
@@ -291,6 +405,16 @@ export function CompositionComponentRow({
                   error={issue === 'FIXED_PRICE_INVALID' ? visibleIssue : undefined}
                 />
                 <div className="text-sm">
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    {copy('Current product price')}
+                  </p>
+                  <p className="font-medium">
+                    {referencePrice.data
+                      ? formatMoney(referencePrice.data.amount, currency)
+                      : referencePrice.isError
+                        ? copy('No price yet')
+                        : copy('Loading...')}
+                  </p>
                   <p className="text-xs text-[var(--color-text-muted)]">{copy('Contribution')}</p>
                   <p data-testid="component-contribution" className="mt-2 font-medium">
                     {contribution ? formatMoney(contribution, currency) : '—'}

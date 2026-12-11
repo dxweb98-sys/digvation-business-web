@@ -35,6 +35,8 @@ type EditorTab = 'additional' | 'pricing' | 'composition' | 'stock';
 
 export function CatalogItemDialog({
   item,
+  initialTab = 'additional',
+  pricingOnly = false,
   categories,
   currency,
   api,
@@ -47,6 +49,7 @@ export function CatalogItemDialog({
   canUpdateVariants,
   canManageImage,
   canEditComposition,
+  compositionLocationId = null,
   canSellProducts = true,
   canSellServices = true,
   inventory,
@@ -54,6 +57,8 @@ export function CatalogItemDialog({
   onSaved,
 }: {
   item: Item | null | undefined;
+  initialTab?: 'additional' | 'pricing';
+  pricingOnly?: boolean;
   categories: Category[];
   currency: string;
   api: CatalogApi;
@@ -66,6 +71,7 @@ export function CatalogItemDialog({
   canUpdateVariants: boolean;
   canManageImage: boolean;
   canEditComposition: boolean;
+  compositionLocationId?: string | null;
   canSellProducts?: boolean;
   canSellServices?: boolean;
   /** Present only with the INVENTORY grant and inventory:read: adds the Stok tab to Products. */
@@ -86,10 +92,10 @@ export function CatalogItemDialog({
     value: EditorTab;
   }>({
     identity: editorIdentity,
-    value: 'additional',
+    value: initialTab,
   });
   const activeEditorTab =
-    editorTabState.identity === editorIdentity ? editorTabState.value : 'additional';
+    editorTabState.identity === editorIdentity ? editorTabState.value : initialTab;
   const setActiveEditorTab = (value: EditorTab) => {
     setEditorTabState({ identity: editorIdentity, value });
   };
@@ -306,6 +312,7 @@ export function CatalogItemDialog({
     variantsHaveIssues,
     shouldSaveComposition: showComposition && editor.composition.touched,
     compositionHasIssues,
+    pricingOnly,
     onSaved,
     onClose,
   });
@@ -382,21 +389,21 @@ export function CatalogItemDialog({
       }
     >
       <div className="space-y-5">
-        <CatalogItemInformationSection
+        <fieldset disabled={pricingOnly}><CatalogItemInformationSection
           editor={editor}
           fresh={fresh}
           storedLifecycle={item?.lifecycle}
           canSellProducts={canSellProducts}
           canManageImage={canManageImage}
           existingImage={existingImage.data}
-        />
+        /></fieldset>
 
         <CatalogPanel ariaLabel={copy('Item settings')}>
           <CatalogTabs
             value={activeEditorTab}
             ariaLabel={copy('Item settings')}
             tabs={[
-              { value: 'additional', label: copy('Additional information') },
+              ...(!pricingOnly ? [{ value: 'additional' as const, label: copy('Additional information') }] : []),
               ...(showSellingSection
                 ? [
                     {
@@ -406,10 +413,10 @@ export function CatalogItemDialog({
                     },
                   ]
                 : []),
-              ...(showComposition
+              ...(showComposition && !pricingOnly
                 ? [{ value: 'composition' as const, label: copy('Service materials') }]
                 : []),
-              ...(showStock ? [{ value: 'stock' as const, label: inventoryCopy('Stock') }] : []),
+              ...(showStock && !pricingOnly ? [{ value: 'stock' as const, label: inventoryCopy('Stock') }] : []),
             ]}
             onChange={setActiveEditorTab}
           />
@@ -435,18 +442,26 @@ export function CatalogItemDialog({
             </div>
           ) : activeEditorTab === 'composition' && showComposition ? (
             <div role="tabpanel" aria-label={copy('Service materials')}>
-              <CatalogItemCompositionSection
-                composition={editor.composition}
-                variants={editor.form.variants}
-                infoByProduct={serviceComposition.infoByProduct}
-                loading={!fresh && serviceComposition.loading}
-                showIssues={showIssues}
-                disabled={saving}
-                api={api}
-                currency={currency}
-                effectiveAt={effectiveAt}
-                onChange={editor.actions.setComposition}
-              />
+              {serviceComposition.error ? (
+                <p role="alert" className="p-5 text-sm text-[var(--color-danger)]">
+                  {copy('Service materials could not be loaded.')}
+                </p>
+              ) : (
+                <CatalogItemCompositionSection
+                  composition={editor.composition}
+                  variants={editor.form.variants}
+                  infoByProduct={serviceComposition.infoByProduct}
+                  loading={!fresh && serviceComposition.loading}
+                  showIssues={showIssues}
+                  disabled={saving}
+                  api={api}
+                  inventoryApi={inventory?.api}
+                  currency={currency}
+                  effectiveAt={effectiveAt}
+                  locationId={compositionLocationId}
+                  onChange={editor.actions.setComposition}
+                />
+              )}
             </div>
           ) : activeEditorTab === 'additional' || !showSellingSection ? (
             <div role="tabpanel" aria-label={copy('Additional information')}>
@@ -477,6 +492,7 @@ export function CatalogItemDialog({
                   currency={currency}
                   fresh={fresh}
                   canEditPrice={canEditPrice}
+                  canEditSellingMode={!pricingOnly}
                   currentPriceLoading={currentPrice.isLoading}
                   itemPriceError={itemPriceError}
                   storedItemPrice={storedItemPrice}
@@ -491,8 +507,8 @@ export function CatalogItemDialog({
                 fresh={fresh}
                 canViewPricing={canViewPricing}
                 canEditPrice={canEditPrice}
-                canCreateVariants={canCreateVariants}
-                canUpdateVariants={canUpdateVariants}
+                canCreateVariants={canCreateVariants && !pricingOnly}
+                canUpdateVariants={canUpdateVariants && !pricingOnly}
                 variantPricesLoading={variantPricesLoading}
                 inactiveVariantCount={inactiveVariantCount}
               />

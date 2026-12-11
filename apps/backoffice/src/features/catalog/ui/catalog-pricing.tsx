@@ -1,11 +1,7 @@
 import {
   DBadge,
-  DButton,
   DConfirmDialog,
-  DCurrencyInput,
   DDataTable,
-  DDatePicker,
-  DDialog,
   DInfoNote,
   useToast,
 } from '@digvation/ui';
@@ -13,36 +9,13 @@ import { ArrowRight, Ban } from 'lucide-react';
 import { useState } from 'react';
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
-import type { CatalogApi, CatalogManagementItem, PriceHistoryEntry } from '../api/catalog-api';
+import type { PriceHistoryEntry } from '../api/catalog-api';
 import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import {
   priceChangeActorLabel,
   priceHistoryTarget,
   type VariantPriceState,
 } from '../model/catalog-price-history';
-import { isValidSellingPrice } from '../item-editor/model/variant-price-draft';
-
-const EFFECTIVE_FROM = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
-const nowLocalMinute = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
-
-function useEffectiveFrom() {
-  const [effectiveFrom, setEffectiveFrom] = useState(nowLocalMinute);
-  const [chosen, setChosen] = useState(false);
-  return {
-    effectiveFrom,
-    setEffectiveFrom: (value: string) => {
-      setChosen(true);
-      setEffectiveFrom(value);
-    },
-    valid: EFFECTIVE_FROM.test(effectiveFrom),
-    // The picker is minute-precise; an untouched default means "now", so consecutive changes
-    // within the same minute do not collide at one effective instant.
-    toIso: () => (chosen ? new Date(effectiveFrom) : new Date()).toISOString(),
-  };
-}
 
 function useSaveError() {
   const { showToast } = useToast();
@@ -198,105 +171,5 @@ export function ItemPriceHistory({
         variant="danger"
       />
     </>
-  );
-}
-
-function EffectiveFromField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const { copy } = useCatalogLocalization();
-  return (
-    <DDatePicker
-      label={copy('Effective from')}
-      value={value}
-      onChange={onChange}
-      variant="date-time"
-      placeholder={copy('Select the date the price takes effect')}
-    />
-  );
-}
-
-export function PriceChangeDialog({
-  open,
-  item,
-  currency,
-  api,
-  onClose,
-  onSaved,
-}: {
-  open: boolean;
-  item: CatalogManagementItem;
-  currency: string;
-  api: CatalogApi;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const { showToast } = useToast();
-  const onError = useSaveError();
-  const { copy } = useCatalogLocalization();
-  const [amount, setAmount] = useState('');
-  const [saving, setSaving] = useState(false);
-  const effective = useEffectiveFrom();
-  const validAmount = isValidSellingPrice(amount);
-
-  const save = async () => {
-    if (!open || !validAmount || !effective.valid || saving) return;
-    setSaving(true);
-    try {
-      await api.changePrice({
-        catalogItemId: item.id,
-        catalogVariantId: null,
-        locationId: null,
-        currency,
-        amount: amount.trim(),
-        effectiveFrom: effective.toIso(),
-      });
-      onSaved();
-      showToast({ variant: 'success', title: copy('Price updated.') });
-      onClose();
-    } catch (error) {
-      onError(error, copy('Could not update price.'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <DDialog
-      open={open}
-      onClose={onClose}
-      title={copy('Change item price')}
-      description={copy(
-        'A new price is added to effective history; the previous price is unchanged.',
-      )}
-      footer={
-        <div className="flex justify-end gap-2">
-          <DButton variant="secondary" onClick={onClose}>
-            {copy('Cancel')}
-          </DButton>
-          <DButton
-            onClick={() => void save()}
-            disabled={!validAmount || !effective.valid}
-            loading={saving}
-          >
-            {copy('Save price')}
-          </DButton>
-        </div>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DCurrencyInput
-          label={`${copy('New price')} (${currency})`}
-          value={amount}
-          onValueChange={setAmount}
-          placeholder={copy('For example, 100000')}
-        />
-        <EffectiveFromField value={effective.effectiveFrom} onChange={effective.setEffectiveFrom} />
-      </div>
-    </DDialog>
   );
 }

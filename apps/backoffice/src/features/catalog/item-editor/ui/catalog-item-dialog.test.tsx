@@ -104,6 +104,7 @@ function renderDialog(
     api?: LoyaltyApi;
     canView?: boolean;
     canConfigure?: boolean;
+    pricingOnly?: boolean;
   } = {},
 ) {
   const api = mocks as unknown as CatalogApi;
@@ -115,6 +116,8 @@ function renderDialog(
           <DToastProvider>
             <CatalogItemDialog
               item={item}
+              initialTab={loyalty.pricingOnly ? 'pricing' : 'additional'}
+              pricingOnly={loyalty.pricingOnly ?? false}
               categories={[]}
               currency="IDR"
               api={api}
@@ -124,7 +127,7 @@ function renderDialog(
               canViewPricing
               canCreatePricing
               canCreateVariants
-              canUpdateVariants
+              canUpdateVariants={!loyalty.pricingOnly}
               canManageImage={false}
               canEditComposition={false}
               onClose={onClose}

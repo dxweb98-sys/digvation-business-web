@@ -43,6 +43,7 @@ export function useCatalogItemEditorSave({
   variantsHaveIssues,
   shouldSaveComposition,
   compositionHasIssues,
+  pricingOnly = false,
   onSaved,
   onClose,
 }: {
@@ -66,6 +67,7 @@ export function useCatalogItemEditorSave({
   variantsHaveIssues: boolean;
   shouldSaveComposition: boolean;
   compositionHasIssues: boolean;
+  pricingOnly?: boolean;
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -155,10 +157,10 @@ export function useCatalogItemEditorSave({
           await (initialItemPrice ? api.changePrice(input) : api.createPrice(input));
         }
 
-        persistedItem = await api.updateItem(item, baseInput);
+        persistedItem = pricingOnly ? item : await api.updateItem(item, baseInput);
       }
 
-      if (persistedItem && canCreateVariants) {
+      if (persistedItem && canCreateVariants && !pricingOnly) {
         for (const draft of editor.form.variants) {
           if (draft.id) continue;
 
@@ -313,6 +315,7 @@ export function useCatalogItemEditorSave({
     onClose,
     onSaved,
     parsedDefaultDuration,
+    pricingOnly,
     refreshPricingViews,
     shouldSaveComposition,
     compositionHasIssues,
