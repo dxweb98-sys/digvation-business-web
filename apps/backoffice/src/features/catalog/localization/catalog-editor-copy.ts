@@ -169,6 +169,10 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
     id: 'Isi harga tanpa varian.',
     en: 'Enter the price without a variant.',
   },
+  'Set a current base price before scheduling a future price.': {
+    id: 'Tetapkan harga dasar yang berlaku sekarang sebelum menjadwalkan harga mendatang.',
+    en: 'Set a current base price before scheduling a future price.',
+  },
   'To be saved': { id: 'Akan disimpan', en: 'To be saved' },
   'No price yet': { id: 'Belum ada harga', en: 'No price yet' },
   'Change price': { id: 'Ubah harga', en: 'Change price' },

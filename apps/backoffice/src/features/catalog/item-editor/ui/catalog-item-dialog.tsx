@@ -241,11 +241,24 @@ export function CatalogItemDialog({
     canEditPrice,
   });
   const storedItemPrice = fresh ? null : (currentPrice.data?.items[0]?.amount ?? null);
+  const futureParentPriceBlocksTransition = Boolean(
+    item &&
+    !pricingOnly &&
+    activeVariants.length &&
+    (item.variantSelectionMode === 'REQUIRED' || item.productUsage === 'COMPONENT_ONLY') &&
+    editor.form.variantSelectionMode === 'OPTIONAL' &&
+    (editor.form.type !== 'PRODUCT' || editor.form.directlySellable) &&
+    !storedItemPrice &&
+    selectedEffectiveFrom &&
+    new Date(selectedEffectiveFrom).getTime() > Date.now(),
+  );
   const itemPriceError = !validPrice
     ? copy('Price must be greater than zero.')
-    : showIssues && itemPriceMissing
-      ? copy('Enter the price without a variant.')
-      : undefined;
+    : showIssues && futureParentPriceBlocksTransition
+      ? copy('Set a current base price before scheduling a future price.')
+      : showIssues && itemPriceMissing
+        ? copy('Enter the price without a variant.')
+        : undefined;
   const showPrice = canViewPricing || (fresh && canCreatePricing);
   const showSellingSection =
     showPrice ||
@@ -367,7 +380,7 @@ export function CatalogItemDialog({
               return;
             }
 
-            if (!validPrice || variantsHaveIssues) {
+            if (!validPrice || variantsHaveIssues || futureParentPriceBlocksTransition) {
               editor.actions.setShowIssues(true);
               setActiveEditorTab('pricing');
               return;

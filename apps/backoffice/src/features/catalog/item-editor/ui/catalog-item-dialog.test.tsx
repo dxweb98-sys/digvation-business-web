@@ -400,6 +400,48 @@ describe('CatalogItemDialog variant pricing', () => {
     expect(api.changeVariantPrices).not.toHaveBeenCalled();
   });
 
+  it('blocks a future parent price when making variants optional without a current price', async () => {
+    const api = fakeApi({
+      listVariants: vi.fn(async () => ({ items: [variant('v-a', 'Large')], limit: 50, offset: 0 })),
+      resolvePrice: vi.fn(async () => ({
+        catalogPriceId: 'p-v-a',
+        catalogItemId: 'item-1',
+        catalogVariantId: 'v-a',
+        locationId: null,
+        currency: 'IDR',
+        amount: '15000.0000',
+        sourceScope: { catalogVariantId: 'v-a', locationId: null },
+      })),
+    });
+    const { dialog } = renderDialog(api, existingItem);
+    const scope = () => within(dialog());
+    await openPricingTab(scope());
+    await waitFor(() => expect(scope().getByLabelText('Harga Large')).toBeTruthy());
+    await act(async () => fireEvent.click(scope().getByLabelText(/Bisa tanpa varian/)));
+    await type(scope().getByLabelText('Harga tanpa varian (IDR)'), '12000');
+    await act(async () => fireEvent.click(scope().getByLabelText('Berlaku mulai')));
+    await act(async () =>
+      fireEvent.click(within(document.body).getByLabelText('Bulan berikutnya')),
+    );
+    await act(async () =>
+      fireEvent.click(within(document.body).getByRole('button', { name: /^1$/ })),
+    );
+    await act(async () =>
+      fireEvent.click(within(document.body).getByRole('button', { name: /^Terapkan$/ })),
+    );
+    await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
+    expect(
+      scope().getByText(
+        'Tetapkan harga dasar yang berlaku sekarang sebelum menjadwalkan harga mendatang.',
+      ),
+    ).toBeTruthy();
+    expect(api.createPrice).not.toHaveBeenCalled();
+    expect(api.changePrice).not.toHaveBeenCalled();
+    expect(api.updateItem).not.toHaveBeenCalled();
+    expect(api.updateVariant).not.toHaveBeenCalled();
+    expect(api.changeVariantPrices).not.toHaveBeenCalled();
+  });
+
   it('does not save the item when the parent price cannot be saved first', async () => {
     const api = fakeApi({
       createPrice: vi.fn(async () => {
