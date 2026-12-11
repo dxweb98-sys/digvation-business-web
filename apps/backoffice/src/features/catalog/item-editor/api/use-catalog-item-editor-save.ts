@@ -43,6 +43,8 @@ export function useCatalogItemEditorSave({
   variantsHaveIssues,
   shouldSaveComposition,
   compositionHasIssues,
+  pricingOnly = false,
+  selectedEffectiveFrom,
   onSaved,
   onClose,
 }: {
@@ -66,6 +68,8 @@ export function useCatalogItemEditorSave({
   variantsHaveIssues: boolean;
   shouldSaveComposition: boolean;
   compositionHasIssues: boolean;
+  pricingOnly?: boolean;
+  selectedEffectiveFrom: string | null;
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -98,7 +102,9 @@ export function useCatalogItemEditorSave({
         form: editor.form,
         parsedDefaultDuration,
       });
-      const effectiveFrom = new Date().toISOString();
+      const effectiveFrom = (
+        selectedEffectiveFrom ? new Date(selectedEffectiveFrom) : new Date()
+      ).toISOString();
       const createdVariantIds = new Map<string, string>();
 
       if (item === null) {
@@ -155,10 +161,10 @@ export function useCatalogItemEditorSave({
           await (initialItemPrice ? api.changePrice(input) : api.createPrice(input));
         }
 
-        persistedItem = await api.updateItem(item, baseInput);
+        persistedItem = pricingOnly ? item : await api.updateItem(item, baseInput);
       }
 
-      if (persistedItem && canCreateVariants) {
+      if (persistedItem && canCreateVariants && !pricingOnly) {
         for (const draft of editor.form.variants) {
           if (draft.id) continue;
 
@@ -313,6 +319,8 @@ export function useCatalogItemEditorSave({
     onClose,
     onSaved,
     parsedDefaultDuration,
+    pricingOnly,
+    selectedEffectiveFrom,
     refreshPricingViews,
     shouldSaveComposition,
     compositionHasIssues,

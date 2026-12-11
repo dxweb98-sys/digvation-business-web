@@ -65,9 +65,59 @@ interface Page<T> {
   offset: number;
 }
 
+export type InventoryImportKind = 'profiles' | 'opening' | 'compositions';
+export interface InventoryImportIssue {
+  row: number;
+  column: string;
+  code: string;
+  message: string;
+}
+export interface InventoryImportResult {
+  locationMismatches?: Array<{ row: number; code: string }>;
+  records: Array<{
+    key: string;
+    rows: number[];
+    status: 'READY' | 'REJECTED' | 'IMPORTED' | 'UNKNOWN' | 'NOT_PROCESSED';
+    errors: InventoryImportIssue[];
+    warnings: InventoryImportIssue[];
+  }>;
+  ready: number;
+  rejected: number;
+  imported: number;
+  unknown: number;
+  notProcessed: number;
+  setupCheck?: {
+    status: 'AVAILABLE' | 'NOT_PERMITTED' | 'UNAVAILABLE';
+    items: Array<{ serviceName: string; componentName: string; componentCode: string }>;
+  };
+}
+
 /** Runtime Inventory stock foundation (/api/v1/inventory). Every write sends expectedVersion. */
 export class InventoryApi {
   constructor(private readonly client: ApiClient) {}
+
+  importTemplate(kind: InventoryImportKind, locale: 'id' | 'en', locationId?: string) {
+    return this.client.getBinary(
+      `/api/v1/inventory/imports/${kind}/template?${buildQueryString({ lang: locale, ...(locationId ? { locationId } : {}) })}`,
+    );
+  }
+
+  importFile(
+    kind: InventoryImportKind,
+    file: File,
+    commit: boolean,
+    locationId?: string,
+    confirmLocations = false,
+  ) {
+    const type = file.name.toLowerCase().endsWith('.csv')
+      ? 'text/csv'
+      : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    return this.client.putBinary<InventoryImportResult>(
+      `/api/v1/inventory/imports/${kind}?${buildQueryString({ commit: String(commit), ...(locationId ? { locationId } : {}), ...(confirmLocations ? { confirmLocations: 'true' } : {}) })}`,
+      file,
+      type,
+    );
+  }
 
   getSettings() {
     return this.client.get<InventorySettings>('/api/v1/inventory/settings');

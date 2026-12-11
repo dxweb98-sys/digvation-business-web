@@ -22,6 +22,9 @@ export interface CompositionComponentDraft {
   productLabel: string;
   productUsage: ProductUsage | null;
   productVariantId: string | null;
+  stockUnitId?: string | null;
+  standardUnit?: string | null;
+  unitChanged?: boolean;
   quantity: string;
   /** Off means INCLUDED_IN_SERVICE_PRICE. */
   addsPrice: boolean;
@@ -77,6 +80,8 @@ function componentDraftFromApi(component: ServiceCompositionComponent): Composit
     productLabel: component.componentName,
     productUsage: component.componentUsage,
     productVariantId: component.componentVariantId,
+    stockUnitId: component.stockUnitId ?? null,
+    standardUnit: component.standardUnit ?? null,
     quantity: editableAmount(component.quantity),
     addsPrice,
     priceSource:
@@ -190,6 +195,9 @@ function entryOf(draft: CompositionComponentDraft): ServiceComponentEntry {
   return {
     componentItemId: draft.productId!,
     componentVariantId: draft.productVariantId,
+    ...(draft.unitChanged
+      ? { stockUnitId: draft.stockUnitId ?? null, standardUnit: draft.standardUnit ?? null }
+      : {}),
     quantity: draft.quantity.trim(),
     pricingMode,
     fixedUnitPrice: pricingMode === 'FIXED_COMPONENT_PRICE' ? draft.fixedPrice.trim() : null,

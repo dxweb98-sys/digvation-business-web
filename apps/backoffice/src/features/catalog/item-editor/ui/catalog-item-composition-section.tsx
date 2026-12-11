@@ -2,6 +2,7 @@ import { DBadge, DButton } from '@digvation/ui';
 import { Plus } from 'lucide-react';
 
 import type { CatalogApi } from '../../api/catalog-api';
+import type { InventoryApi } from '../../../inventory/api/inventory-api';
 import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import type { ComponentProductInfo } from '../api/use-service-composition';
 import {
@@ -22,8 +23,10 @@ function ComponentList({
   showIssues,
   disabled,
   api,
+  inventoryApi,
   currency,
   effectiveAt,
+  locationId,
   onChange,
   label,
 }: {
@@ -32,8 +35,10 @@ function ComponentList({
   showIssues: boolean;
   disabled: boolean;
   api: CatalogApi;
+  inventoryApi?: InventoryApi | undefined;
   currency: string;
   effectiveAt: string;
+  locationId: string | null;
   onChange: (components: CompositionComponentDraft[]) => void;
   label: string;
 }) {
@@ -52,8 +57,10 @@ function ComponentList({
               showIssues={showIssues}
               disabled={disabled}
               api={api}
+              inventoryApi={inventoryApi}
               currency={currency}
               effectiveAt={effectiveAt}
+              locationId={locationId}
               onChange={(change) =>
                 onChange(components.map((c) => (c.key === component.key ? { ...c, ...change } : c)))
               }
@@ -87,8 +94,10 @@ export function CatalogItemCompositionSection({
   showIssues,
   disabled,
   api,
+  inventoryApi,
   currency,
   effectiveAt,
+  locationId,
   onChange,
 }: {
   composition: ServiceCompositionDraft;
@@ -98,12 +107,23 @@ export function CatalogItemCompositionSection({
   showIssues: boolean;
   disabled: boolean;
   api: CatalogApi;
+  inventoryApi?: InventoryApi | undefined;
   currency: string;
   effectiveAt: string;
+  locationId: string | null;
   onChange: (composition: ServiceCompositionDraft) => void;
 }) {
   const { copy } = useCatalogLocalization();
-  const shared = { infoByProduct, showIssues, disabled, api, currency, effectiveAt };
+  const shared = {
+    infoByProduct,
+    showIssues,
+    disabled,
+    api,
+    inventoryApi,
+    currency,
+    effectiveAt,
+    locationId,
+  };
 
   return (
     <section aria-label={copy('Service materials')} className="space-y-5 p-5">

@@ -13,6 +13,7 @@ export function CatalogItemPricingSection({
   currency,
   fresh,
   canEditPrice,
+  canEditSellingMode = true,
   currentPriceLoading,
   itemPriceError,
   storedItemPrice,
@@ -23,6 +24,7 @@ export function CatalogItemPricingSection({
   currency: string;
   fresh: boolean;
   canEditPrice: boolean;
+  canEditSellingMode?: boolean;
   currentPriceLoading: boolean;
   itemPriceError: string | undefined;
   storedItemPrice: string | null;
@@ -42,7 +44,7 @@ export function CatalogItemPricingSection({
         <SellingModeChoice
           value={variantSelectionMode}
           onChange={(value) => setFormField('variantSelectionMode', value)}
-          disabled={!canEditPrice || saving}
+          disabled={!canEditPrice || !canEditSellingMode || saving}
         />
       </div>
 

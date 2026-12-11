@@ -117,6 +117,8 @@ export type ComponentPricingMode =
 export interface ServiceComponentEntry {
   componentItemId: string;
   componentVariantId: string | null;
+  stockUnitId?: string | null;
+  standardUnit?: string | null;
   quantity: string;
   pricingMode: ComponentPricingMode;
   fixedUnitPrice: string | null;
@@ -255,10 +257,23 @@ export class CatalogApi {
       ...input,
     });
   }
-  listPrices(itemId: string) {
+  listPrices(itemId: string, offset = 0) {
     return this.client.get<Page<PriceHistoryEntry>>(
-      `/api/v1/pricing/prices?catalogItemId=${itemId}&limit=100&offset=0`,
+      `/api/v1/pricing/prices?catalogItemId=${itemId}&limit=100&offset=${offset}`,
     );
+  }
+  async listAllPrices(itemId: string) {
+    const items: PriceHistoryEntry[] = [];
+    let offset = 0;
+    for (;;) {
+      const page = await this.listPrices(itemId, offset);
+      items.push(...page.items);
+      if (page.items.length < page.limit) return items;
+      offset += page.items.length;
+    }
+  }
+  locationPricingMode() {
+    return this.client.get<{ locationPricingEnabled: boolean }>('/api/v1/pricing/location-mode');
   }
   listDefaultPrices(catalogItemIds: string[], currency: string, effectiveAt: string) {
     const query = new URLSearchParams({ currency, effectiveAt });

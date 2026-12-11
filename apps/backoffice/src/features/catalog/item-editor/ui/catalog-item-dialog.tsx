@@ -1,4 +1,4 @@
-import { DBadge, DDialog, useToast } from '@digvation/ui';
+import { DBadge, DDatePicker, DDialog, useToast } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { isSessionExpiredError } from '../../../../auth/backoffice-auth-context';
@@ -32,9 +32,16 @@ import { CatalogTabs } from '../../ui/catalog-tabs';
 import { editableAmount } from '../model/variant-price-draft';
 
 type EditorTab = 'additional' | 'pricing' | 'composition' | 'stock';
+const EFFECTIVE_FROM = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+const nowLocalMinute = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 export function CatalogItemDialog({
   item,
+  initialTab = 'additional',
+  pricingOnly = false,
   categories,
   currency,
   api,
@@ -47,13 +54,17 @@ export function CatalogItemDialog({
   canUpdateVariants,
   canManageImage,
   canEditComposition,
+  compositionLocationId = null,
   canSellProducts = true,
+  canManageProducts = canSellProducts,
   canSellServices = true,
   inventory,
   onClose,
   onSaved,
 }: {
   item: Item | null | undefined;
+  initialTab?: 'additional' | 'pricing';
+  pricingOnly?: boolean;
   categories: Category[];
   currency: string;
   api: CatalogApi;
@@ -66,7 +77,9 @@ export function CatalogItemDialog({
   canUpdateVariants: boolean;
   canManageImage: boolean;
   canEditComposition: boolean;
+  compositionLocationId?: string | null;
   canSellProducts?: boolean;
+  canManageProducts?: boolean;
   canSellServices?: boolean;
   /** Present only with the INVENTORY grant and inventory:read: adds the Stok tab to Products. */
   inventory?:
@@ -81,15 +94,25 @@ export function CatalogItemDialog({
 }) {
   const fresh = item === null;
   const editorIdentity = item === undefined ? 'closed' : item === null ? 'new' : item.id;
+  const [scheduledPrice, setScheduledPrice] = useState(() => ({
+    identity: editorIdentity,
+    value: null as string | null,
+    defaultValue: nowLocalMinute(),
+  }));
+  if (scheduledPrice.identity !== editorIdentity) {
+    setScheduledPrice({ identity: editorIdentity, value: null, defaultValue: nowLocalMinute() });
+  }
+  const selectedEffectiveFrom =
+    scheduledPrice.identity === editorIdentity ? scheduledPrice.value : null;
   const [editorTabState, setEditorTabState] = useState<{
     identity: string;
     value: EditorTab;
   }>({
     identity: editorIdentity,
-    value: 'additional',
+    value: initialTab,
   });
   const activeEditorTab =
-    editorTabState.identity === editorIdentity ? editorTabState.value : 'additional';
+    editorTabState.identity === editorIdentity ? editorTabState.value : initialTab;
   const setActiveEditorTab = (value: EditorTab) => {
     setEditorTabState({ identity: editorIdentity, value });
   };
@@ -99,13 +122,14 @@ export function CatalogItemDialog({
   // Service-only clients start a new item as a Service; Products may still be
   // catalogued as components even when direct Product selling is not enabled.
   useEffect(() => {
-    if (fresh && !canSellProducts && canSellServices)
+    if (fresh && !canManageProducts && canSellServices)
       editor.actions.setFormField('type', 'SERVICE');
     if (fresh && !canSellProducts && editor.form.type === 'PRODUCT' && editor.form.directlySellable)
       editor.actions.setFormField('directlySellable', false);
   }, [
     fresh,
     canSellProducts,
+    canManageProducts,
     canSellServices,
     editor.form.type,
     editor.form.directlySellable,
@@ -217,11 +241,24 @@ export function CatalogItemDialog({
     canEditPrice,
   });
   const storedItemPrice = fresh ? null : (currentPrice.data?.items[0]?.amount ?? null);
+  const futureParentPriceBlocksTransition = Boolean(
+    item &&
+    !pricingOnly &&
+    activeVariants.length &&
+    (item.variantSelectionMode === 'REQUIRED' || item.productUsage === 'COMPONENT_ONLY') &&
+    editor.form.variantSelectionMode === 'OPTIONAL' &&
+    (editor.form.type !== 'PRODUCT' || editor.form.directlySellable) &&
+    !storedItemPrice &&
+    selectedEffectiveFrom &&
+    new Date(selectedEffectiveFrom).getTime() > Date.now(),
+  );
   const itemPriceError = !validPrice
     ? copy('Price must be greater than zero.')
-    : showIssues && itemPriceMissing
-      ? copy('Enter the price without a variant.')
-      : undefined;
+    : showIssues && futureParentPriceBlocksTransition
+      ? copy('Set a current base price before scheduling a future price.')
+      : showIssues && itemPriceMissing
+        ? copy('Enter the price without a variant.')
+        : undefined;
   const showPrice = canViewPricing || (fresh && canCreatePricing);
   const showSellingSection =
     showPrice ||
@@ -235,6 +272,7 @@ export function CatalogItemDialog({
     canConfigureLoyalty && loyaltyTouched && loyaltyDraftValid && loyaltyDraftChanged;
   const disabled =
     !name.trim() ||
+    (selectedEffectiveFrom !== null && !EFFECTIVE_FROM.test(selectedEffectiveFrom)) ||
     !validDefaultDuration ||
     !validPrice ||
     (canConfigureLoyalty && loyaltyTouched && !loyaltyDraftValid) ||
@@ -306,6 +344,8 @@ export function CatalogItemDialog({
     variantsHaveIssues,
     shouldSaveComposition: showComposition && editor.composition.touched,
     compositionHasIssues,
+    pricingOnly,
+    selectedEffectiveFrom,
     onSaved,
     onClose,
   });
@@ -340,7 +380,7 @@ export function CatalogItemDialog({
               return;
             }
 
-            if (!validPrice || variantsHaveIssues) {
+            if (!validPrice || variantsHaveIssues || futureParentPriceBlocksTransition) {
               editor.actions.setShowIssues(true);
               setActiveEditorTab('pricing');
               return;
@@ -382,21 +422,25 @@ export function CatalogItemDialog({
       }
     >
       <div className="space-y-5">
-        <CatalogItemInformationSection
-          editor={editor}
-          fresh={fresh}
-          storedLifecycle={item?.lifecycle}
-          canSellProducts={canSellProducts}
-          canManageImage={canManageImage}
-          existingImage={existingImage.data}
-        />
+        <fieldset disabled={pricingOnly}>
+          <CatalogItemInformationSection
+            editor={editor}
+            fresh={fresh}
+            storedLifecycle={item?.lifecycle}
+            canSellProducts={canSellProducts}
+            canManageImage={canManageImage}
+            existingImage={existingImage.data}
+          />
+        </fieldset>
 
         <CatalogPanel ariaLabel={copy('Item settings')}>
           <CatalogTabs
             value={activeEditorTab}
             ariaLabel={copy('Item settings')}
             tabs={[
-              { value: 'additional', label: copy('Additional information') },
+              ...(!pricingOnly
+                ? [{ value: 'additional' as const, label: copy('Additional information') }]
+                : []),
               ...(showSellingSection
                 ? [
                     {
@@ -406,10 +450,12 @@ export function CatalogItemDialog({
                     },
                   ]
                 : []),
-              ...(showComposition
+              ...(showComposition && !pricingOnly
                 ? [{ value: 'composition' as const, label: copy('Service materials') }]
                 : []),
-              ...(showStock ? [{ value: 'stock' as const, label: inventoryCopy('Stock') }] : []),
+              ...(showStock && !pricingOnly
+                ? [{ value: 'stock' as const, label: inventoryCopy('Stock') }]
+                : []),
             ]}
             onChange={setActiveEditorTab}
           />
@@ -435,18 +481,26 @@ export function CatalogItemDialog({
             </div>
           ) : activeEditorTab === 'composition' && showComposition ? (
             <div role="tabpanel" aria-label={copy('Service materials')}>
-              <CatalogItemCompositionSection
-                composition={editor.composition}
-                variants={editor.form.variants}
-                infoByProduct={serviceComposition.infoByProduct}
-                loading={!fresh && serviceComposition.loading}
-                showIssues={showIssues}
-                disabled={saving}
-                api={api}
-                currency={currency}
-                effectiveAt={effectiveAt}
-                onChange={editor.actions.setComposition}
-              />
+              {serviceComposition.error ? (
+                <p role="alert" className="p-5 text-sm text-[var(--color-danger)]">
+                  {copy('Service materials could not be loaded.')}
+                </p>
+              ) : (
+                <CatalogItemCompositionSection
+                  composition={editor.composition}
+                  variants={editor.form.variants}
+                  infoByProduct={serviceComposition.infoByProduct}
+                  loading={!fresh && serviceComposition.loading}
+                  showIssues={showIssues}
+                  disabled={saving}
+                  api={api}
+                  inventoryApi={inventory?.api}
+                  currency={currency}
+                  effectiveAt={effectiveAt}
+                  locationId={compositionLocationId}
+                  onChange={editor.actions.setComposition}
+                />
+              )}
             </div>
           ) : activeEditorTab === 'additional' || !showSellingSection ? (
             <div role="tabpanel" aria-label={copy('Additional information')}>
@@ -457,6 +511,7 @@ export function CatalogItemDialog({
                 validDefaultDuration={validDefaultDuration}
                 model={model}
                 canSellProducts={canSellProducts}
+                canManageProducts={canManageProducts}
                 canSellServices={canSellServices}
                 canViewLoyalty={canViewLoyalty}
                 loyaltyRule={loyaltyRule}
@@ -477,6 +532,7 @@ export function CatalogItemDialog({
                   currency={currency}
                   fresh={fresh}
                   canEditPrice={canEditPrice}
+                  canEditSellingMode={!pricingOnly}
                   currentPriceLoading={currentPrice.isLoading}
                   itemPriceError={itemPriceError}
                   storedItemPrice={storedItemPrice}
@@ -491,11 +547,23 @@ export function CatalogItemDialog({
                 fresh={fresh}
                 canViewPricing={canViewPricing}
                 canEditPrice={canEditPrice}
-                canCreateVariants={canCreateVariants}
-                canUpdateVariants={canUpdateVariants}
+                canCreateVariants={canCreateVariants && !pricingOnly}
+                canUpdateVariants={canUpdateVariants && !pricingOnly}
                 variantPricesLoading={variantPricesLoading}
                 inactiveVariantCount={inactiveVariantCount}
               />
+
+              {!fresh && canEditPrice ? (
+                <div className="mt-5">
+                  <DDatePicker
+                    label={copy('Effective from')}
+                    value={selectedEffectiveFrom ?? scheduledPrice.defaultValue}
+                    onChange={(value) => setScheduledPrice((current) => ({ ...current, value }))}
+                    variant="date-time"
+                    placeholder={copy('Select the date the price takes effect')}
+                  />
+                </div>
+              ) : null}
 
               {fresh && hasVariants && canEditPrice ? (
                 <CatalogItemSaveSummarySection

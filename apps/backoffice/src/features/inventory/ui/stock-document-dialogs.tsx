@@ -96,12 +96,14 @@ export function ReceiptDialog({
   kind,
   open,
   onClose,
+  onImport,
   initialRow,
   initialQuantity,
 }: {
   kind: 'OPENING_BALANCE' | 'RECEIPT';
   open: boolean;
   onClose: () => void;
+  onImport?: () => void;
   initialRow?: StockRow;
   initialQuantity?: string;
 }) {
@@ -192,6 +194,11 @@ export function ReceiptDialog({
       }
     >
       <div className="space-y-4">
+        {opening && onImport ? (
+          <DButton variant="outline" onClick={onImport}>
+            {copy('Import')}
+          </DButton>
+        ) : null}
         <RecordPanel>
           <RecordSectionLabel>{copy('Document context')}</RecordSectionLabel>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">

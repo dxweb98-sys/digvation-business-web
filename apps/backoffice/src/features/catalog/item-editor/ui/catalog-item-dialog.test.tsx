@@ -69,9 +69,11 @@ function fakeApi(overrides: Record<string, ReturnType<typeof vi.fn>> = {}) {
     ),
     createPrice: vi.fn(async () => ({})),
     changePrice: vi.fn(async () => ({})),
-    changeVariantPrices: vi.fn(async (input: { amount: string; catalogVariantIds?: string[] }) => ({
-      items: input.catalogVariantIds ?? [],
-    })),
+    changeVariantPrices: vi.fn(
+      async (input: { amount: string; catalogVariantIds?: string[]; effectiveFrom: string }) => ({
+        items: input.catalogVariantIds ?? [],
+      }),
+    ),
     listDefaultPrices: vi.fn(async () => ({ items: [] })),
     listVariants: vi.fn(async () => ({ items: [], limit: 50, offset: 0 })),
     resolvePrice: vi.fn(),
@@ -104,6 +106,10 @@ function renderDialog(
     api?: LoyaltyApi;
     canView?: boolean;
     canConfigure?: boolean;
+    pricingOnly?: boolean;
+    canSellProducts?: boolean;
+    canManageProducts?: boolean;
+    canSellServices?: boolean;
   } = {},
 ) {
   const api = mocks as unknown as CatalogApi;
@@ -115,6 +121,8 @@ function renderDialog(
           <DToastProvider>
             <CatalogItemDialog
               item={item}
+              initialTab={loyalty.pricingOnly ? 'pricing' : 'additional'}
+              pricingOnly={loyalty.pricingOnly ?? false}
               categories={[]}
               currency="IDR"
               api={api}
@@ -124,9 +132,12 @@ function renderDialog(
               canViewPricing
               canCreatePricing
               canCreateVariants
-              canUpdateVariants
+              canUpdateVariants={!loyalty.pricingOnly}
               canManageImage={false}
               canEditComposition={false}
+              canSellProducts={loyalty.canSellProducts ?? true}
+              canManageProducts={loyalty.canManageProducts ?? loyalty.canSellProducts ?? true}
+              canSellServices={loyalty.canSellServices ?? true}
               onClose={onClose}
               onSaved={vi.fn()}
             />
@@ -151,6 +162,31 @@ const openPricingTab = (scope: ReturnType<typeof within>) =>
 afterEach(cleanup);
 
 describe('CatalogItemDialog variant pricing', () => {
+  it.each([false, true])(
+    'allows Inventory to create Products without checkout sales (services: %s)',
+    async (canSellServices) => {
+      const api = fakeApi();
+      const { dialog } = renderDialog(api, null, {
+        canSellProducts: false,
+        canManageProducts: true,
+        canSellServices,
+      });
+      const scope = within(dialog());
+      await type(scope.getByLabelText('Nama item'), 'Barang stok');
+      const sellAtCheckout = scope.getByRole('checkbox', { name: /Dijual di kasir/ });
+      expect((sellAtCheckout as HTMLInputElement).checked).toBe(false);
+      expect(sellAtCheckout.hasAttribute('disabled')).toBe(true);
+      await act(async () => fireEvent.click(scope.getByRole('button', { name: 'Simpan' })));
+      await waitFor(() =>
+        expect(api.createItem).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'PRODUCT',
+            productUsage: 'COMPONENT_ONLY',
+          }),
+        ),
+      );
+    },
+  );
   it('shows the inherited loyalty rule in Edit Item without mutation controls for a read-only user', async () => {
     const { dialog } = renderDialog(fakeApi(), existingItem, {
       api: fakeLoyaltyApi(),
@@ -364,6 +400,48 @@ describe('CatalogItemDialog variant pricing', () => {
     expect(api.changeVariantPrices).not.toHaveBeenCalled();
   });
 
+  it('blocks a future parent price when making variants optional without a current price', async () => {
+    const api = fakeApi({
+      listVariants: vi.fn(async () => ({ items: [variant('v-a', 'Large')], limit: 50, offset: 0 })),
+      resolvePrice: vi.fn(async () => ({
+        catalogPriceId: 'p-v-a',
+        catalogItemId: 'item-1',
+        catalogVariantId: 'v-a',
+        locationId: null,
+        currency: 'IDR',
+        amount: '15000.0000',
+        sourceScope: { catalogVariantId: 'v-a', locationId: null },
+      })),
+    });
+    const { dialog } = renderDialog(api, existingItem);
+    const scope = () => within(dialog());
+    await openPricingTab(scope());
+    await waitFor(() => expect(scope().getByLabelText('Harga Large')).toBeTruthy());
+    await act(async () => fireEvent.click(scope().getByLabelText(/Bisa tanpa varian/)));
+    await type(scope().getByLabelText('Harga tanpa varian (IDR)'), '12000');
+    await act(async () => fireEvent.click(scope().getByLabelText('Berlaku mulai')));
+    await act(async () =>
+      fireEvent.click(within(document.body).getByLabelText('Bulan berikutnya')),
+    );
+    await act(async () =>
+      fireEvent.click(within(document.body).getByRole('button', { name: /^1$/ })),
+    );
+    await act(async () =>
+      fireEvent.click(within(document.body).getByRole('button', { name: /^Terapkan$/ })),
+    );
+    await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
+    expect(
+      scope().getByText(
+        'Tetapkan harga dasar yang berlaku sekarang sebelum menjadwalkan harga mendatang.',
+      ),
+    ).toBeTruthy();
+    expect(api.createPrice).not.toHaveBeenCalled();
+    expect(api.changePrice).not.toHaveBeenCalled();
+    expect(api.updateItem).not.toHaveBeenCalled();
+    expect(api.updateVariant).not.toHaveBeenCalled();
+    expect(api.changeVariantPrices).not.toHaveBeenCalled();
+  });
+
   it('does not save the item when the parent price cannot be saved first', async () => {
     const api = fakeApi({
       createPrice: vi.fn(async () => {
@@ -476,12 +554,35 @@ describe('CatalogItemDialog variant pricing', () => {
     await act(async () =>
       fireEvent.click(scope().getByRole('button', { name: 'Terapkan ke 2 varian' })),
     );
+    await act(async () => fireEvent.click(scope().getByLabelText('Berlaku mulai')));
+    await act(async () =>
+      fireEvent.click(within(document.body).getByLabelText('Bulan berikutnya')),
+    );
+    await act(async () =>
+      fireEvent.click(within(document.body).getByRole('button', { name: /^1$/ })),
+    );
+    await act(async () =>
+      fireEvent.click(within(document.body).getByRole('button', { name: /^Terapkan$/ })),
+    );
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
 
     await waitFor(() => expect(api.changeVariantPrices).toHaveBeenCalledTimes(1));
     expect(api.changeVariantPrices).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: '28000', catalogVariantIds: ['v-b'] }),
+      expect.objectContaining({
+        amount: '28000',
+        catalogVariantIds: ['v-b'],
+        effectiveFrom: expect.any(String),
+      }),
     );
+    const scheduled = new Date(api.changeVariantPrices.mock.calls[0]![0].effectiveFrom);
+    const nextMonth = new Date();
+    nextMonth.setDate(1);
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    expect([scheduled.getFullYear(), scheduled.getMonth(), scheduled.getDate()]).toEqual([
+      nextMonth.getFullYear(),
+      nextMonth.getMonth(),
+      1,
+    ]);
     expect(api.changePrice).not.toHaveBeenCalled();
     expect(api.createVariant).not.toHaveBeenCalled();
   });

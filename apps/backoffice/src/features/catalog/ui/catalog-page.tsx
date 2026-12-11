@@ -66,6 +66,8 @@ export function CatalogPage() {
   );
   const client = useQueryClient();
   const [item, setItem] = useState<Item | null | undefined>();
+  const [editorPricingOnly, setEditorPricingOnly] = useState(false);
+  const [initialEditorTab, setInitialEditorTab] = useState<'additional' | 'pricing'>('additional');
   const [detailItem, setDetailItem] = useState<CatalogManagementItem | null>(null);
   const [category, setCategory] = useState<Category | null | undefined>();
   const itemFilters = useFormState<ItemFilterState>({
@@ -89,24 +91,26 @@ export function CatalogPage() {
   const canSellProducts = Boolean(
     session && hasSessionFeature(session.access, 'POS_PRODUCT_SALES'),
   );
+  const canManageProducts = Boolean(
+    canSellProducts || (session && hasSessionFeature(session.access, 'INVENTORY')),
+  );
   const canSellServices = Boolean(
     session && hasSessionFeature(session.access, 'POS_SERVICE_SALES'),
   );
   const canConfigureComposition = Boolean(
     session && hasSessionFeature(session.access, 'CATALOG_SERVICE_COMPOSITION'),
   );
-  // Disable standalone Product queries when Product Sales is not entitled.
-  // Service composition uses its own Product component candidate API.
+  // Inventory can manage Catalog Products independently of POS selling.
   const availableItemType: Item['type'] | '' | null =
-    canSellProducts && canSellServices
+    canManageProducts && canSellServices
       ? itemQuery.type
-      : canSellProducts
+      : canManageProducts
         ? 'PRODUCT'
         : canSellServices
           ? 'SERVICE'
           : null;
   const canViewLoyalty = hasLoyaltyCapability && can('viewLoyalty');
-  const { locations: accessibleLocations } = useBusinessLocation();
+  const { locations: accessibleLocations, selectedLocationId } = useBusinessLocation();
   const inventoryApi = useMemo(
     () => new InventoryApi(createApiClient(apiBaseUrl)),
     [apiBaseUrl, createApiClient],
@@ -300,7 +304,7 @@ export function CatalogPage() {
                   onChange={(type) => changeItemFilter({ type: (type ?? '') as '' | Item['type'] })}
                   clearable
                   options={[
-                    ...(canSellProducts ? [{ label: copy('Product'), value: 'PRODUCT' }] : []),
+                    ...(canManageProducts ? [{ label: copy('Product'), value: 'PRODUCT' }] : []),
                     ...(canSellServices ? [{ label: copy('Service'), value: 'SERVICE' }] : []),
                   ]}
                 />
@@ -428,6 +432,8 @@ export function CatalogPage() {
       <CatalogItemDialog
         key={item?.id ?? (item === null ? 'new' : 'closed')}
         item={item}
+        initialTab={initialEditorTab}
+        pricingOnly={editorPricingOnly}
         categories={allCategories}
         currency={currency}
         api={api}
@@ -435,15 +441,21 @@ export function CatalogPage() {
         canViewLoyalty={canViewLoyalty}
         canConfigureLoyalty={canConfigureLoyalty}
         canViewPricing={can('viewPricing')}
+        compositionLocationId={selectedLocationId || null}
         canCreatePricing={can('createPricing')}
         canCreateVariants={can('createCatalog')}
         canUpdateVariants={can('updateCatalog')}
         canManageImage={can('updateCatalog')}
         canEditComposition={canSellServices && canConfigureComposition && can('updateCatalog')}
         canSellProducts={canSellProducts}
+        canManageProducts={canManageProducts}
         canSellServices={canSellServices}
         inventory={inventory}
-        onClose={() => setItem(undefined)}
+        onClose={() => {
+          setItem(undefined);
+          setInitialEditorTab('additional');
+          setEditorPricingOnly(false);
+        }}
         onSaved={refreshItems}
       />
       <CatalogItemDetailDialog
@@ -459,6 +471,18 @@ export function CatalogPage() {
         canViewLoyalty={canViewLoyalty}
         canUpdate={can('updateCatalog')}
         canViewPricing={can('viewPricing')}
+        inventoryApi={inventory?.api}
+        locationId={selectedLocationId || null}
+        locationName={
+          accessibleLocations.find((location) => location.id === selectedLocationId)?.name ??
+          accessibleLocations.find((location) => location.id === selectedLocationId)?.displayName ??
+          accessibleLocations.find((location) => location.id === selectedLocationId)?.code
+        }
+        pricingLocations={accessibleLocations.map((location) => ({
+          id: location.id,
+          name: location.name ?? location.displayName ?? location.code,
+        }))}
+        pricingTenantId={session?.business.tenantId}
         canCreatePricing={can('createPricing')}
         canCancelPricing={can('cancelPricing')}
         onPricingChanged={() => {
@@ -468,8 +492,10 @@ export function CatalogPage() {
         }}
         onVariantsChanged={refreshItems}
         onClose={() => setDetailItem(null)}
-        onEdit={(selected) => {
+        onEdit={(selected, tab) => {
           setDetailItem(null);
+          setInitialEditorTab(tab ?? 'additional');
+          setEditorPricingOnly(tab === 'pricing' && !can('updateCatalog'));
           setItem(selected);
         }}
       />

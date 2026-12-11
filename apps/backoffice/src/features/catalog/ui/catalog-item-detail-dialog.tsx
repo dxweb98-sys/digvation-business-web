@@ -40,8 +40,9 @@ import { sellingModel, sellingModelCopy } from '../model/catalog-selling';
 import { sameAmount } from '../item-editor/model/variant-price-draft';
 import { CatalogItemThumbnail } from './catalog-item-thumbnail';
 import { CatalogItemFixedComponents } from './catalog-item-fixed-components';
+import type { InventoryApi } from '../../inventory/api/inventory-api';
 import { CatalogLoyaltyTile } from './catalog-loyalty-section';
-import { ItemPriceHistory, PriceChangeDialog, VariantPriceLabel } from './catalog-pricing';
+import { ItemPriceHistory, VariantPriceLabel } from './catalog-pricing';
 import {
   CatalogInfoTile,
   CatalogPanel,
@@ -74,6 +75,11 @@ export function CatalogItemDetailDialog({
   canViewLoyalty,
   canUpdate,
   canViewPricing,
+  inventoryApi,
+  locationId,
+  locationName,
+  pricingLocations = [],
+  pricingTenantId,
   canCreatePricing,
   canCancelPricing,
   onPricingChanged,
@@ -92,17 +98,21 @@ export function CatalogItemDetailDialog({
   canViewLoyalty: boolean;
   canUpdate: boolean;
   canViewPricing: boolean;
+  inventoryApi?: InventoryApi | undefined;
+  locationId?: string | null;
+  locationName?: string | undefined;
+  pricingLocations?: ReadonlyArray<{ id: string; name: string }>;
+  pricingTenantId?: string | undefined;
   canCreatePricing: boolean;
   canCancelPricing: boolean;
   onPricingChanged: () => void;
   onVariantsChanged: () => void;
   onClose: () => void;
-  onEdit: (item: CatalogManagementItem) => void;
+  onEdit: (item: CatalogManagementItem, tab?: 'pricing') => void;
 }) {
   const client = useQueryClient();
   const { showToast } = useToast();
   const { copy, formatMoney } = useCatalogLocalization();
-  const [changingItemPrice, setChangingItemPrice] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<'variants' | 'history'>('variants');
   const [statusTarget, setStatusTarget] = useState<Variant | null>(null);
@@ -116,6 +126,16 @@ export function CatalogItemDetailDialog({
   const priceHistory = useQuery({
     queryKey: keys.prices(item?.id ?? ''),
     queryFn: () => api.listPrices(item!.id),
+    enabled: Boolean(item && canViewPricing),
+  });
+  const locationMode = useQuery({
+    queryKey: ['catalog', 'location-pricing-mode', pricingTenantId],
+    queryFn: () => api.locationPricingMode(),
+    enabled: Boolean(item && canViewPricing),
+  });
+  const locationPrices = useQuery({
+    queryKey: ['catalog', 'location-prices', item?.id ?? ''],
+    queryFn: () => api.listAllPrices(item!.id),
     enabled: Boolean(item && canViewPricing),
   });
   const resolvedVariantPrices = useQueries({
@@ -138,6 +158,13 @@ export function CatalogItemDetailDialog({
     ? (categories.find((candidate) => candidate.id === item.categoryId)?.name ?? item.categoryId)
     : copy('Not set');
   const history = (priceHistory.data?.items ?? []).filter((price) => price.locationId === null);
+  const legacyPrices = (locationPrices.data ?? []).filter(
+    (price) =>
+      price.locationId &&
+      !price.cancelledAt &&
+      (!price.effectiveUntil ||
+        new Date(price.effectiveUntil).getTime() > new Date(effectiveAt).getTime()),
+  );
   const variantStates = new Map<string, VariantPriceState>(
     (variants.data?.items ?? []).map((variant, index) => [
       variant.id,
@@ -155,6 +182,7 @@ export function CatalogItemDetailDialog({
 
   const refreshPricing = () => {
     onPricingChanged();
+    void client.invalidateQueries({ queryKey: ['catalog', 'location-prices', item.id] });
     void client.invalidateQueries({ queryKey: ['catalog', 'variant-price'] });
   };
   const refreshVariantsAndCount = () => {
@@ -304,6 +332,40 @@ export function CatalogItemDetailDialog({
       }
     >
       <div className="space-y-5">
+        {canViewPricing && locationMode.isError ? (
+          <DInfoNote variant="warning">
+            {copy('Location pricing availability could not be checked.')}
+          </DInfoNote>
+        ) : null}
+        {canViewPricing &&
+        locationMode.data?.locationPricingEnabled === false &&
+        locationPrices.isError ? (
+          <DInfoNote variant="warning">
+            {copy('Existing location prices could not be checked.')}
+          </DInfoNote>
+        ) : null}
+        {canViewPricing &&
+        locationMode.data?.locationPricingEnabled === false &&
+        legacyPrices.length > 0 ? (
+          <DInfoNote variant="warning">
+            <p>
+              {copy(
+                'Existing location prices still apply until reconciled. Changing the general price may not change the selling price.',
+              )}
+            </p>
+            <ul className="mt-2 list-disc pl-5">
+              {legacyPrices.map((price) => (
+                <li key={price.id}>
+                  {price.catalogVariantName ?? copy('Without variant')} ·{' '}
+                  {pricingLocations.find((location) => location.id === price.locationId)?.name ??
+                    copy('Location')}{' '}
+                  · {formatMoney(price.amount, price.currency)} · {price.effectiveFrom.slice(0, 10)}
+                  {price.effectiveUntil ? ` – ${price.effectiveUntil.slice(0, 10)}` : ''}
+                </li>
+              ))}
+            </ul>
+          </DInfoNote>
+        ) : null}
         <CatalogPanel className="p-5">
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-stretch">
             <div className="flex min-w-0 gap-4">
@@ -357,11 +419,15 @@ export function CatalogItemDetailDialog({
                   )}
                 </div>
                 <p className="mt-2 max-w-xs text-xs leading-5 text-[var(--color-text-muted)]">
-                  {model === 'VARIANT_REQUIRED'
-                    ? copy(sellingModelCopy.VARIANT_REQUIRED.description)
-                    : model === 'ITEM_AND_VARIANTS'
-                      ? copy(sellingModelCopy.ITEM_AND_VARIANTS.description)
-                      : copy(sellingModelCopy.DIRECT.description)}
+                  {item.type === 'SERVICE' && model === 'DIRECT'
+                    ? copy(
+                        'General base price; configured materials and location prices are shown below.',
+                      )
+                    : model === 'VARIANT_REQUIRED'
+                      ? copy(sellingModelCopy.VARIANT_REQUIRED.description)
+                      : model === 'ITEM_AND_VARIANTS'
+                        ? copy(sellingModelCopy.ITEM_AND_VARIANTS.description)
+                        : copy(sellingModelCopy.DIRECT.description)}
                 </p>
                 {canCreatePricing && model === 'DIRECT' ? (
                   <div className="mt-2">
@@ -369,7 +435,7 @@ export function CatalogItemDetailDialog({
                       variant="ghost"
                       size="sm"
                       leftIcon={<BadgeDollarSign className="size-4" />}
-                      onClick={() => setChangingItemPrice(true)}
+                      onClick={() => onEdit(item, 'pricing')}
                     >
                       {defaultPrice ? copy('Change price') : copy('Set price')}
                     </DButton>
@@ -439,7 +505,17 @@ export function CatalogItemDetailDialog({
           </div>
         </CatalogPanel>
 
-        <CatalogItemFixedComponents item={item} api={api} variants={variants.data?.items ?? []} />
+        <CatalogItemFixedComponents
+          item={item}
+          api={api}
+          variants={variants.data?.items ?? []}
+          inventoryApi={inventoryApi}
+          currency={currency}
+          effectiveAt={effectiveAt}
+          locationId={locationId ?? null}
+          locationName={locationName}
+          canViewPricing={canViewPricing}
+        />
 
         <CatalogPanel>
           <div className="border-b border-[var(--color-border)] px-4 pt-3">
@@ -520,7 +596,7 @@ export function CatalogItemDetailDialog({
                   {
                     label: copy('Change price'),
                     icon: <BadgeDollarSign className="size-4" />,
-                    onClick: () => setChangingItemPrice(true),
+                    onClick: () => onEdit(item, 'pricing'),
                     show: (row) => canCreatePricing && row.kind === 'item',
                   },
                   {
@@ -574,16 +650,6 @@ export function CatalogItemDetailDialog({
           )}
         </CatalogPanel>
       </div>
-
-      <PriceChangeDialog
-        key={changingItemPrice ? 'item-price-open' : 'item-price-closed'}
-        open={changingItemPrice}
-        item={item}
-        currency={currency}
-        api={api}
-        onClose={() => setChangingItemPrice(false)}
-        onSaved={refreshPricing}
-      />
 
       <DConfirmDialog
         open={Boolean(statusTarget)}
