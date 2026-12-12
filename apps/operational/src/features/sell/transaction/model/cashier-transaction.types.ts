@@ -362,6 +362,8 @@ export interface SaleLineCompositionComponent {
   variantCodeSnapshot: string | null;
   variantNameSnapshot: string | null;
   quantity: string;
+  stockUnitNameSnapshot?: string | null;
+  stockFactorToBaseSnapshot?: string | null;
   pricingMode: 'INCLUDED_IN_SERVICE_PRICE' | 'FOLLOW_PRODUCT_PRICE' | 'FIXED_COMPONENT_PRICE';
   /** Product/Variant unit price at transaction time; not the billing contribution. */
   transactionUnitPrice: string | null;
@@ -392,6 +394,18 @@ export interface SaleLineCompositionComponent {
 
 export interface SaleLine {
   id: string;
+  materialUsages?: Array<{
+    id: string;
+    componentId: string | null;
+    catalogItemId: string;
+    catalogVariantId: string | null;
+    itemNameSnapshot: string;
+    variantNameSnapshot: string | null;
+    standardQuantity: string;
+    actualQuantity: string;
+    stockUnitNameSnapshot: string;
+    reason: string;
+  }>;
   compositionComponents?: SaleLineCompositionComponent[];
   saleId: string;
   catalogItemId: string;

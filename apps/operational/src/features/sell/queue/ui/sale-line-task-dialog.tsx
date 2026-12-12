@@ -1,7 +1,8 @@
 import { createDecimal, formatMoney } from '@digvation/pos-money';
 import { DButton, DCheckbox, DDecimalInput, DDialog, DInput, DSelect } from '@digvation-labs/ui';
-import { CheckCircle2, Play, Square, UserRound, X } from 'lucide-react';
-import { useState } from 'react';
+import { DAlert } from '@digvation/ui';
+import { CheckCircle2, Play, Square, UserRound } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 import {
   operationalCopy,
@@ -16,7 +17,9 @@ import type {
   Employee,
   FulfillmentStatus,
   SaleLine,
+  Sale,
 } from '../../transaction/model/cashier-transaction.types';
+import { MaterialUsage, type MaterialUsageHandle } from '../../transaction/ui/material-usage';
 import { employeeDisplayName } from '../../transaction/model/sale-presentation';
 import {
   actionBlockMessage,
@@ -25,6 +28,9 @@ import {
 
 interface SaleLineTaskDialogProps {
   line: SaleLine;
+  sale: Sale;
+  canRecordMaterials: boolean;
+  onMaterialUpdated: (sale: Sale) => void;
   employees: Employee[];
   contributionPreview: ContributionPreview | null;
   locale: string;
@@ -82,6 +88,9 @@ function fulfillmentActions(status: FulfillmentStatus | null) {
 
 export function SaleLineTaskDialog({
   line,
+  sale,
+  canRecordMaterials,
+  onMaterialUpdated,
   employees,
   contributionPreview,
   locale,
@@ -123,6 +132,9 @@ export function SaleLineTaskDialog({
   );
   const [discountReason, setDiscountReason] = useState(line.discountReason ?? '');
   const [formError, setFormError] = useState<string | null>(null);
+  const materialRef = useRef<MaterialUsageHandle>(null);
+  const [materialError, setMaterialError] = useState<string | null>(null);
+  const [savingMaterials, setSavingMaterials] = useState(false);
 
   const monetaryDisabled = monetaryAvailability.state !== 'AVAILABLE' || isBusy;
   const operationalDisabled = operationalAvailability.state !== 'AVAILABLE' || isBusy;
@@ -218,39 +230,35 @@ export function SaleLineTaskDialog({
   return (
     <DDialog
       open
-      onClose={onClose}
+      onClose={() => { if (!savingMaterials) onClose(); }}
+      closeOnOverlay={!savingMaterials}
+      closeOnEscape={!savingMaterials}
+      showClose={!savingMaterials}
       ariaLabel={`${copy('Transaction item')}: ${line.itemNameSnapshot}`}
-      className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl sm:rounded-[var(--radius-card)]"
+      title={`${copy('Transaction item')}: ${line.itemNameSnapshot}`}
+      description={copy(isService ? canRecordMaterials ? 'Configure service workers, work status, materials used, price, or item discount.' : 'Configure service workers, work status, price, or item discount.' : 'Configure price or item discount.')}
+      className="max-h-[90dvh] overflow-hidden sm:max-w-[512px] [&>div:nth-child(2)]:shrink-0 [&>div:nth-child(3)]:min-h-0 [&>div:last-child]:shrink-0"
+      noPadding
+      footer={<div className="flex justify-end gap-2">
+        <DButton variant="secondary" onClick={onClose} disabled={savingMaterials}>{copy('Close')}</DButton>
+        {isService && canRecordMaterials && sale.status === 'OPEN' ? (
+          <DButton loading={savingMaterials} disabled={isBusy} onClick={() => {
+            setSavingMaterials(true);
+            void materialRef.current?.save().then((saved) => { if (saved) onClose(); }).finally(() => setSavingMaterials(false));
+          }}>{copy('Save materials')}</DButton>
+        ) : null}
+      </div>}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] p-4 sm:p-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-brand)]">
-            {copy('Transaction item')}
-          </p>
-          <h2 className="mt-2 text-xl font-bold">{line.itemNameSnapshot}</h2>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            {copy(
-              isService
-                ? 'Configure service workers, work status, price, or item discount.'
-                : 'Configure price or item discount.',
-            )}
-          </p>
-        </div>
-        <DButton variant="ghost" aria-label={copy('Close')} onClick={onClose} className="px-3">
-          <X className="size-5" />
-        </DButton>
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[var(--color-background)] p-4 sm:p-5">
-        {formError ? (
-          <div className="mb-5 rounded-[var(--radius-control)] bg-[var(--color-accent-coral)]/25 px-4 py-3 text-sm font-semibold">
-            {formError}
-          </div>
+      <div className="bg-[var(--color-background)] p-4 sm:p-5" inert={savingMaterials} aria-busy={savingMaterials}>
+        {formError || materialError ? (
+          <DAlert variant="danger" className="mb-5">
+            {materialError ?? formError}
+          </DAlert>
         ) : null}
 
         <div className="grid gap-4 lg:grid-cols-2">
           {isService ? (
-            <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm lg:col-span-2">
+            <article className={`rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm ${line.fulfillment ? '' : 'lg:col-span-2'}`}>
               <div className="flex items-center gap-2">
                 <UserRound className="size-4" />
                 <h3 className="font-bold">{copy('Service workers')}</h3>
@@ -261,7 +269,7 @@ export function SaleLineTaskDialog({
                 )}
               </p>
 
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div className="mt-4 grid gap-2">
                 {employees.map((employee) => {
                   const selected = assignedIds.includes(employee.id);
                   return (
@@ -397,6 +405,11 @@ export function SaleLineTaskDialog({
             </article>
           ) : null}
 
+          {isService && canRecordMaterials && sale.status === 'OPEN' ? (
+            <div className="lg:col-span-2">
+              <MaterialUsage ref={materialRef} sale={sale} line={line} onUpdated={onMaterialUpdated} onError={setMaterialError} onBusyChange={setSavingMaterials} />
+            </div>
+          ) : null}
           <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
             <h3 className="font-bold">{copy('Price adjustment')}</h3>
             <p className="mt-2 text-xs leading-5 text-[var(--color-text-muted)]">

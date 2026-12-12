@@ -256,6 +256,10 @@ export function notificationTitle(
 ): string {
   const id = locale === 'id-ID';
   switch (notification.type) {
+    case 'STOCK_LOW':
+      return id ? 'Stok menipis' : 'Low stock';
+    case 'STOCK_NEGATIVE':
+      return id ? 'Stok minus' : 'Stock below zero';
     case 'EXPENSE_APPROVAL_REQUIRED':
       return id ? 'Persetujuan pengeluaran diperlukan' : 'Expense approval required';
     case 'EXPENSE_APPROVED':
@@ -284,6 +288,24 @@ export function notificationContext(
   const location = stringValue(data.sellingLocationName);
 
   switch (notification.type) {
+    case 'STOCK_LOW':
+    case 'STOCK_NEGATIVE': {
+      const item = [stringValue(data.itemName), stringValue(data.variantName)]
+        .filter(Boolean)
+        .join(' · ');
+      const stockLocation = stringValue(data.locationName);
+      const quantity = stringValue(data.quantity);
+      const unit = stringValue(data.unit);
+      const subject = item || (id ? 'Barang' : 'Item');
+      const balance = quantity ? ` (${quantity}${unit ? ` ${unit}` : ''})` : '';
+      return notification.type === 'STOCK_NEGATIVE'
+        ? id
+          ? `Stok ${subject}${stockLocation ? ` di ${stockLocation}` : ''} menjadi minus.${balance}`
+          : `Stock of ${subject}${stockLocation ? ` at ${stockLocation}` : ''} went below zero.${balance}`
+        : id
+          ? `Stok ${subject}${stockLocation ? ` di ${stockLocation}` : ''} menipis.${balance}`
+          : `Stock of ${subject}${stockLocation ? ` at ${stockLocation}` : ''} is low.${balance}`;
+    }
     case 'EXPENSE_APPROVAL_REQUIRED':
       return id
         ? `${money ?? 'Pengeluaran'}${location ? ` di ${location}` : ''} menunggu persetujuan.`

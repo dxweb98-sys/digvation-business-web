@@ -247,12 +247,26 @@ export function ReceiptDialog({
 }
 
 /** Adjustment with a reason (D4); a shortfall is shown on the quantity of its line (decision 6). */
-export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AdjustmentDialog({
+  open,
+  onClose,
+  linkedSale,
+}: {
+  open: boolean;
+  onClose: () => void;
+  linkedSale?: {
+    saleId: string;
+    saleLineId: string;
+    sellingLocationId: string;
+    saleNumber: string;
+    lineName: string;
+  };
+}) {
   const screen = useStockScreen();
   const { copy, locale, ledger, inventory, businessTimezone } = screen;
   const { showToast } = useToast();
   const saved = useDocumentSaved();
-  const [location, setLocation] = useState(screen.locationId);
+  const [location, setLocation] = useState(linkedSale?.sellingLocationId ?? screen.locationId);
   const [date, setDate] = useState(() => businessToday(businessTimezone));
   const [reason, setReason] = useState<StockAdjustmentReason | null>(null);
   const [reasonMissing, setReasonMissing] = useState(false);
@@ -274,6 +288,7 @@ export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: ()
     setSaving(true);
     try {
       await ledger.createAdjustment({
+        ...(linkedSale ? { saleId: linkedSale.saleId, saleLineId: linkedSale.saleLineId } : {}),
         sellingLocationId: location,
         documentDate: date,
         direction: 'OUT',
@@ -332,17 +347,33 @@ export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: ()
         <RecordPanel>
           <RecordSectionLabel>{copy('Document context')}</RecordSectionLabel>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <LocationAndDate
-              location={location}
-              date={date}
-              dateLabel={copy('Date')}
-              onLocation={(id) => {
-                setLocation(id);
-                setLines([emptyLine()]);
-              }}
-              onDate={setDate}
-            />
+            {linkedSale ? (
+              <RecordInfoTile label={copy('Location')} value={screen.locationName(location)} />
+            ) : (
+              <LocationAndDate
+                location={location}
+                date={date}
+                dateLabel={copy('Date')}
+                onLocation={(id) => {
+                  setLocation(id);
+                  setLines([emptyLine()]);
+                }}
+                onDate={setDate}
+              />
+            )}
           </div>
+          {linkedSale ? (
+            <p className="mt-3 text-sm">
+              {linkedSale.saleNumber} · {linkedSale.lineName}
+            </p>
+          ) : null}
+          {linkedSale ? (
+            <DInfoNote variant="info">
+              {copy(
+                'The sale is completed, so extra material is recorded as an adjustment linked to this service line. The standard vs actual report includes it.',
+              )}
+            </DInfoNote>
+          ) : null}
         </RecordPanel>
         <RecordPanel>
           <div className="grid gap-3 sm:grid-cols-2">

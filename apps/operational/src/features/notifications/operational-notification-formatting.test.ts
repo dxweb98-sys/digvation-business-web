@@ -74,3 +74,23 @@ describe('Operational notification formatting for unfinished Sales', () => {
     );
   });
 });
+
+describe('Inventory stock alert formatting', () => {
+  it('shows stock, item and location without exposing enums or navigating to an unavailable module', () => {
+    const low = {
+      ...notification,
+      category: 'INVENTORY' as const,
+      type: 'STOCK_LOW' as const,
+      displayData: {
+        itemName: 'Warna',
+        variantName: 'Merah',
+        locationName: 'Kemang',
+        quantity: '2.0000',
+        unit: 'g',
+      },
+    };
+    expect(notificationTitle('id-ID', low)).toBe('Stok menipis');
+    expect(notificationContext('id-ID', low, () => '')).toContain('Warna · Merah di Kemang');
+    expect(notificationTitle('en-US', { ...low, type: 'STOCK_NEGATIVE' })).toBe('Stock below zero');
+  });
+});

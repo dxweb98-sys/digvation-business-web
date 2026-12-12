@@ -1,5 +1,7 @@
 /** Every Transaction History string, intentionally in both Backoffice languages. */
 export const transactionHistoryCopy: Record<string, { id: string; en: string }> = {
+  'Additional materials': { id: 'Bahan tambahan', en: 'Additional materials' },
+  'Record extra material': { id: 'Catat bahan tambahan', en: 'Record extra material' },
   // Page and list
   'Transaction history': { id: 'Riwayat transaksi', en: 'Transaction history' },
   'Review transactions, payments, and work status.': {
@@ -263,6 +265,20 @@ export const transactionHistoryCopy: Record<string, { id: string; en: string }> 
   },
 
   // Reverse
+  'Was the service actually performed?': {
+    id: 'Apakah jasa di transaksi ini sudah dikerjakan?',
+    en: 'Was the service actually performed?',
+  },
+  'Yes, it was performed': { id: 'Ya, sudah dikerjakan', en: 'Yes, it was performed' },
+  'No, it was not performed': { id: 'Belum dikerjakan', en: 'No, it was not performed' },
+  'Service materials were used and do not go back to stock.': {
+    id: 'Bahan jasa sudah terpakai dan tidak kembali ke stok.',
+    en: 'Service materials were used and do not go back to stock.',
+  },
+  'Service materials go back to stock.': {
+    id: 'Bahan jasa kembali ke stok.',
+    en: 'Service materials go back to stock.',
+  },
   'Reverse transaction': { id: 'Batalkan transaksi', en: 'Cancel transaction' },
   'For example, Customer returned the item': {
     id: 'Contoh: Pelanggan mengembalikan barang',

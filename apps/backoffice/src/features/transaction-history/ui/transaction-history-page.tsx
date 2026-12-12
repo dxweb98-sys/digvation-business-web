@@ -1,3 +1,4 @@
+import { hasSessionFeature } from '@digvation/business-auth';
 import { DConnectionError, DDataTable, type TableColumn } from '@digvation/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
@@ -169,6 +170,9 @@ export function TransactionHistoryPage() {
       </section>
       <TransactionDetailDialog
         open={detailOpen}
+        inventoryEnabled={Boolean(
+          session?.access?.products && hasSessionFeature(session.access, 'INVENTORY'),
+        )}
         saleId={selectedId}
         initialSale={list.data?.items.find((sale) => sale.id === selectedId)}
         api={api}
@@ -176,6 +180,7 @@ export function TransactionHistoryPage() {
           refund: permissions.includes('payments:refund'),
           correct: permissions.includes('payments:correct'),
           reverse: permissions.includes('sales:reverse'),
+          adjustStock: permissions.includes('inventory:adjust'),
         }}
         onClose={() => setDetailOpen(false)}
         onChanged={() =>

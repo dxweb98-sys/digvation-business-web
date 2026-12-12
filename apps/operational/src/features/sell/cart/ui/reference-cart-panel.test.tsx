@@ -87,6 +87,17 @@ function renderPanel(
 
 afterEach(cleanup);
 
+describe('persisted Service line action', () => {
+  it('opens the selected Service even when replacement editing is unavailable', () => {
+    const onConfigureService = vi.fn();
+    const service = { ...lines[0]!, id: 'service-line', itemTypeSnapshot: 'SERVICE' as const, editable: false };
+    renderPanel(vi.fn(), false, { lines: [service], onConfigureService });
+    fireEvent.click(screen.getByRole('button', { name: /Item transaksi/i }));
+    expect(onConfigureService).toHaveBeenCalledWith(service);
+    expect(screen.getByRole('button', { name: /Pembayaran/ }).hasAttribute('disabled')).toBe(false);
+  });
+});
+
 describe('ReferenceCartPanel checkout button', () => {
   it('is busy and cannot be pressed again while checkout is being prepared', () => {
     const onCheckout = vi.fn();

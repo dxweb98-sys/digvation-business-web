@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
+import { AdjustmentDialog } from '../../inventory/ui/stock-document-dialogs';
 import {
   RecordDialogTitle,
   RecordInfoTile,
@@ -51,6 +52,7 @@ type ActionDialog = 'refund' | 'reverse' | 'correct' | null;
  */
 export function TransactionDetailDialog({
   open,
+  inventoryEnabled = false,
   saleId,
   initialSale,
   api,
@@ -59,18 +61,20 @@ export function TransactionDetailDialog({
   onChanged,
 }: {
   open: boolean;
+  inventoryEnabled?: boolean;
   saleId: string | null;
   /** The list row of the selected transaction, rendered while its detail refreshes. */
   initialSale?: Sale | undefined;
   api: Pick<TransactionHistoryApi, 'get' | 'refundPayment' | 'reverse'> &
     Partial<Pick<TransactionHistoryApi, 'correctPayments' | 'paymentRoutes'>>;
-  permissions: { refund: boolean; reverse: boolean; correct?: boolean };
+  permissions: { refund: boolean; reverse: boolean; correct?: boolean; adjustStock?: boolean };
   onClose: () => void;
   onChanged: () => void;
 }) {
   const { copy } = useTransactionHistoryLocalization();
   const { showToast } = useToast();
   const [action, setAction] = useState<ActionDialog>(null);
+  const [materialLineId, setMaterialLineId] = useState<string | null>(null);
   // A new session per opening resets the action dialog form without remounting it on close.
   const [actionSession, setActionSession] = useState(0);
   const detail = useQuery({
@@ -100,6 +104,7 @@ export function TransactionDetailDialog({
   };
   const close = () => {
     setAction(null);
+    setMaterialLineId(null);
     onClose();
   };
 
@@ -124,8 +129,8 @@ export function TransactionDetailDialog({
       onClose={close}
       ariaLabel={copy('Transaction details')}
       // A nested refund/reversal dialog owns Escape and outside clicks while it is open.
-      closeOnEscape={action === null}
-      closeOnOverlay={action === null}
+      closeOnEscape={action === null && materialLineId === null}
+      closeOnOverlay={action === null && materialLineId === null}
       size="xl"
       title={
         <RecordDialogTitle title={copy('Transaction details')}>
@@ -178,6 +183,11 @@ export function TransactionDetailDialog({
       {sale ? (
         <TransactionDetailBody
           sale={sale}
+          onAdjustMaterial={
+            inventoryEnabled && permissions.adjustStock && sale.status === 'FINALIZED'
+              ? setMaterialLineId
+              : undefined
+          }
           onCorrectPayment={
             actions?.canCorrect && api.correctPayments ? () => openAction('correct') : undefined
           }
@@ -200,6 +210,19 @@ export function TransactionDetailDialog({
       )}
       {sale && actions ? (
         <>
+          {materialLineId && sale.lines.find((line) => line.id === materialLineId) ? (
+            <AdjustmentDialog
+              open
+              onClose={() => setMaterialLineId(null)}
+              linkedSale={{
+                saleId: sale.id,
+                saleLineId: materialLineId,
+                sellingLocationId: sale.sellingLocationId,
+                saleNumber: sale.saleNumber,
+                lineName: sale.lines.find((line) => line.id === materialLineId)!.itemNameSnapshot,
+              }}
+            />
+          ) : null}
           <TransactionRefundDialog
             key={`refund-${actionSession}`}
             open={action === 'refund'}
@@ -234,14 +257,26 @@ export function TransactionDetailDialog({
           <TransactionReverseDialog
             key={`reverse-${actionSession}`}
             open={action === 'reverse'}
+            requiresServiceOutcome={
+              inventoryEnabled &&
+              sale.lines.some(
+                (line) =>
+                  !line.removedAt &&
+                  line.itemTypeSnapshot === 'SERVICE' &&
+                  (line.compositionComponents?.length ?? 0) > 0,
+              )
+            }
             refundAmount={actions.reverseRefundAmount}
             currency={sale.currency}
             routes={correctionRoutes.data ?? []}
             routesLoading={correctionRoutes.isLoading}
             onClose={() => setAction(null)}
-            onReverse={(reason, payout) =>
+            onReverse={(reason, payout, servicePerformed) =>
               run(
-                () => api.reverse(sale.id, sale.version, reason, payout),
+                () =>
+                  servicePerformed === undefined
+                    ? api.reverse(sale.id, sale.version, reason, payout)
+                    : api.reverse(sale.id, sale.version, reason, payout, servicePerformed),
                 'Transaction reversed.',
                 'Could not reverse this transaction.',
               )
@@ -270,8 +305,10 @@ function TransactionDetailSkeleton({ label }: { label: string }) {
 function TransactionDetailBody({
   sale,
   onCorrectPayment,
+  onAdjustMaterial,
 }: {
   sale: Sale;
+  onAdjustMaterial?: ((lineId: string) => void) | undefined;
   /** Opens the payment correction; omitted unless the viewer may correct this Sale. */
   onCorrectPayment?: (() => void) | undefined;
 }) {
@@ -322,6 +359,26 @@ function TransactionDetailBody({
       </RecordPanel>
 
       <TransactionItemsSection sale={sale} adjustmentsByLine={breakdown.byLine} />
+      {onAdjustMaterial &&
+      sale.lines.some((line) => line.itemTypeSnapshot === 'SERVICE' && !line.removedAt) ? (
+        <RecordPanel>
+          <RecordSectionLabel>{copy('Additional materials')}</RecordSectionLabel>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {sale.lines
+              .filter((line) => line.itemTypeSnapshot === 'SERVICE' && !line.removedAt)
+              .map((line) => (
+                <DButton
+                  key={line.id}
+                  variant="secondary"
+                  onClick={() => onAdjustMaterial(line.id)}
+                >
+                  {copy('Record extra material')}: {line.itemNameSnapshot}
+                  {line.variantNameSnapshot ? ` · ${line.variantNameSnapshot}` : ''}
+                </DButton>
+              ))}
+          </div>
+        </RecordPanel>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <RecordPanel ariaLabel={copy('Charges')} padded={false}>

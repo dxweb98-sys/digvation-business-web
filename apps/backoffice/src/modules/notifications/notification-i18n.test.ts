@@ -58,3 +58,16 @@ describe('Backoffice notifications for unfinished Sales', () => {
     ).toBe('3 transaksi belum dibayar dibatalkan otomatis di Kemang.');
   });
 });
+
+it('formats an inventory alert with its variant and the permitted Inventory path', () => {
+  const alert: BusinessNotification = {
+    ...base,
+    category: 'INVENTORY',
+    type: 'STOCK_LOW',
+    actionPath: '/inventory',
+    displayData: { itemName: 'Warna', variantName: 'Merah', locationName: 'Kemang', quantity: '2', unit: 'g' },
+  };
+  expect(notificationContext('id', alert, money)).toContain('Warna · Merah di Kemang');
+  expect(safeNotificationPath(alert.actionPath)).toBe('/inventory/stock');
+  expect(safeNotificationPath('/inventory/stock?redirect=https://example.com')).toBeNull();
+});

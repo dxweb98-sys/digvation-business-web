@@ -2,6 +2,7 @@ import { ChevronRight, Clock, Plus } from 'lucide-react';
 import { useOperationalLocalization } from '../../../../app/localization/operational-localization';
 import type { CatalogItem } from '../../transaction/model/cashier-transaction.types';
 import { money, formatDurationMinutes } from '../../transaction/model/sale-display';
+import { stockQuantity, stockStatusLabel, type StockRow } from '../model/use-inventory-stock';
 
 /** Initials that stand in for an item photo, e.g. "Hair Spa" -> "HS", "Manicure" -> "Ma". */
 function itemMonogram(name: string): string {
@@ -55,12 +56,14 @@ export function ReferenceCatalogCard({
   locale,
   disabled,
   onAdd,
+  stock,
 }: {
   item: CatalogItem;
   price: string | null;
   locale: string;
   disabled: boolean;
   onAdd: () => void;
+  stock?: StockRow | undefined;
 }) {
   const { copy } = useOperationalLocalization();
   const displayPrice = item.displayPrice;
@@ -77,6 +80,14 @@ export function ReferenceCatalogCard({
       className="cursor-pointer group flex h-full flex-col overflow-hidden rounded-2xl border border-(--color-border) bg-(--color-surface) text-left transition-all hover:border-(--color-brand)/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-focus)/40 active:scale-[.98] disabled:opacity-50"
     >
       <CatalogItemMedia item={item} />
+      {stock ? (
+        <span
+          className={`mx-3 mt-2 self-start rounded-full px-2 py-1 text-xs font-semibold ${stock.state === 'IN_STOCK' ? 'bg-(--color-surface-muted) text-(--color-text-muted)' : 'bg-(--color-accent-yellow) text-(--color-text)'}`}
+        >
+          {copy(stockStatusLabel(stock))}
+          : {stockQuantity(stock)}
+        </span>
+      ) : null}
       <span className="flex min-w-0 flex-1 flex-col gap-3 p-3">
         {/* Identity: a quiet reference line (code, plus duration when the item has one) over the name. */}
         <span className="block min-w-0">

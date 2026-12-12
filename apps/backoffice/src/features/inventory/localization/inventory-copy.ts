@@ -515,6 +515,11 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
       en: 'You cannot see purchase prices. This document is saved as Waiting for price; stock increases after a user with cost access fills in the price and posts it.',
     },
   'Adjustment posted.': { id: 'Barang keluar tersimpan.', en: 'Adjustment posted.' },
+  'The sale is completed, so extra material is recorded as an adjustment linked to this service line. The standard vs actual report includes it.':
+    {
+      id: 'Transaksi sudah selesai, jadi bahan tambahan dicatat sebagai barang keluar yang terhubung ke baris jasa ini. Laporan standar vs aktual ikut menghitungnya.',
+      en: 'The sale is completed, so extra material is recorded as an adjustment linked to this service line. The standard vs actual report includes it.',
+    },
   'Not enough stock: {available} available, {requested} requested.': {
     id: 'Stok tidak cukup: tersedia {available}, diminta {requested}.',
     en: 'Not enough stock: {available} available, {requested} requested.',

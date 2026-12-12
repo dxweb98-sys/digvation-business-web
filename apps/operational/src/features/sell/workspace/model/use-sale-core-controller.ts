@@ -25,6 +25,7 @@ interface UseSaleCoreControllerOptions {
   command: SaleCommandCoordinator;
   sale: Sale | null;
   connectivity: ConnectivityState;
+  onUpdated?: (sale: Sale) => void;
 }
 
 type CoreCommandIntent =
@@ -184,6 +185,7 @@ export function useSaleCoreController({
   command,
   sale,
   connectivity,
+  onUpdated,
 }: UseSaleCoreControllerOptions) {
   const queryClient = useQueryClient();
   const [retryIntent, setRetryIntent] = useState<CoreCommandIntent | null>(null);
@@ -196,6 +198,7 @@ export function useSaleCoreController({
       }),
     onSuccess: (nextSale, intent) => {
       command.commitSale(nextSale);
+      onUpdated?.(nextSale);
       setRetryIntent(null);
       if (intent.kind === 'contributions') {
         void queryClient.invalidateQueries({

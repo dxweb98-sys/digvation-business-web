@@ -1,4 +1,13 @@
-import { DButton, DCheckbox, DDialog, DInfoNote, DInput, DSelect, DTextarea } from '@digvation/ui';
+import {
+  DButton,
+  DCheckbox,
+  DDialog,
+  DInfoNote,
+  DInput,
+  DRadio,
+  DSelect,
+  DTextarea,
+} from '@digvation/ui';
 import { useState } from 'react';
 
 import type { CorrectionRoute, RefundPayout } from '../api/transaction-history-api';
@@ -16,6 +25,7 @@ const PAYOUT_METHODS = new Set(['CASH', 'BANK_TRANSFER']);
 export function TransactionReverseDialog({
   open,
   refundAmount,
+  requiresServiceOutcome = false,
   currency,
   routes,
   routesLoading,
@@ -25,16 +35,22 @@ export function TransactionReverseDialog({
   open: boolean;
   /** Received money still held, returned with the reversal; `null` when nothing remains. */
   refundAmount: string | null;
+  requiresServiceOutcome?: boolean;
   currency: string;
   /** Active payment routes of the Sale's location; only CASH and BANK_TRANSFER can pay out. */
   routes: readonly CorrectionRoute[];
   routesLoading: boolean;
   onClose: () => void;
   /** Resolves `null` on success, else the message to show. */
-  onReverse: (reason: string, payout?: RefundPayout) => Promise<string | null>;
+  onReverse: (
+    reason: string,
+    payout?: RefundPayout,
+    servicePerformed?: boolean,
+  ) => Promise<string | null>;
 }) {
   const { copy, formatMoney } = useTransactionHistoryLocalization();
   const [reason, setReason] = useState('');
+  const [servicePerformed, setServicePerformed] = useState<boolean | null>(null);
   const [routeId, setRouteId] = useState('');
   const [reference, setReference] = useState('');
   const [returned, setReturned] = useState(false);
@@ -43,7 +59,10 @@ export function TransactionReverseDialog({
   const payoutRoutes = routes.filter((route) => PAYOUT_METHODS.has(route.paymentMethod));
   const chosen = payoutRoutes.find((route) => route.id === routeId) ?? null;
   const refunds = refundAmount !== null;
-  const valid = Boolean(reason.trim()) && (!refunds || (chosen !== null && returned));
+  const valid =
+    Boolean(reason.trim()) &&
+    (!requiresServiceOutcome || servicePerformed !== null) &&
+    (!refunds || (chosen !== null && returned));
 
   const submit = async () => {
     if (!valid || saving) return;
@@ -58,7 +77,13 @@ export function TransactionReverseDialog({
               : {}),
           }
         : undefined;
-    setError(await onReverse(reason.trim(), payout));
+    setError(
+      await onReverse(
+        reason.trim(),
+        payout,
+        requiresServiceOutcome ? servicePerformed! : undefined,
+      ),
+    );
     setSaving(false);
   };
 
@@ -84,6 +109,38 @@ export function TransactionReverseDialog({
       }
     >
       <div className="space-y-3">
+        {requiresServiceOutcome ? (
+          <fieldset className="space-y-2" disabled={saving}>
+            <legend className="text-sm font-medium text-[var(--color-text)]">
+              {copy('Was the service actually performed?')}
+            </legend>
+            {([true, false] as const).map((value) => (
+              <label
+                key={String(value)}
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--color-border)] p-3"
+              >
+                <DRadio
+                  name="service-performed"
+                  checked={servicePerformed === value}
+                  onChange={() => setServicePerformed(value)}
+                  disabled={saving}
+                />
+                <span className="text-sm">
+                  <span className="block font-medium">
+                    {copy(value ? 'Yes, it was performed' : 'No, it was not performed')}
+                  </span>
+                  <span className="block text-[var(--color-text-muted)]">
+                    {copy(
+                      value
+                        ? 'Service materials were used and do not go back to stock.'
+                        : 'Service materials go back to stock.',
+                    )}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
         {refunds ? (
           <>
             <p className="text-sm text-[var(--color-text-muted)]">

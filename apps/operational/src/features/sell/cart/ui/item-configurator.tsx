@@ -9,6 +9,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Minus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { stockForSelection, stockQuantity, stockStatusLabel } from '../../catalog/model/use-inventory-stock';
+import type { StockRow } from '../../catalog/model/use-inventory-stock';
 
 import {
   operationalCopy,
@@ -81,6 +83,7 @@ export interface ItemConfiguration {
 }
 
 interface ItemConfiguratorProps extends ItemConfiguratorState {
+  stockRows?: readonly StockRow[];
   /** Reopens an existing cart line: base variant, quantity and chosen additions come prefilled. */
   initial?: ItemConfiguration;
   /** Primary action label; defaults to adding to the cart. */
@@ -293,6 +296,7 @@ export function ItemConfigurator({
   onConfigurationChange,
   onConfirm,
   onClose,
+  stockRows = [],
 }: ItemConfiguratorProps) {
   const copy = (value: string) => operationalCopy(value, resolveOperationalLocale(locale));
   const money = (amount: string) => formatMoney(amount, currency, locale, 0);
@@ -522,6 +526,14 @@ export function ItemConfigurator({
           <div className="divide-y divide-(--color-border) overflow-hidden rounded-xl border border-(--color-border)">
             {choices.map((entry) => {
               const selected = choice === entry.id;
+              const stock =
+                item.type === 'PRODUCT'
+                  ? stockForSelection(
+                      stockRows,
+                      item.id,
+                      entry.id === ITEM_OPTION ? null : entry.id,
+                    )
+                  : undefined;
               return (
                 <button
                   key={entry.id}
@@ -535,7 +547,15 @@ export function ItemConfigurator({
                       : 'bg-(--color-surface) hover:bg-(--color-surface-muted)/60'
                   }`}
                 >
-                  <span className="min-w-0 truncate text-sm font-semibold">{entry.name}</span>
+                  <span className="min-w-0 text-sm font-semibold">
+                    {entry.name}
+                    {stock ? (
+                      <span className="block text-xs font-normal text-(--color-text-muted)">
+                        {copy(stockStatusLabel(stock))}
+                        : {stockQuantity(stock)}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="flex shrink-0 items-center gap-3">
                     {entry.unavailable ? (
                       <span className="text-xs font-semibold text-(--color-text-muted)">

@@ -81,6 +81,7 @@ export function ReferenceTransactionDetail({
   onAssign,
   onAssignAddition,
   onStartLineWork,
+  onConfigureService,
   onComplete,
   isMutating,
   onCorrectPayment,
@@ -109,6 +110,7 @@ export function ReferenceTransactionDetail({
   /** Opens who performs one selected addition of a Service line. */
   onAssignAddition?: (line: SaleLine, additionId: string) => void;
   onStartLineWork: (line: SaleLine) => void;
+  onConfigureService?: (line: SaleLine) => void;
   onComplete: () => void;
   isMutating: boolean;
   /** Opens the payment correction for this Sale; omitted when the session may not correct. */
@@ -240,6 +242,7 @@ export function ReferenceTransactionDetail({
                   onAssign={onAssign}
                   onAssignAddition={onAssignAddition}
                   onStartLineWork={onStartLineWork}
+                  {...(onConfigureService ? { onConfigureService } : {})}
                   {...(onAdjustOrder ? { onAdjustOrder: () => onAdjustOrder(sale) } : {})}
                   {...(onDiscount ? { onDiscount: () => onDiscount(sale) } : {})}
                 />

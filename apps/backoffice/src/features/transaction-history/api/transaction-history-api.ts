@@ -356,12 +356,19 @@ export class TransactionHistoryApi {
    * Reverses a completed Sale. With `payout`, Runtime also records, in the same step, that the
    * money still held was really returned through that route (the operator confirmed it).
    */
-  reverse(saleId: string, expectedVersion: number, reason: string, payout?: RefundPayout) {
+  reverse(
+    saleId: string,
+    expectedVersion: number,
+    reason: string,
+    payout?: RefundPayout,
+    servicePerformed?: boolean,
+  ) {
     return this.client.post<Sale>(
       `/api/v1/sales/${saleId}/reverse`,
       {
         expectedVersion,
         reason,
+        ...(servicePerformed !== undefined ? { servicePerformed } : {}),
         ...(payout ? { refundDisbursement: payout, moneyReturned: true } : {}),
       },
       { headers: { 'idempotency-key': crypto.randomUUID() } },

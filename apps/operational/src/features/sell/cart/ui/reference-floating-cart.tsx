@@ -32,6 +32,7 @@ export function ReferenceFloatingCart({
   isCheckoutPreparing = false,
   discountRows,
   isPricingPreviewed = false,
+  onConfigureService,
 }: {
   open: boolean;
   onOpenChange: (value: boolean) => void;
@@ -61,6 +62,7 @@ export function ReferenceFloatingCart({
   discountRows?: ReadonlyArray<{ key: string; label: string; amount: string }>;
   /** The summary shows Runtime's preview, so no Tax or Promotion is still left for checkout. */
   isPricingPreviewed?: boolean;
+  onConfigureService?: (line: CartDisplayLine) => void;
 }) {
   const { copy } = useOperationalLocalization();
   useEffect(() => {
@@ -98,6 +100,7 @@ export function ReferenceFloatingCart({
       isCheckoutPreparing={isCheckoutPreparing}
       {...(discountRows ? { discountRows } : {})}
       isPricingPreviewed={isPricingPreviewed}
+      {...(onConfigureService ? { onConfigureService } : {})}
     />
   );
   const countLabel = lines.length

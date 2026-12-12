@@ -1,6 +1,6 @@
 import type { ApiClient } from '@digvation/business-api';
 
-export type NotificationCategory = 'FINANCE' | 'TRANSACTION';
+export type NotificationCategory = 'FINANCE' | 'TRANSACTION' | 'INVENTORY';
 export type NotificationSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 export type NotificationType =
   | 'EXPENSE_APPROVAL_REQUIRED'
@@ -8,7 +8,9 @@ export type NotificationType =
   | 'EXPENSE_REJECTED'
   | 'PAYMENT_FAILED'
   | 'SALE_UNFINISHED_PAID_OVERDUE'
-  | 'SALE_AUTO_VOIDED_SUMMARY';
+  | 'SALE_AUTO_VOIDED_SUMMARY'
+  | 'STOCK_LOW'
+  | 'STOCK_NEGATIVE';
 
 export interface BusinessNotification {
   id: string;

@@ -3,6 +3,76 @@ import type { OperationalLocale } from './operational-localization';
 type LocalizedCopy = Record<OperationalLocale, string>;
 
 const posCopy: Record<string, LocalizedCopy> = {
+  'Save materials': { 'id-ID': 'Simpan bahan', 'en-US': 'Save materials' },
+  'Periodic: recorded for the report, stock is settled at the count.': {
+    'id-ID': 'Periodik: dicatat untuk laporan, stok diselesaikan saat hitung stok.',
+    'en-US': 'Periodic: recorded for the report, stock is settled at the count.',
+  },
+  'Configure service workers, work status, materials used, price, or item discount.': {
+    'id-ID': 'Atur karyawan, status pekerjaan, bahan terpakai, harga, atau diskon item.',
+    'en-US': 'Configure service workers, work status, materials used, price, or item discount.',
+  },
+  'Prepare transaction to record materials': {
+    'id-ID': 'Siapkan transaksi untuk mencatat bahan',
+    'en-US': 'Prepare transaction to record materials',
+  },
+  Stock: { 'id-ID': 'Stok', 'en-US': 'Stock' },
+  Left: { 'id-ID': 'Sisa', 'en-US': 'Left' },
+  'Out of stock': { 'id-ID': 'Stok habis', 'en-US': 'Out of stock' },
+  'Below zero': { 'id-ID': 'Stok minus', 'en-US': 'Below zero' },
+  'The sale continues. The next stock count corrects the balance.': {
+    'id-ID': 'Penjualan tetap berjalan. Hitung stok berikutnya memperbaiki saldo.',
+    'en-US': 'The sale continues. The next stock count corrects the balance.',
+  },
+  'Materials used': { 'id-ID': 'Bahan terpakai', 'en-US': 'Materials used' },
+  Standard: { 'id-ID': 'Standar', 'en-US': 'Standard' },
+  Actual: { 'id-ID': 'Aktual', 'en-US': 'Actual' },
+  'Reason for the difference': {
+    'id-ID': 'Alasan perbedaan',
+    'en-US': 'Reason for the difference',
+  },
+  'Add material': { 'id-ID': 'Tambah bahan', 'en-US': 'Add material' },
+  'Material unit': { 'id-ID': 'Satuan', 'en-US': 'Unit' },
+  'Reason for the difference is required.': {
+    'id-ID': 'Isi alasan perbedaan bahan.',
+    'en-US': 'Enter a reason for the difference.',
+  },
+  'Enter a valid quantity.': {
+    'id-ID': 'Masukkan jumlah yang valid.',
+    'en-US': 'Enter a valid quantity.',
+  },
+  'Choose material and enter a valid quantity.': {
+    'id-ID': 'Pilih bahan dan masukkan jumlah yang valid.',
+    'en-US': 'Choose material and enter a valid quantity.',
+  },
+  'Unable to load material units.': {
+    'id-ID': 'Satuan bahan tidak tersedia. Pilih satuan yang tersedia.',
+    'en-US': 'Material unit is unavailable. Choose an available unit.',
+  },
+  'Outside standard materials': {
+    'id-ID': 'Di luar bahan standar',
+    'en-US': 'Outside standard materials',
+  },
+  'Save material usage': { 'id-ID': 'Simpan pemakaian bahan', 'en-US': 'Save material usage' },
+  Reset: { 'id-ID': 'Kembalikan standar', 'en-US': 'Reset' },
+  'Remove material': { 'id-ID': 'Hapus bahan', 'en-US': 'Remove material' },
+  'Choose material': { 'id-ID': 'Pilih bahan', 'en-US': 'Choose material' },
+  'Choose service': { 'id-ID': 'Pilih jasa', 'en-US': 'Choose service' },
+  'Standard comes from the service materials. Change Actual when more or less was used. Stock is reduced by the actual amount when the transaction is completed.':
+    {
+      'id-ID':
+        'Standar diambil dari bahan layanan. Ubah Aktual jika bahan yang dipakai lebih atau kurang. Stok berkurang sesuai jumlah aktual saat transaksi selesai.',
+      'en-US':
+        'Standard comes from the service materials. Change Actual when more or less was used. Stock is reduced by the actual amount when the transaction is completed.',
+    },
+  'Material usage saved.': {
+    'id-ID': 'Pemakaian bahan disimpan.',
+    'en-US': 'Material usage saved.',
+  },
+  'Unable to save material usage.': {
+    'id-ID': 'Pemakaian bahan gagal disimpan.',
+    'en-US': 'Unable to save material usage.',
+  },
   'Operational is not enabled for this business': {
     'id-ID': 'Operasional belum diaktifkan untuk bisnis ini',
     'en-US': 'Operational is not enabled for this business',

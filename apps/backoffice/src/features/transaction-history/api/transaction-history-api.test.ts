@@ -53,3 +53,14 @@ describe('TransactionHistoryApi reversal commands', () => {
     );
   });
 });
+
+it('includes the selected structured service outcome without dropping payout details', async () => {
+  const post = vi.fn().mockResolvedValue({});
+  const api = new TransactionHistoryApi({ post } as never);
+  await api.reverse('sale-1', 4, 'Input salah', undefined, false);
+  expect(post).toHaveBeenCalledWith(
+    '/api/v1/sales/sale-1/reverse',
+    { expectedVersion: 4, reason: 'Input salah', servicePerformed: false },
+    expect.anything(),
+  );
+});

@@ -50,6 +50,7 @@ type OrderLineProps = {
   /** Opens who performs one selected addition of a Service line; omitted where it cannot change. */
   onAssignAddition?: ((line: SaleLine, additionId: string) => void) | undefined;
   onStartLineWork: (line: SaleLine) => void;
+  onConfigureService?: (line: SaleLine) => void;
 };
 
 function ReferenceTransactionOrderLine({
@@ -61,6 +62,7 @@ function ReferenceTransactionOrderLine({
   onAssign,
   onAssignAddition,
   onStartLineWork,
+  onConfigureService,
 }: OrderLineProps) {
   const { copy, label } = useOperationalLocalization();
   const status = queueStatus(sale);
@@ -255,7 +257,13 @@ function ReferenceTransactionOrderLine({
         ) : null
       }
       action={
-        canStartLineWork ? (
+        <div className="flex flex-wrap gap-2">
+        {onConfigureService && line.itemTypeSnapshot === 'SERVICE' && sale.status === 'OPEN' ? (
+          <DButton size="sm" variant="secondary" disabled={isMutating} onClick={() => onConfigureService(line)}>
+            {copy('Transaction item')}
+          </DButton>
+        ) : null}
+        {canStartLineWork ? (
           <DButton
             size="sm"
             variant="secondary"
@@ -266,7 +274,8 @@ function ReferenceTransactionOrderLine({
           >
             {copy('Start work')}
           </DButton>
-        ) : null
+        ) : null}
+        </div>
       }
     />
   );
@@ -285,6 +294,7 @@ export function ReferenceTransactionOrder({
   onAssign,
   onAssignAddition,
   onStartLineWork,
+  onConfigureService,
   onAdjustOrder,
   onDiscount,
 }: Omit<OrderLineProps, 'line'> & {
@@ -341,6 +351,7 @@ export function ReferenceTransactionOrder({
             onAssign={onAssign}
             onAssignAddition={onAssignAddition}
             onStartLineWork={onStartLineWork}
+            {...(onConfigureService ? { onConfigureService } : {})}
           />
         ))}
       </SaleLineItemList>

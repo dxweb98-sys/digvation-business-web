@@ -82,6 +82,7 @@ import { money, transactionNumber, isPositiveDecimal } from '../../transaction/m
 import { ReferenceQueueBoard } from '../../queue/ui/reference-queue-board';
 import { ReferenceTypeButton } from '../../catalog/ui/reference-type-button';
 import { ReferenceCatalogCard } from '../../catalog/ui/reference-catalog-card';
+import { stockForSelection, type StockRow } from '../../catalog/model/use-inventory-stock';
 import { ReferenceFloatingCart } from '../../cart/ui/reference-floating-cart';
 import { ReferencePaymentDialog } from '../../payment/ui/reference-payment-dialog';
 import { ReferenceTransactionDetail } from '../../transaction/ui/reference-transaction-detail';
@@ -110,7 +111,15 @@ type Workspace = ReturnType<typeof useCashierTransactionWorkspace>;
 
 type FulfillmentDestination = 'QUEUE' | 'START_PROCESS';
 
-export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }) {
+export function ReplatformedPosWorkspace({
+  workspace,
+  stockRows = [],
+  onStockWarning,
+}: {
+  workspace: Workspace;
+  stockRows?: readonly StockRow[];
+  onStockWarning?: (row: StockRow) => void;
+}) {
   const runtime = useRuntime();
   const { session, authPort } = useAuth();
   const canSellProducts = hasSessionFeature(session.access, 'POS_PRODUCT_SALES');
@@ -284,7 +293,9 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
   const receiptSale = [sale, workspace.queueContextSale].find(
     (candidate) => candidate && candidate.id === receiptSaleId && hasSuccessfulPayment(candidate),
   );
-  const displayedQueueDetail = receiptSale ?? queueDetail;
+  const displayedQueueDetail = receiptSale ??
+    (queueDetail && workspace.queueContextSale?.id === queueDetail.id &&
+    workspace.queueContextSale.version >= queueDetail.version ? workspace.queueContextSale : queueDetail);
   const {
     receiptDeliveryTarget,
     setReceiptDeliveryTarget,
@@ -1055,8 +1066,20 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
                   item={item}
                   price={workspace.cachedCardPrice(item.id)}
                   locale={workspace.locale}
+                  stock={
+                    item.type === 'PRODUCT' && !item.variants?.length
+                      ? stockForSelection(stockRows, item.id, null)
+                      : undefined
+                  }
                   disabled={workspace.viewModel.monetaryMutation.state !== 'AVAILABLE'}
-                  onAdd={() => void workspace.selectItem(item)}
+                  onAdd={() => {
+                    const stock =
+                      item.type === 'PRODUCT' && !item.variants?.length
+                        ? stockForSelection(stockRows, item.id, null)
+                        : undefined;
+                    if (stock?.state === 'OUT') onStockWarning?.(stock);
+                    void workspace.selectItem(item);
+                  }}
                 />
               ))}
             </div>
@@ -1065,6 +1088,12 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
       </section>
 
       <ReferenceFloatingCart
+        {...(!workspace.cart.isLocalDraft && sale?.status === 'OPEN' && hasSessionFeature(session.access, 'INVENTORY') && session.access.permissions.includes('sales:record-material-usage') ? {
+          onConfigureService: (line) => {
+            const selected = workspace.viewModel.activeLines.find((entry) => entry.id === line.id);
+            if (selected) workspace.openLineTask(selected);
+          },
+        } : {})}
         open={cartOpen}
         onOpenChange={setCartOpen}
         lines={lines}
@@ -1272,6 +1301,17 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
           if (!displayedQueueDetail) return;
           void startWaitingServiceLine(displayedQueueDetail, line);
         }}
+        {...(displayedQueueDetail?.status === 'OPEN' && hasSessionFeature(session.access, 'INVENTORY') && session.access.permissions.includes('sales:record-material-usage') ? {
+          onConfigureService: (line) => {
+            const saleId = displayedQueueDetail.id;
+            void workspace.hydrateQueuedSale(saleId).then((fresh) => {
+              const selected = fresh.lines.find((entry) => entry.id === line.id && entry.removedAt === null);
+              if (!selected || fresh.status !== 'OPEN') return;
+              setQueueDetail(fresh);
+              workspace.openLineTask(selected);
+            }).catch((error) => showToast({ title: copy('Could not load transaction'), description: cashierTransactionErrorMessage(error), variant: 'danger' }));
+          },
+        } : {})}
         onComplete={() => {
           if (displayedQueueDetail) void completeQueuedTransaction(displayedQueueDetail);
         }}
@@ -1486,14 +1526,20 @@ export function ReplatformedPosWorkspace({ workspace }: { workspace: Workspace }
         />
       ) : null}
 
-      {workspace.lineTask ? (
+      {workspace.lineTask && workspace.lineTaskSale ? (
         <SaleLineTaskDialog
           line={workspace.lineTask}
+          sale={workspace.lineTaskSale}
+          canRecordMaterials={hasSessionFeature(session.access, 'INVENTORY') && session.access.permissions.includes('sales:record-material-usage')}
+          onMaterialUpdated={(updated) => {
+            workspace.updateLineTaskSale(updated);
+            setQueueDetail((detail) => detail?.id === updated.id ? updated : detail);
+          }}
           employees={workspace.employees}
           contributionPreview={workspace.contributionPreview}
           locale={workspace.locale}
-          monetaryAvailability={workspace.viewModel.monetaryMutation}
-          operationalAvailability={workspace.viewModel.operationalMutation}
+          monetaryAvailability={workspace.lineTaskViewModel.monetaryMutation}
+          operationalAvailability={workspace.lineTaskViewModel.operationalMutation}
           isBusy={workspace.isCoreMutating}
           onClose={workspace.closeLineTask}
           onSetPriceOverride={workspace.setPriceOverride}

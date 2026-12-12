@@ -45,6 +45,7 @@ export function ReferenceCartPanel({
   isCheckoutPreparing = false,
   discountRows,
   isPricingPreviewed = false,
+  onConfigureService,
 }: {
   lines: readonly CartDisplayLine[];
   total: string;
@@ -72,6 +73,7 @@ export function ReferenceCartPanel({
   discountRows?: ReadonlyArray<{ key: string; label: string; amount: string }>;
   /** The summary shows Runtime's preview, so no Tax or Promotion is still left for checkout. */
   isPricingPreviewed?: boolean;
+  onConfigureService?: (line: CartDisplayLine) => void;
 }) {
   const { copy } = useOperationalLocalization();
   const status = customerStatus(customer);
@@ -186,6 +188,11 @@ export function ReferenceCartPanel({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5">
+                      {line.itemTypeSnapshot === 'SERVICE' && onConfigureService ? (
+                        <Button size="sm" variant="ghost" onClick={() => onConfigureService(line)}>
+                          {copy('Transaction item')}
+                        </Button>
+                      ) : null}
                       {line.editable ? (
                         <button
                           type="button"

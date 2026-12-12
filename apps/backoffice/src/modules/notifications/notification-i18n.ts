@@ -75,6 +75,8 @@ export function notificationSeverityLabel(
 
 export function notificationTitle(locale: BackofficeLocale, notification: BusinessNotification) {
   const titles: Record<BusinessNotification['type'], { id: string; en: string }> = {
+    STOCK_LOW: { id: 'Stok menipis', en: 'Low stock' },
+    STOCK_NEGATIVE: { id: 'Stok minus', en: 'Stock below zero' },
     EXPENSE_APPROVAL_REQUIRED: {
       id: 'Persetujuan pengeluaran diperlukan',
       en: 'Expense approval required',
@@ -115,6 +117,23 @@ export function notificationContext(
   const location = stringValue(data.sellingLocationName);
 
   switch (notification.type) {
+    case 'STOCK_LOW':
+    case 'STOCK_NEGATIVE': {
+      const item =
+        [stringValue(data.itemName), stringValue(data.variantName)].filter(Boolean).join(' · ') ||
+        (locale === 'id' ? 'Barang' : 'Item');
+      const stockLocation = stringValue(data.locationName);
+      const quantity = stringValue(data.quantity);
+      const unit = stringValue(data.unit);
+      const balance = quantity ? ` (${quantity}${unit ? ` ${unit}` : ''})` : '';
+      return notification.type === 'STOCK_NEGATIVE'
+        ? locale === 'id'
+          ? `Stok ${item}${stockLocation ? ` di ${stockLocation}` : ''} menjadi minus.${balance}`
+          : `Stock of ${item}${stockLocation ? ` at ${stockLocation}` : ''} went below zero.${balance}`
+        : locale === 'id'
+          ? `Stok ${item}${stockLocation ? ` di ${stockLocation}` : ''} menipis.${balance}`
+          : `Stock of ${item}${stockLocation ? ` at ${stockLocation}` : ''} is low.${balance}`;
+    }
     case 'EXPENSE_APPROVAL_REQUIRED':
       return locale === 'id'
         ? `${money ?? 'Pengeluaran'}${location ? ` di ${location}` : ''} menunggu persetujuan.`
@@ -169,6 +188,7 @@ function numberValue(value: unknown) {
 }
 
 export function safeNotificationPath(path: string | null) {
+  if (path === '/inventory') return '/inventory/stock';
   return path === '/expenses' || path === '/transactions' ? path : null;
 }
 

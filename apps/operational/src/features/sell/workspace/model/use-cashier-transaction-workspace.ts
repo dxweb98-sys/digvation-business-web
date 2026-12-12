@@ -155,29 +155,52 @@ export function useCashierTransactionWorkspace(routeSaleId?: string) {
     rememberSale,
   });
 
+  // Queue detail is independent of the current cart. Observe its authoritative cache
+  // while an item dialog is open so every command uses that Sale's latest version.
+  const queueTask = queueContextSale?.lines.some((line) => line.id === lineTaskId)
+    ? queueContextSale
+    : null;
+  const queueTaskQuery = useQuery({
+    queryKey: cashierTransactionKeys.sale(queueTask?.id ?? 'idle'),
+    queryFn: ({ signal }) => transactionAdapter.getSale(queueTask!.id, signal),
+    enabled: Boolean(queueTask),
+    ...(queueTask ? { initialData: queueTask } : {}),
+    ...transactionQueryPolicy,
+  });
+  const lineTaskSale = queueTask ? (queueTaskQuery.data ?? queueTask) : saleWorkspace.sale;
   const core = useSaleCoreController({
     client: transactionAdapter,
     command,
     sale: saleWorkspace.sale,
     connectivity: effectiveConnectivity,
   });
+  // The selected queue item has its own controller; cart payment/discount commands
+  // must remain bound to the active cart Sale while this dialog is open.
+  const queueLineCore = useSaleCoreController({
+    client: transactionAdapter,
+    command,
+    sale: queueTask ? lineTaskSale : null,
+    connectivity: effectiveConnectivity,
+    onUpdated: (updated) => setQueueContextSale((current) => current?.id === updated.id ? updated : current),
+  });
+  const lineCore = queueTask ? queueLineCore : core;
 
   const lineTask =
-    saleWorkspace.sale?.lines.find((line) => line.id === lineTaskId && line.removedAt === null) ??
+    lineTaskSale?.lines.find((line) => line.id === lineTaskId && line.removedAt === null) ??
     null;
 
   const contributionPreviewQuery = useQuery({
     queryKey: cashierTransactionKeys.contributionPreview(
-      saleWorkspace.sale?.id ?? 'idle',
+      lineTaskSale?.id ?? 'idle',
       lineTask?.id ?? 'idle',
     ),
     queryFn: ({ signal }) =>
       transactionAdapter.getSaleLineContributionPreview(
-        saleWorkspace.sale!.id,
+        lineTaskSale!.id,
         lineTask!.id,
         signal,
       ),
-    enabled: Boolean(saleWorkspace.sale && lineTask?.allowEmployeeContributionSnapshot),
+    enabled: Boolean(lineTaskSale && lineTask?.allowEmployeeContributionSnapshot),
     ...transactionQueryPolicy,
   });
 
@@ -878,7 +901,9 @@ export function useCashierTransactionWorkspace(routeSaleId?: string) {
     line: SaleLine,
     performers: Array<{ employeeId: string; shareRate?: string }>,
   ) => {
-    const current = saleWorkspace.sale;
+    const current = lineTaskSale?.lines.some((entry) => entry.id === line.id)
+      ? lineTaskSale
+      : saleWorkspace.sale;
     if (!current || current.status !== 'OPEN') return;
     command.clearNotice();
     try {
@@ -889,6 +914,7 @@ export function useCashierTransactionWorkspace(routeSaleId?: string) {
         }),
       );
       command.commitSale(updated);
+      if (queueContextSale?.id === updated.id) setQueueContextSale(updated);
       void queryClient.invalidateQueries({
         queryKey: cashierTransactionKeys.contributionPreview(current.id, line.id),
       });
@@ -1182,6 +1208,17 @@ export function useCashierTransactionWorkspace(routeSaleId?: string) {
     variantPicker,
     itemConfigurator,
     lineTask,
+    lineTaskSale,
+    lineTaskViewModel: createSaleWorkspaceViewModel(
+      lineTaskSale,
+      effectiveConnectivity,
+      saleWorkspace.viewModel.synchronization,
+      runtime.locale,
+    ),
+    updateLineTaskSale: (updated: Sale) => {
+      command.commitSale(updated);
+      if (queueContextSale?.id === updated.id) setQueueContextSale(updated);
+    },
     contributionPreview: contributionPreviewQuery.data ?? null,
     isContributionPreviewLoading: contributionPreviewQuery.isLoading,
     isCompletionOpen,
@@ -1197,7 +1234,7 @@ export function useCashierTransactionWorkspace(routeSaleId?: string) {
     isLoadingEmployees: employeeOptions.isLoading,
     isLoadingPaymentRoutes: paymentRoutesQuery.isLoading,
     isLoadingSale: saleWorkspace.isLoading,
-    isCoreMutating: core.isPending || command.isMutating,
+    isCoreMutating: core.isPending || queueLineCore.isPending || command.isMutating,
     canRetryLastCommand: core.canRetryLastCoreCommand || saleWorkspace.canRetryLastAdd,
     setSearch: catalog.setSearch,
     setItemType: catalog.setItemType,
@@ -1232,13 +1269,13 @@ export function useCashierTransactionWorkspace(routeSaleId?: string) {
     cart: saleWorkspace.cart,
     openLineTask,
     closeLineTask: () => setLineTaskId(null),
-    setPriceOverride: core.setPriceOverride,
-    clearPriceOverride: core.clearPriceOverride,
-    setLineDiscount: core.setLineDiscount,
-    clearLineDiscount: core.clearLineDiscount,
+    setPriceOverride: lineCore.setPriceOverride,
+    clearPriceOverride: lineCore.clearPriceOverride,
+    setLineDiscount: lineCore.setLineDiscount,
+    clearLineDiscount: lineCore.clearLineDiscount,
     setAssignments,
     setContributions,
-    transitionFulfillment: core.transitionFulfillment,
+    transitionFulfillment: lineCore.transitionFulfillment,
     startQueuedFulfillment,
     queueSale,
     startSaleWork,

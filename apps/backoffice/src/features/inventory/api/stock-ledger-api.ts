@@ -278,6 +278,8 @@ export class StockLedgerApi {
   }
 
   createAdjustment(input: {
+    saleId?: string;
+    saleLineId?: string;
     sellingLocationId: string;
     documentDate?: string;
     direction: StockAdjustmentDirection;
