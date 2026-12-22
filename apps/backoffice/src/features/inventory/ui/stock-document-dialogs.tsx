@@ -36,6 +36,7 @@ import {
   type LineDraft,
 } from './document-lines';
 import { stockKeys } from './stock-page';
+import { SupplierPicker } from './supplier-picker';
 import { DOCUMENT_LABEL, DocStatus, Stacked, useStockScreen } from './stock-ui';
 
 export const documentKeys = { all: ['inventory', 'stock-documents'] as const };
@@ -125,6 +126,7 @@ export function ReceiptDialog({
         }
       : emptyLine(),
   ]);
+  const [supplierId, setSupplierId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const stock = useQuery({
     queryKey: stockKeys.list(location),
@@ -145,6 +147,7 @@ export function ReceiptDialog({
       const input = {
         sellingLocationId: location,
         documentDate: date,
+        ...(supplierId ? { supplierId } : {}),
         lines: lineInputs(lines, profiles, { priced: canReadCost, measured: !opening }),
       };
       const document = await ledger.createDocument(
@@ -212,6 +215,9 @@ export function ReceiptDialog({
               }}
               onDate={setDate}
             />
+            {opening ? null : (
+              <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
+            )}
           </div>
         </RecordPanel>
         {opening ? (
@@ -530,6 +536,9 @@ export function StockDocumentDialog({
                   hint={formatDateTime(doc.createdAt)}
                 />
                 <RecordInfoTile label={copy('Location')} value={doc.sellingLocationName} />
+                {doc.type === 'RECEIPT' ? (
+                  <RecordInfoTile label={copy('Supplier')} value={doc.supplier?.name ?? null} />
+                ) : null}
                 <RecordInfoTile
                   label={copy(dateLabel)}
                   value={doc.documentDate ? formatDateOnly(doc.documentDate) : null}

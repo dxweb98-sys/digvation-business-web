@@ -30,7 +30,7 @@ import { inventoryFailure } from '../model/inventory-errors';
 import { useInventoryLocalization } from '../localization/use-inventory-localization';
 import { Stacked } from './stock-ui';
 
-const supplierKeys = { all: ['inventory', 'suppliers'] as const };
+export const supplierKeys = { all: ['inventory', 'suppliers'] as const };
 
 /** Data Master › Pemasok. Everyone who can receive stock reads it; inventory:configure changes it. */
 export function InventorySuppliersPage() {
@@ -238,7 +238,7 @@ const NAME_LIMIT = 160;
 const PHONE_LIMIT = 40;
 const ADDRESS_LIMIT = 500;
 
-function SupplierDialog({
+export function SupplierDialog({
   supplier,
   api,
   onClose,
@@ -248,7 +248,7 @@ function SupplierDialog({
   supplier: InventorySupplier | null;
   api: InventorySupplierApi;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (saved: InventorySupplier) => void;
   onFailed: (error: unknown) => void;
 }) {
   const { copy } = useInventoryLocalization();
@@ -271,12 +271,12 @@ function SupplierDialog({
     };
     setSaving(true);
     try {
-      await (supplier ? api.update(supplier, input) : api.create(input));
+      const saved = await (supplier ? api.update(supplier, input) : api.create(input));
       showToast({
         variant: 'success',
         title: copy(supplier ? 'Supplier saved.' : 'Supplier added.'),
       });
-      onSaved();
+      onSaved(saved);
     } catch (error) {
       onFailed(error);
     } finally {
