@@ -2,7 +2,12 @@ import type { ApiClient } from '@digvation/business-api';
 
 import { buildQueryString } from '../../../shared/api/build-query-string';
 
-import type { ActorView, DocumentLineInput, StockItemView } from './stock-ledger-api';
+import type {
+  ActorView,
+  DocumentLineInput,
+  StockDocument,
+  StockItemView,
+} from './stock-ledger-api';
 
 /**
  * Runtime purchase orders (/api/v1/inventory/purchase-orders). Prices and totals come back only
@@ -105,6 +110,21 @@ export class PurchaseOrderApi {
 
   close(order: Pick<PurchaseOrder, 'id' | 'version'>) {
     return this.transition(order, 'close');
+  }
+
+  /** Goods that arrived against an ordered order; Runtime posts a receipt linked to the order. */
+  receive(
+    order: Pick<PurchaseOrder, 'id' | 'version'>,
+    input: {
+      documentDate?: string;
+      note?: string;
+      lines: { purchaseOrderLineId: string; quantity: string }[];
+    },
+  ) {
+    return this.client.post<StockDocument>(`${BASE}/${order.id}/receipts`, {
+      expectedVersion: order.version,
+      ...input,
+    });
   }
 
   private transition(order: Pick<PurchaseOrder, 'id' | 'version'>, action: string) {

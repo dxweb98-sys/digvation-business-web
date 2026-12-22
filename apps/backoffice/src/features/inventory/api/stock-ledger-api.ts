@@ -129,6 +129,8 @@ export interface StockDocument {
   reference: string | null;
   /** The supplier chosen from the supplier list; null when none was chosen. */
   supplier?: { id: string; name: string } | null;
+  /** The purchase order this receipt was received against; null for a manual document. */
+  purchaseOrder?: { id: string; number: string } | null;
   /** YYYY-MM-DD, information only. */
   documentDate: string | null;
   direction: StockAdjustmentDirection | null;

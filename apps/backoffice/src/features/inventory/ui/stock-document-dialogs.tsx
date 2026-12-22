@@ -539,6 +539,9 @@ export function StockDocumentDialog({
                 {doc.type === 'RECEIPT' ? (
                   <RecordInfoTile label={copy('Supplier')} value={doc.supplier?.name ?? null} />
                 ) : null}
+                {doc.purchaseOrder ? (
+                  <RecordInfoTile label={copy('Purchase order')} value={doc.purchaseOrder.number} />
+                ) : null}
                 <RecordInfoTile
                   label={copy(dateLabel)}
                   value={doc.documentDate ? formatDateOnly(doc.documentDate) : null}

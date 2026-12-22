@@ -10,8 +10,10 @@ import {
   RecordPanelHeader,
 } from '../../../shared/ui/record-dialog';
 import type { PurchaseOrder, PurchaseOrderLine } from '../api/purchase-order-api';
-import { divideDecimal, quantityText } from '../model/stock-quantity';
+import { receivedInLineUnit } from '../model/purchase-order-draft';
+import { quantityText } from '../model/stock-quantity';
 import { PurchaseOrderFormDialog } from './purchase-order-form-dialog';
+import { PurchaseOrderReceiveDialog } from './purchase-order-receive-dialog';
 import {
   purchaseOrderKeys,
   PurchaseOrderStatusBadge,
@@ -50,8 +52,7 @@ const CONFIRM: Record<Step, { title: string; message: string; label: string; dan
 
 /** Received amount in the unit the line was ordered in. */
 function receivedText(line: PurchaseOrderLine, locale: 'id' | 'en') {
-  const received = divideDecimal(line.receivedBaseQuantity, line.factorToBase) ?? '0';
-  return quantityText(received, line.unitName, locale);
+  return quantityText(receivedInLineUnit(line), line.unitName, locale);
 }
 
 /** The order with the actions its status allows. Receiving goods against it is a separate dialog. */
@@ -66,6 +67,7 @@ export function PurchaseOrderDetailDialog({
   const { copy, locale, api, can, canReadCost, money, formatDateOnly } = screen;
   const [step, setStep] = useState<Step | null>(null);
   const [editing, setEditing] = useState(false);
+  const [receiving, setReceiving] = useState(false);
   const [busy, setBusy] = useState(false);
   const query = useQuery({
     queryKey: [...purchaseOrderKeys.all, 'detail', orderId],
@@ -113,7 +115,20 @@ export function PurchaseOrderDetailDialog({
       />
     );
 
+  if (receiving && order)
+    return (
+      <PurchaseOrderReceiveDialog
+        order={order}
+        onClose={() => setReceiving(false)}
+        onReceived={() => {
+          setReceiving(false);
+          void query.refetch();
+        }}
+      />
+    );
+
   const draft = order?.status === 'DRAFT';
+  const receivable = order?.status === 'ORDERED' || order?.status === 'PARTIALLY_RECEIVED';
   return (
     <>
       <DDialog
@@ -156,6 +171,11 @@ export function PurchaseOrderDetailDialog({
               {order.status === 'ORDERED' && manage ? (
                 <DButton variant="outline" disabled={busy} onClick={() => setStep('cancel')}>
                   {copy('Cancel order')}
+                </DButton>
+              ) : null}
+              {receivable && can('receiveStock') ? (
+                <DButton disabled={busy} onClick={() => setReceiving(true)}>
+                  {copy('Receive goods')}
                 </DButton>
               ) : null}
               {draft && can('editPurchaseOrders') ? (

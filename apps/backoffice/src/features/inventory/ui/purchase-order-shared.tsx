@@ -50,5 +50,5 @@ export function usePurchaseOrderScreen() {
     if (failure.conflict) refresh();
     return failure.conflict;
   };
-  return { ...screen, api, showToast, refresh, fail };
+  return { ...screen, api, showToast, queryClient, refresh, fail };
 }
