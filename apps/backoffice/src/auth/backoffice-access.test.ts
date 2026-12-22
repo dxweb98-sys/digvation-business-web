@@ -190,6 +190,35 @@ describe('Inventory settings access', () => {
     );
   });
 
+  it('shows purchase orders only with the purchasing capability and an inventory permission', () => {
+    const withPurchasing = (session: AuthSession, capabilities: string[]): AuthSession => ({
+      ...session,
+      access: { ...session.access, products: ['INVENTORY'], capabilities },
+    });
+    const purchaser = withPurchasing(backofficeSessionWith('inventory:purchase'), [
+      'INVENTORY_PURCHASING',
+    ]);
+    const receiver = withPurchasing(backofficeSessionWith('inventory:receive'), [
+      'INVENTORY_PURCHASING',
+    ]);
+    const reader = withPurchasing(backofficeSessionWith('inventory:read'), [
+      'INVENTORY_PURCHASING',
+    ]);
+    expect(canAccessBackoffice(purchaser, 'purchaseOrders')).toBe(true);
+    expect(canAccessBackoffice(receiver, 'purchaseOrders')).toBe(true);
+    expect(canAccessBackoffice(reader, 'purchaseOrders')).toBe(false);
+    expect(canAccessBackoffice(withPurchasing(purchaser, []), 'purchaseOrders')).toBe(false);
+    expect(canPerformBackofficeAction(purchaser, 'managePurchaseOrders')).toBe(true);
+    // Prices are set on an order, so creating or changing one also needs cost access.
+    expect(canPerformBackofficeAction(purchaser, 'editPurchaseOrders')).toBe(false);
+    expect(
+      canPerformBackofficeAction(
+        backofficeSessionWith('inventory:purchase', 'inventory:read-cost'),
+        'editPurchaseOrders',
+      ),
+    ).toBe(true);
+  });
+
   it('keeps stock navigation, count posting, and cost visibility permission scoped', () => {
     const counter = withProducts(backofficeSessionWith('inventory:count'), ['INVENTORY']);
     const reviewer = withProducts(backofficeSessionWith('inventory:count-post'), ['INVENTORY']);

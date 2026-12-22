@@ -8,15 +8,22 @@ import { inventoryFailure } from '../model/inventory-errors';
 import { SupplierDialog, supplierKeys } from './inventory-suppliers-page';
 import { useStockScreen } from './stock-ui';
 
-/** Optional supplier of a receipt: an active supplier from the list, never free text. */
+/**
+ * The supplier of a receipt (optional) or a purchase order (required): an active supplier from
+ * the list, never free text. `current` keeps an order's own supplier visible after it went inactive.
+ */
 export function SupplierPicker({
   value,
   onChange,
   enabled,
+  required = false,
+  current,
 }: {
   value: string | null;
   onChange: (supplierId: string | null) => void;
   enabled: boolean;
+  required?: boolean;
+  current?: { id: string; name: string };
 }) {
   const { copy, client, can } = useStockScreen();
   const { showToast } = useToast();
@@ -34,14 +41,19 @@ export function SupplierPicker({
     <>
       <div>
         <DSelect
-          label={copy('Supplier (optional)')}
+          label={copy(required ? 'Supplier' : 'Supplier (optional)')}
           placeholder={copy('Search supplier...')}
           value={value}
           searchable
-          clearable
+          clearable={!required}
           loading={suppliers.isLoading}
           emptyMessage={copy('No supplier yet.')}
-          options={(suppliers.data?.items ?? []).map((s) => ({ value: s.id, label: s.name }))}
+          options={[
+            ...(current && !suppliers.data?.items.some((s) => s.id === current.id)
+              ? [current]
+              : []),
+            ...(suppliers.data?.items ?? []),
+          ].map((s) => ({ value: s.id, label: s.name }))}
           onValueChange={(next) => onChange(next === null ? null : String(next))}
         />
         {canAdd ? (

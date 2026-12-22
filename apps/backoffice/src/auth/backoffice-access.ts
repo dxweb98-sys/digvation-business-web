@@ -16,6 +16,7 @@ export type BackofficeCapability =
   | 'inventoryDocuments'
   | 'inventoryCounts'
   | 'suppliers'
+  | 'purchaseOrders'
   | 'attendance'
   | 'finance'
   | 'expenses'
@@ -33,6 +34,8 @@ export type BackofficeAction =
   | 'configureInventory'
   | 'readStockCost'
   | 'receiveStock'
+  | 'managePurchaseOrders'
+  | 'editPurchaseOrders'
   | 'adjustStock'
   | 'countStock'
   | 'postStockCount'
@@ -88,6 +91,7 @@ const entitlementForArea: Partial<Record<BackofficeCapability, SessionFeature>> 
   expenses: 'FINANCE_OPERATIONS',
   financialAccounts: 'FINANCE_OPERATIONS',
   financialOperations: 'FINANCE_OPERATIONS',
+  purchaseOrders: 'INVENTORY_PURCHASING',
 };
 
 export const BACKOFFICE_ACCESS_PERMISSION = 'backoffice:access';
@@ -99,6 +103,7 @@ const INVENTORY_CAPABILITIES: ReadonlySet<BackofficeCapability> = new Set([
   'inventoryDocuments',
   'inventoryCounts',
   'suppliers',
+  'purchaseOrders',
 ]);
 
 interface PermissionRequirement {
@@ -120,6 +125,8 @@ const capabilityPermissions: Record<BackofficeCapability, PermissionRequirement>
   inventoryCounts: { anyOf: ['inventory:count', 'inventory:count-post'] },
   // Suppliers are stock core: receiving staff read them, inventory:configure manages them.
   suppliers: { anyOf: ['inventory:receive', 'inventory:configure'] },
+  // Receiving staff read orders and receive against them; inventory:purchase manages them.
+  purchaseOrders: { anyOf: ['inventory:purchase', 'inventory:receive'] },
   attendance: { allOf: ['attendance:read'] },
   finance: { allOf: ['payments:read'] },
   expenses: { allOf: ['expenses:read'] },
@@ -144,6 +151,9 @@ const actionPermissions: Record<BackofficeAction, readonly string[]> = {
   configureInventory: ['inventory:configure'],
   readStockCost: ['inventory:read-cost'],
   receiveStock: ['inventory:receive'],
+  managePurchaseOrders: ['inventory:purchase'],
+  // Creating or changing an order sets prices, so it also needs cost access.
+  editPurchaseOrders: ['inventory:purchase', 'inventory:read-cost'],
   adjustStock: ['inventory:adjust'],
   countStock: ['inventory:count'],
   postStockCount: ['inventory:count-post'],
@@ -216,7 +226,9 @@ export function canAccessBackoffice(
   const feature = entitlementForArea[capability];
   if (
     feature &&
-    (capability === 'memberships' || session.access.entitlements) &&
+    (capability === 'memberships' ||
+      capability === 'purchaseOrders' ||
+      session.access.entitlements) &&
     !hasSessionFeature(session.access, feature)
   )
     return false;

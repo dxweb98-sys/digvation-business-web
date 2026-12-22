@@ -27,6 +27,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileClock,
+  PackageCheck,
   Truck,
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router';
@@ -129,6 +130,13 @@ const navigationSections: ReadonlyArray<{
         to: '/inventory/counts',
         icon: ClipboardCheck,
         capability: 'inventoryCounts',
+      },
+      {
+        label: 'inventory',
+        localizedLabel: { id: 'Pesanan pembelian', en: 'Purchase orders' },
+        to: '/inventory/purchase-orders',
+        icon: PackageCheck,
+        capability: 'purchaseOrders',
       },
     ],
   },

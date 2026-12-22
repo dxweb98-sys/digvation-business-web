@@ -8,6 +8,7 @@ import type { SessionAccess } from './auth.types';
 export type SessionFeature =
   | 'POS'
   | 'INVENTORY'
+  | 'INVENTORY_PURCHASING'
   | 'MULTI_BRANCH'
   | 'EMPLOYEE_WORKFORCE'
   | 'POS_PRODUCT_SALES'
@@ -64,6 +65,8 @@ export function hasSessionFeature(access: SessionAccess, feature: SessionFeature
   const h = access.entitlements;
   if (!h || !('CUSTOMER' in h.modules)) return true;
   switch (feature) {
+    case 'INVENTORY_PURCHASING':
+      return h.products.INVENTORY?.features.PURCHASING ?? false;
     case 'MULTI_BRANCH':
       return h.modules.ORGANIZATION?.MULTI_BRANCH ?? false;
     case 'EMPLOYEE_WORKFORCE':
