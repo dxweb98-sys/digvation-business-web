@@ -12,3 +12,4 @@ export { StockPage } from './ui/stock-page';
 export { StockDocumentsPage } from './ui/stock-documents-page';
 export { StockCountsPage } from './ui/stock-counts-page';
 export { InventorySuppliersPage } from './ui/inventory-suppliers-page';
+export { PurchaseOrdersPage } from './ui/purchase-orders-page';

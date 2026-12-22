@@ -35,6 +35,7 @@ import {
   InventorySettingsPage,
   StockCountsPage,
   InventorySuppliersPage,
+  PurchaseOrdersPage,
   StockDocumentsPage,
   StockPage,
 } from '../../features/inventory';
@@ -134,6 +135,10 @@ export const backofficeRouter = createBrowserRouter([
           {
             element: <AuthorizedRoute capability="suppliers" />,
             children: [{ path: '/inventory/suppliers', element: <InventorySuppliersPage /> }],
+          },
+          {
+            element: <AuthorizedRoute capability="purchaseOrders" />,
+            children: [{ path: '/inventory/purchase-orders', element: <PurchaseOrdersPage /> }],
           },
           {
             element: <AuthorizedRoute capability="inventoryCounts" />,

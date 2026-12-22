@@ -26,6 +26,16 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   BASE_UNIT_LOCKED: 'The measure is locked because this item already has stock movements.',
   UNIT_CHAIN_LOOP: 'A unit cannot refer back to itself. Check the Of unit column.',
   UNIT_QUANTITY_INVALID: 'Contains must be greater than zero, with up to 4 decimals. Example: 60',
+  // Suppliers and purchase orders (DIG-267)
+  SUPPLIER_NOT_FOUND: 'Choose a supplier from the supplier list.',
+  SUPPLIER_INACTIVE: 'This supplier is no longer active. Choose another supplier.',
+  SUPPLIER_NOT_ALLOWED: 'An opening balance has no supplier.',
+  PURCHASE_ORDER_STATE_INVALID: 'This order cannot be changed in its current state.',
+  PURCHASE_ORDER_DATE_IN_FUTURE: 'The order date cannot be later than today.',
+  PURCHASE_ORDER_LINE_DUPLICATE: 'Each item can appear only once in an order.',
+  PURCHASE_ORDER_NOT_RECEIVABLE: 'This order cannot receive goods in its current state.',
+  PURCHASE_ORDER_LINE_NOT_FOUND: 'This line is not part of this order.',
+  PURCHASE_RECEIPT_EXCEEDS_ORDER: 'The quantity received is more than what was ordered.',
   // Stock documents and counts (DIG-264)
   OPENING_BALANCE_EXISTS:
     'This item already has an opening balance at this location. Use an adjustment to change the quantity.',
