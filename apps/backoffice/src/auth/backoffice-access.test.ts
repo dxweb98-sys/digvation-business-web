@@ -178,6 +178,18 @@ describe('Inventory settings access', () => {
     access: { ...session.access, products },
   });
 
+  it('shows suppliers to receiving staff and managers of inventory, never without the grant', () => {
+    const receiver = withProducts(backofficeSessionWith('inventory:receive'), ['INVENTORY']);
+    const manager = withProducts(backofficeSessionWith('inventory:configure'), ['INVENTORY']);
+    const reader = withProducts(backofficeSessionWith('inventory:read'), ['INVENTORY']);
+    expect(canAccessBackoffice(receiver, 'suppliers')).toBe(true);
+    expect(canAccessBackoffice(manager, 'suppliers')).toBe(true);
+    expect(canAccessBackoffice(reader, 'suppliers')).toBe(false);
+    expect(canAccessBackoffice(backofficeSessionWith('inventory:receive'), 'suppliers')).toBe(
+      false,
+    );
+  });
+
   it('keeps stock navigation, count posting, and cost visibility permission scoped', () => {
     const counter = withProducts(backofficeSessionWith('inventory:count'), ['INVENTORY']);
     const reviewer = withProducts(backofficeSessionWith('inventory:count-post'), ['INVENTORY']);

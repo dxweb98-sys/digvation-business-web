@@ -27,6 +27,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileClock,
+  Truck,
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useCallback, useState } from 'react';
@@ -93,6 +94,13 @@ const navigationSections: ReadonlyArray<{
         to: '/memberships',
         icon: ContactRound,
         capability: 'memberships',
+      },
+      {
+        label: 'inventory',
+        localizedLabel: { id: 'Pemasok', en: 'Suppliers' },
+        to: '/inventory/suppliers',
+        icon: Truck,
+        capability: 'suppliers',
       },
     ],
   },
