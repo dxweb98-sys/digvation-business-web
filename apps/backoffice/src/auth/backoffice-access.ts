@@ -15,6 +15,7 @@ export type BackofficeCapability =
   | 'inventoryStock'
   | 'inventoryDocuments'
   | 'inventoryCounts'
+  | 'suppliers'
   | 'attendance'
   | 'finance'
   | 'expenses'
@@ -97,6 +98,7 @@ const INVENTORY_CAPABILITIES: ReadonlySet<BackofficeCapability> = new Set([
   'inventoryStock',
   'inventoryDocuments',
   'inventoryCounts',
+  'suppliers',
 ]);
 
 interface PermissionRequirement {
@@ -116,6 +118,8 @@ const capabilityPermissions: Record<BackofficeCapability, PermissionRequirement>
   inventoryStock: { allOf: ['inventory:read'] },
   inventoryDocuments: { allOf: ['inventory:read'] },
   inventoryCounts: { anyOf: ['inventory:count', 'inventory:count-post'] },
+  // Suppliers are stock core: receiving staff read them, inventory:configure manages them.
+  suppliers: { anyOf: ['inventory:receive', 'inventory:configure'] },
   attendance: { allOf: ['attendance:read'] },
   finance: { allOf: ['payments:read'] },
   expenses: { allOf: ['expenses:read'] },
