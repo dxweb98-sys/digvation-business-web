@@ -127,6 +127,8 @@ export interface StockDocument {
   sellingLocationId: string;
   sellingLocationName: string;
   reference: string | null;
+  /** The supplier chosen from the supplier list; null when none was chosen. */
+  supplier?: { id: string; name: string } | null;
   /** YYYY-MM-DD, information only. */
   documentDate: string | null;
   direction: StockAdjustmentDirection | null;
@@ -271,6 +273,7 @@ export class StockLedgerApi {
       documentDate?: string;
       reference?: string;
       note?: string;
+      supplierId?: string;
       lines: DocumentLineInput[];
     },
   ) {

@@ -64,6 +64,13 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: 'Pemasok tempat Anda membeli stok. Pilih salah satu saat mencatat barang masuk.',
     en: 'Suppliers you buy stock from. Pick one when you receive goods.',
   },
+  'Supplier (optional)': { id: 'Pemasok (opsional)', en: 'Supplier (optional)' },
+  'Search supplier...': { id: 'Cari pemasok...', en: 'Search supplier...' },
+  'No supplier yet.': { id: 'Belum ada pemasok.', en: 'No supplier yet.' },
+  'Not listed? Add a new supplier': {
+    id: 'Belum terdaftar? Tambah pemasok baru',
+    en: 'Not listed? Add a new supplier',
+  },
   'Add supplier': { id: 'Tambah pemasok', en: 'Add supplier' },
   'Edit supplier': { id: 'Ubah pemasok', en: 'Edit supplier' },
   'Save supplier': { id: 'Simpan pemasok', en: 'Save supplier' },

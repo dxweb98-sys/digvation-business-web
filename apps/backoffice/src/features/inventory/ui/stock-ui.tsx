@@ -112,6 +112,7 @@ export function useStockScreen() {
   const currency = session?.business.currency ?? 'IDR';
   return {
     ...localization,
+    client,
     ledger,
     inventory,
     can,
