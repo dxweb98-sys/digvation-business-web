@@ -32,6 +32,23 @@ describe('createBusinessDateTimeFormatter', () => {
     expect(formatter.formatTime('2026-09-15')).toBe('—');
   });
 
+  it('writes the month as a short name in the business language', () => {
+    const id = createBusinessDateTimeFormatter({
+      ...preferences('Asia/Jakarta'),
+      dateFormat: 'D MMM YYYY',
+    });
+    expect(id.formatDateOnly('2026-12-08')).toBe('8 Des 2026');
+    expect(id.formatDate(instant)).toBe('15 Sep 2026');
+    expect(id.formatDateTime(instant)).toBe('15 Sep 2026, 08:30');
+    const en = createBusinessDateTimeFormatter({
+      ...preferences('Asia/Jakarta'),
+      locale: 'en-US',
+      dateFormat: 'D MMM YYYY',
+    });
+    expect(en.formatDateOnly('2026-12-18')).toBe('18 Dec 2026');
+    expect(id.formatDateWithTime('2026-12-18', instant)).toBe('18 Des 2026, 08:30');
+  });
+
   it('uses UTC rather than browser timezone before authenticated preferences exist', () => {
     const formatter = createBusinessDateTimeFormatter({ locale: 'id-ID' });
     expect(formatter.timezone).toBe('UTC');

@@ -34,7 +34,7 @@ export function AnalyticsKpiCard({
         {value}
       </p>
       {context ? (
-        <p className="mt-0.5 truncate text-[11px] leading-4 text-[var(--color-text-muted)]">
+        <p className="mt-0.5 truncate text-xs leading-4 text-[var(--color-text-muted)]">
           {context}
         </p>
       ) : null}

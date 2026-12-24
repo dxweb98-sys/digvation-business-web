@@ -36,12 +36,27 @@ export function actorCompactLabel(
   return `${actor.displayName}${username ? ` ${username}` : ''}${roles}`;
 }
 
+const GENERIC_INVENTORY_NAMES = new Set([
+  'Stock document',
+  'Stock count',
+  'Stock profile',
+  'Purchase order',
+  'Inventory settings',
+  'Localization and time settings',
+]);
+
 /** The affected business record, readable; undefined when the event has none. */
 export function targetSummary(item: ActivityEvent, locale: Locale): string | undefined {
   if (!item.target || !hasBusinessTarget(item)) return undefined;
-  const display = item.target.displayName;
+  // Inventory events store an English type name instead of a record name; show the translated type.
+  const display = GENERIC_INVENTORY_NAMES.has(item.target.displayName ?? '')
+    ? undefined
+    : item.target.displayName;
+  // A document number such as RCV-2026-0007 is shown as written; only a namespace name is translated.
   const reference = item.target.reference
-    ? activityNamespaceLabel(item.target.reference, locale)
+    ? /\d/.test(item.target.reference)
+      ? item.target.reference
+      : activityNamespaceLabel(item.target.reference, locale)
     : undefined;
   const fallback = activityTargetLabel(item.target.type, locale);
   return [display ?? fallback, reference].filter(Boolean).join(' · ');

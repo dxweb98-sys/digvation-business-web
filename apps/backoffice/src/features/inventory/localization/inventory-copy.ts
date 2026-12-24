@@ -27,6 +27,8 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   },
   'Import ready records': { id: 'Impor data yang siap', en: 'Import ready records' },
   'Import from spreadsheet': { id: 'Impor dari spreadsheet', en: 'Import from spreadsheet' },
+  Import: { id: 'Impor', en: 'Import' },
+  'Something went wrong.': { id: 'Terjadi kesalahan.', en: 'Something went wrong.' },
   'Choose file': { id: 'Pilih file', en: 'Choose file' },
   'Choose another file': { id: 'Pilih file lain', en: 'Choose another file' },
   Row: { id: 'Baris', en: 'Row' },
@@ -61,8 +63,12 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   Suppliers: { id: 'Pemasok', en: 'Suppliers' },
   Supplier: { id: 'Pemasok', en: 'Supplier' },
   'Suppliers you buy stock from. Pick one when you receive goods.': {
-    id: 'Pemasok tempat Anda membeli stok. Pilih salah satu saat mencatat barang masuk.',
+    id: 'Daftar pemasok barang. Dipakai saat mencatat barang masuk, boleh dikosongkan.',
     en: 'Suppliers you buy stock from. Pick one when you receive goods.',
+  },
+  '{active} active of {total} suppliers.': {
+    id: '{active} aktif dari {total} pemasok.',
+    en: '{active} active of {total} suppliers.',
   },
   'Supplier (optional)': { id: 'Pemasok (opsional)', en: 'Supplier (optional)' },
   'Search supplier...': { id: 'Cari pemasok...', en: 'Search supplier...' },
@@ -79,6 +85,19 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   Back: { id: 'Kembali', en: 'Back' },
   'Cancel order': { id: 'Batalkan pesanan', en: 'Cancel order' },
   'Cancel this order?': { id: 'Batalkan pesanan ini?', en: 'Cancel this order?' },
+  'Entered by mistake': { id: 'Salah input', en: 'Entered by mistake' },
+  'Not buying anymore': { id: 'Tidak jadi membeli', en: 'Not buying anymore' },
+  'Supplier cannot deliver': { id: 'Pemasok tidak bisa kirim', en: 'Supplier cannot deliver' },
+  'Other reason': { id: 'Alasan lain', en: 'Other reason' },
+  'Note (required)': { id: 'Catatan (wajib)', en: 'Note (required)' },
+  'Write why the order is cancelled.': {
+    id: 'Tulis alasan pesanan dibatalkan.',
+    en: 'Write why the order is cancelled.',
+  },
+  'Cancelled {date} by {name}. Reason: {reason}.': {
+    id: 'Dibatalkan {date} oleh {name}. Alasan: {reason}.',
+    en: 'Cancelled {date} by {name}. Reason: {reason}.',
+  },
   'Close order': { id: 'Tutup pesanan', en: 'Close order' },
   'Close this order?': { id: 'Tutup pesanan ini?', en: 'Close this order?' },
   'Cost price': { id: 'Harga modal', en: 'Cost price' },
@@ -122,27 +141,31 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Order saved as a draft.',
   },
   'Order saved.': { id: 'Pesanan disimpan.', en: 'Order saved.' },
-  'Order sent.': { id: 'Pesanan dikirim.', en: 'Order sent.' },
+  'Order marked as ordered.': {
+    id: 'Pesanan ditandai sudah dipesan.',
+    en: 'Order marked as ordered.',
+  },
   Ordered: { id: 'Dipesan', en: 'Ordered' },
   'Partly received': { id: 'Diterima sebagian', en: 'Partly received' },
   'Purchase order': { id: 'Pesanan pembelian', en: 'Purchase order' },
   'Purchase orders': { id: 'Pesanan pembelian', en: 'Purchase orders' },
   'Save order': { id: 'Simpan pesanan', en: 'Save order' },
   'Search order number...': { id: 'Cari nomor pesanan...', en: 'Search order number...' },
-  'Send order': { id: 'Kirim pesanan', en: 'Send order' },
-  'Send this order to the supplier?': {
-    id: 'Kirim pesanan ini ke pemasok?',
-    en: 'Send this order to the supplier?',
+  'Mark as ordered': { id: 'Tandai sudah dipesan', en: 'Mark as ordered' },
+  'Mark this order as ordered?': {
+    id: 'Tandai pesanan ini sudah dipesan?',
+    en: 'Mark this order as ordered?',
   },
   Subtotal: { id: 'Subtotal', en: 'Subtotal' },
-  'The order is saved as a draft until you send it to the supplier.': {
-    id: 'Pesanan disimpan sebagai draf sampai kamu mengirimnya ke pemasok.',
-    en: 'The order is saved as a draft until you send it to the supplier.',
+  'The order is saved as a draft until you mark it as ordered.': {
+    id: 'Pesanan disimpan sebagai draf sampai kamu menandainya sudah dipesan.',
+    en: 'The order is saved as a draft until you mark it as ordered.',
   },
-  'The order moves to Ordered. Its items and prices can no longer be changed.': {
-    id: 'Pesanan menjadi Dipesan. Item dan harganya tidak bisa diubah lagi.',
-    en: 'The order moves to Ordered. Its items and prices can no longer be changed.',
-  },
+  'Do this once you have placed the order with the supplier. Items and prices can no longer be changed.':
+    {
+      id: 'Lakukan ini setelah pesanan kamu sampaikan ke pemasok. Item dan harga tidak bisa diubah lagi.',
+      en: 'Do this once you have placed the order with the supplier. Items and prices can no longer be changed.',
+    },
   'The rest of the goods will not come. The order is marked Received.': {
     id: 'Sisa barang tidak akan datang. Pesanan ditandai Diterima.',
     en: 'The rest of the goods will not come. The order is marked Received.',
@@ -159,6 +182,163 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   },
   'View order': { id: 'Lihat pesanan', en: 'View order' },
   '{count} items': { id: '{count} item', en: '{count} items' },
+  'Receive goods': { id: 'Terima barang', en: 'Receive goods' },
+  Remaining: { id: 'Sisa', en: 'Remaining' },
+  'Receive now': { id: 'Terima sekarang', en: 'Receive now' },
+  'Fully received': { id: 'Lengkap', en: 'Fully received' },
+  'Goods received.': { id: 'Barang diterima.', en: 'Goods received.' },
+  'Print order': { id: 'Cetak pesanan', en: 'Print order' },
+  'Print list': { id: 'Cetak daftar', en: 'Print list' },
+  'Draft from {date}. Not sent to the supplier yet.': {
+    id: 'Draf {date}. Belum dikirim ke pemasok.',
+    en: 'Draft from {date}. Not sent to the supplier yet.',
+  },
+  'Ordered {date}. Waiting for the goods.': {
+    id: 'Dipesan {date}. Menunggu barang datang.',
+    en: 'Ordered {date}. Waiting for the goods.',
+  },
+  'Ordered {date}. Still waiting for {open} of {total} items.': {
+    id: 'Dipesan {date}. Masih menunggu {open} dari {total} item.',
+    en: 'Ordered {date}. Still waiting for {open} of {total} items.',
+  },
+  'Ordered {date}. All goods received.': {
+    id: 'Dipesan {date}. Semua barang sudah diterima.',
+    en: 'Ordered {date}. All goods received.',
+  },
+  'Ordered {date}. This order was cancelled.': {
+    id: 'Dipesan {date}. Pesanan ini dibatalkan.',
+    en: 'Ordered {date}. This order was cancelled.',
+  },
+  'Goods that arrive are recorded as goods received and linked to this order.': {
+    id: 'Barang yang datang dicatat sebagai barang masuk dan terhubung ke pesanan ini.',
+    en: 'Goods that arrive are recorded as goods received and linked to this order.',
+  },
+  '{supplier}. Enter what arrived today; the rest keeps waiting.': {
+    id: '{supplier}. Isi jumlah yang datang hari ini; sisanya tetap menunggu.',
+    en: '{supplier}. Enter what arrived today; the rest keeps waiting.',
+  },
+  'Goods are recorded as goods received at the order location. The quantity cannot be more than what is left on the order.':
+    {
+      id: 'Barang dicatat sebagai barang masuk di lokasi pesanan. Jumlah tidak boleh melebihi sisa pesanan.',
+      en: 'Goods are recorded as goods received at the order location. The quantity cannot be more than what is left on the order.',
+    },
+  'The expected arrival cannot be earlier than the order date.': {
+    id: 'Perkiraan tiba tidak boleh lebih awal dari tanggal pesan.',
+    en: 'The expected arrival cannot be earlier than the order date.',
+  },
+  Document: { id: 'Dokumen', en: 'Document' },
+  Scope: { id: 'Yang dihitung', en: 'Scope' },
+  Variance: { id: 'Selisih', en: 'Variance' },
+  'At this location': { id: 'Di lokasi ini', en: 'At this location' },
+  'Below minimum': { id: 'Di bawah minimum', en: 'Below minimum' },
+  'Stock 0 or less': { id: 'Stok 0 atau kurang', en: 'Stock 0 or less' },
+  'Price per unit': { id: 'Harga per satuan', en: 'Price per unit' },
+  'Total of filled rows {total}': {
+    id: 'Total baris terisi {total}',
+    en: 'Total of filled rows {total}',
+  },
+  'Search item': { id: 'Cari item', en: 'Search item' },
+  'Edit item': { id: 'Ubah item', en: 'Edit item' },
+  'Confirm item': { id: 'Simpan baris', en: 'Confirm item' },
+  'Stock {quantity}': { id: 'Stok {quantity}', en: 'Stock {quantity}' },
+  Actions: { id: 'Aksi', en: 'Actions' },
+  Add: { id: 'Tambah', en: 'Add' },
+  Reduce: { id: 'Kurangi', en: 'Reduce' },
+  'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.':
+    {
+      id: 'Harga modal stok awal menjadi harga rata-rata awal item. Satuan boleh dipilih sesuai kemasan.',
+      en: 'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.',
+    },
+  'Receipts are recorded manually and do not use a purchase order. Units can be chosen as agreed on the document.':
+    {
+      id: 'Barang masuk dicatat manual dan tidak memakai pesanan pembelian. Satuan boleh dipilih sesuai kesepakatan di dokumen.',
+      en: 'Receipts are recorded manually and do not use a purchase order. Units can be chosen as agreed on the document.',
+    },
+  'Record the stock you had before using Inventory. Recorded once per item.': {
+    id: 'Catat jumlah barang yang sudah ada sebelum memakai Persediaan. Dicatat sekali per item.',
+    en: 'Record the stock you had before using Inventory. Recorded once per item.',
+  },
+  'Record goods received from a supplier. Stock increases when you save.': {
+    id: 'Catat barang yang diterima dari pemasok. Stok bertambah saat Anda menyimpan.',
+    en: 'Record goods received from a supplier. Stock increases when you save.',
+  },
+  'Add or remove stock without a price. The value follows the current cost.': {
+    id: 'Tambah atau kurangi stok tanpa harga. Nilainya mengikuti harga modal saat ini.',
+    en: 'Add or remove stock without a price. The value follows the current cost.',
+  },
+  'Added stock is valued at the current average cost, so the cost does not change. A reduction cannot take stock below zero.':
+    {
+      id: 'Barang yang ditambah dinilai pada harga modal rata-rata saat ini, jadi harga modal tidak berubah. Pengurangan tidak boleh membuat stok minus.',
+      en: 'Added stock is valued at the current average cost, so the cost does not change. A reduction cannot take stock below zero.',
+    },
+  'Recorded by {name}, {date}.': {
+    id: 'Dicatat {name}, {date}.',
+    en: 'Recorded by {name}, {date}.',
+  },
+  'Price not filled in yet.': { id: 'Harga belum diisi.', en: 'Price not filled in yet.' },
+  'Print document': { id: 'Cetak dokumen', en: 'Print document' },
+  'Not filled in': { id: 'Belum diisi', en: 'Not filled in' },
+  'Total {total}': { id: 'Total {total}', en: 'Total {total}' },
+  'Total not calculated': { id: 'Total belum dihitung', en: 'Total not calculated' },
+  'Stock has increased. Value and cost are calculated once the price is filled in.': {
+    id: 'Stok sudah bertambah. Nilai stok dan HPP dihitung setelah harga diisi.',
+    en: 'Stock has increased. Value and cost are calculated once the price is filled in.',
+  },
+  'Counting. System quantities are hidden so the count stays honest.': {
+    id: 'Menghitung. Jumlah di sistem disembunyikan supaya hitungan jujur.',
+    en: 'Counting. System quantities are hidden so the count stays honest.',
+  },
+  'Save for now': { id: 'Simpan dulu', en: 'Save for now' },
+  'Print count sheet': { id: 'Cetak lembar hitung', en: 'Print count sheet' },
+  '{counted} of {total} items counted': {
+    id: '{counted} dari {total} item dihitung',
+    en: '{counted} of {total} items counted',
+  },
+  'Save any time and continue later. Quantities are saved as you enter them. Items without opening stock are not counted. Selling continues; each item is compared with its balance at the moment it was counted. The difference appears when you review.':
+    {
+      id: 'Simpan kapan saja dan lanjutkan nanti. Jumlah tersimpan saat diisi. Item tanpa stok awal tidak dihitung. Penjualan tetap berjalan; tiap item dibandingkan dengan stoknya saat dihitung. Selisih terlihat saat tinjau.',
+      en: 'Save any time and continue later. Quantities are saved as you enter them. Items without opening stock are not counted. Selling continues; each item is compared with its balance at the moment it was counted. The difference appears when you review.',
+    },
+  'Reviewed. Counted by {name}. {count} items differ.': {
+    id: 'Ditinjau. Dihitung {name}. {count} item beda.',
+    en: 'Reviewed. Counted by {name}. {count} items differ.',
+  },
+  'Posted by {name}, {date}.': { id: 'Diposting {name}, {date}.', en: 'Posted by {name}, {date}.' },
+  'Post differences': { id: 'Posting selisih', en: 'Post differences' },
+  Match: { id: 'Cocok', en: 'Match' },
+  '{count} items differ': { id: '{count} item beda', en: '{count} items differ' },
+  'No differences': { id: 'Tidak ada selisih', en: 'No differences' },
+  'Posting creates an adjustment for items that differ. A posted count cannot be changed.': {
+    id: 'Posting membuat penyesuaian untuk item yang beda. Setelah diposting hasil hitung tidak bisa diubah.',
+    en: 'Posting creates an adjustment for items that differ. A posted count cannot be changed.',
+  },
+  'View supplier': { id: 'Lihat pemasok', en: 'View supplier' },
+  'Active supplier.': { id: 'Pemasok aktif.', en: 'Active supplier.' },
+  'Inactive supplier.': { id: 'Pemasok nonaktif.', en: 'Inactive supplier.' },
+  'Latest order {date}.': { id: 'Pesanan terakhir {date}.', en: 'Latest order {date}.' },
+  'Total orders': { id: 'Total pesanan', en: 'Total orders' },
+  '{count} orders': { id: '{count} pesanan', en: '{count} orders' },
+  'Showing {shown} of {total}': {
+    id: '{shown} dari {total} terbaru',
+    en: 'Showing {shown} of {total}',
+  },
+  'Recent orders': { id: 'Pesanan terbaru', en: 'Recent orders' },
+  'No orders from this supplier yet.': {
+    id: 'Belum ada pesanan dari pemasok ini.',
+    en: 'No orders from this supplier yet.',
+  },
+  'Other orders from this supplier are under Purchase orders.': {
+    id: 'Pesanan lain dari pemasok ini ada di menu Pesanan pembelian.',
+    en: 'Other orders from this supplier are under Purchase orders.',
+  },
+  'Save the supplier details to pick them when you record goods received.': {
+    id: 'Simpan data pemasok untuk dipilih saat mencatat barang masuk.',
+    en: 'Save the supplier details to pick them when you record goods received.',
+  },
+  'The supplier can be left empty when you record goods received.': {
+    id: 'Pemasok boleh dikosongkan saat mencatat barang masuk.',
+    en: 'The supplier can be left empty when you record goods received.',
+  },
   'Add supplier': { id: 'Tambah pemasok', en: 'Add supplier' },
   'Edit supplier': { id: 'Ubah pemasok', en: 'Edit supplier' },
   'Save supplier': { id: 'Simpan pemasok', en: 'Save supplier' },
@@ -256,46 +436,49 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   },
 
   // Stock profile on the Catalog item (P1 to P4)
-  'Stock settings per variant': {
-    id: 'Pengaturan stok per varian',
-    en: 'Stock settings per variant',
+  'Track stock for this item': { id: 'Lacak stok barang ini', en: 'Track stock for this item' },
+  'Turn on for items you need to know when they run out, like dye or keratin. Turn off for small items like tissue.':
+    {
+      id: 'Nyalakan untuk barang yang habisnya perlu kamu tahu, seperti cat atau keratin. Matikan untuk barang kecil seperti tisu.',
+      en: 'Turn on for items you need to know when they run out, like dye or keratin. Turn off for small items like tissue.',
+    },
+  'Stock is only right once filled in': {
+    id: 'Stok baru benar kalau diisi',
+    en: 'Stock is only right once filled in',
   },
-  'Each variant has its own tracking, units, and minimum stock. Choose the variant to edit.': {
-    id: 'Setiap varian punya pelacakan, satuan, dan stok minimum sendiri. Pilih varian yang ingin diatur.',
-    en: 'Each variant has its own tracking, units, and minimum stock. Choose the variant to edit.',
+  'Fill in opening stock and record goods received so the numbers match what is on the shelf.': {
+    id: 'Isi stok awal dan catat barang masuk supaya angkanya sesuai dengan barang di tempat.',
+    en: 'Fill in opening stock and record goods received so the numbers match what is on the shelf.',
+  },
+  'How stock goes down': { id: 'Cara stok berkurang', en: 'How stock goes down' },
+  'Reduce automatically when used': {
+    id: 'Kurangi otomatis saat dipakai',
+    en: 'Reduce automatically when used',
+  },
+  'Stock goes down each time the item is sold or used in a service.': {
+    id: 'Stok berkurang setiap barang dijual atau dipakai di layanan.',
+    en: 'Stock goes down each time the item is sold or used in a service.',
+  },
+  'Count from stock count': { id: 'Hitung dari stok opname', en: 'Count from stock count' },
+  'Usage is worked out from the difference when stock is counted. Good for cotton or sachet shampoo.':
+    {
+      id: 'Pemakaian dihitung dari selisih saat hitung stok. Cocok untuk kapas atau shampoo sachet.',
+      en: 'Usage is worked out from the difference when stock is counted. Good for cotton or sachet shampoo.',
+    },
+  'Set for variant': { id: 'Atur untuk varian', en: 'Set for variant' },
+  'All {count} variants use the same settings.': {
+    id: 'Semua {count} varian memakai pengaturan yang sama.',
+    en: 'All {count} variants use the same settings.',
   },
   'Copy to other variants': { id: 'Salin ke varian lain', en: 'Copy to other variants' },
   Tracked: { id: 'Dilacak', en: 'Tracked' },
-  'Stock is not tracked for this item yet': {
-    id: 'Stok item ini belum dilacak',
-    en: 'Stock is not tracked for this item yet',
-  },
-  'Track stock so sales and service usage reduce it. Items without tracking keep working as they do today.':
-    {
-      id: 'Lacak stok agar penjualan dan pemakaian jasa menguranginya. Item yang tidak dilacak tetap berjalan seperti sekarang.',
-      en: 'Track stock so sales and service usage reduce it. Items without tracking keep working as they do today.',
-    },
-  'Track stock': { id: 'Lacak stok', en: 'Track stock' },
-  'Stock tracking': { id: 'Pelacakan stok', en: 'Stock tracking' },
   'Choose how this item reduces stock.': {
-    id: 'Pilih cara item ini mengurangi stok.',
+    id: 'Pilih cara stok barang ini dikurangi.',
     en: 'Choose how this item reduces stock.',
   },
   'Per transaction': { id: 'Per transaksi', en: 'Per transaction' },
-  'Stock goes down each time the item is sold or used by a service.': {
-    id: 'Stok berkurang setiap kali item dijual atau dipakai jasa.',
-    en: 'Stock goes down each time the item is sold or used by a service.',
-  },
   Periodic: { id: 'Periodik', en: 'Periodic' },
-  'Stock does not go down per transaction. Usage is calculated when a stock count is posted.': {
-    id: 'Stok tidak berkurang per transaksi. Pemakaian dihitung saat hitung stok diselesaikan.',
-    en: 'Stock does not go down per transaction. Usage is calculated when a stock count is posted.',
-  },
   'Not tracked': { id: 'Tidak dilacak', en: 'Not tracked' },
-  'No stock is kept. A receipt records the purchase cost only.': {
-    id: 'Tidak ada stok. Barang masuk hanya mencatat biaya pembelian.',
-    en: 'No stock is kept. A receipt records the purchase cost only.',
-  },
   'A switch between Per transaction and Periodic takes effect when the next stock count is posted.':
     {
       id: 'Pindah antara Per transaksi dan Periodik berlaku saat hitung stok berikutnya diselesaikan.',
@@ -348,11 +531,6 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: 'Di bawah jumlah ini item ditandai Stok menipis. Diatur per lokasi.',
     en: 'Below this amount the item shows Low stock. Set per location.',
   },
-  'This item has no stock movement yet, so the measure can still change. Add an opening balance after saving.':
-    {
-      id: 'Item ini belum punya pergerakan stok, jadi ukurannya masih bisa diubah. Catat stok awal setelah menyimpan.',
-      en: 'This item has no stock movement yet, so the measure can still change. Add an opening balance after saving.',
-    },
   Location: { id: 'Lokasi', en: 'Location' },
   Variant: { id: 'Varian', en: 'Variant' },
   Locked: { id: 'Terkunci', en: 'Locked' },
@@ -532,15 +710,25 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   Time: { id: 'Waktu', en: 'Time' },
   Movement: { id: 'Pergerakan', en: 'Movement' },
   Source: { id: 'Sumber', en: 'Source' },
-  'Recorded by': { id: 'Dicatat oleh', en: 'Recorded by' },
+  'Recorded by': { id: 'Oleh', en: 'Recorded by' },
   'In / out': { id: 'Masuk / keluar', en: 'In / out' },
   Balance: { id: 'Saldo', en: 'Balance' },
   'Went below zero': { id: 'Mulai minus', en: 'Went below zero' },
   'Cost per unit': { id: 'Harga modal per satuan', en: 'Cost per unit' },
   'Stock card': { id: 'Riwayat barang', en: 'Stock card' },
-  'Could not load stock.': { id: 'Stok tidak dapat dimuat.', en: 'Could not load stock.' },
+  'Search document number...': {
+    id: 'Cari nomor dokumen...',
+    en: 'Search document number...',
+  },
+  '{item}. Oldest first, in {unit}.': {
+    id: '{item}. Dari yang terlama, dalam {unit}.',
+    en: '{item}. Oldest first, in {unit}.',
+  },
+  In: { id: 'Masuk', en: 'In' },
+  Out: { id: 'Keluar', en: 'Out' },
+  'Could not load stock.': { id: 'Stok tidak bisa dimuat', en: 'Could not load stock.' },
   'Try loading the stock list again.': {
-    id: 'Coba muat ulang daftar stok.',
+    id: 'Koneksi terputus. Data stok kamu tidak berubah. Coba lagi sebentar lagi.',
     en: 'Try loading the stock list again.',
   },
   'Below zero since {time}': { id: 'Minus sejak {time}', en: 'Below zero since {time}' },
@@ -579,7 +767,7 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   },
   'Counted at': { id: 'Waktu hitung', en: 'Counted at' },
   'Not counted yet': { id: 'Belum dihitung', en: 'Not counted yet' },
-  'Counted by': { id: 'Dihitung oleh', en: 'Counted by' },
+  'Counted by': { id: 'Oleh', en: 'Counted by' },
   'Counting finished. Review the difference before posting.': {
     id: 'Selesai menghitung. Periksa selisihnya sebelum menyelesaikan.',
     en: 'Counting finished. Review the difference before posting.',
@@ -600,7 +788,8 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: '{counted} dari {total} item sudah dihitung. Tersimpan otomatis.',
     en: '{counted} of {total} items counted. Saved automatically.',
   },
-  'System at count time': { id: 'Sistem saat dihitung', en: 'System at count time' },
+  System: { id: 'Sistem', en: 'System' },
+  'Count quantity': { id: 'Hitungan', en: 'Count quantity' },
   Counted: { id: 'Dihitung', en: 'Counted' },
   Difference: { id: 'Selisih', en: 'Difference' },
   'Difference value': { id: 'Nilai selisih', en: 'Difference value' },
@@ -615,16 +804,19 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
       id: 'Selisih sudah dicatat ke riwayat stok. Hitung stok yang sudah selesai tidak bisa diubah.',
       en: 'Differences were recorded as Count variance movements. A posted stock count cannot be changed.',
     },
-  'Per transaction items': { id: 'Item per transaksi', en: 'Per transaction items' },
   'No item counted.': { id: 'Belum ada item yang dihitung.', en: 'No item counted.' },
-  'Periodic items': { id: 'Item periodik', en: 'Periodic items' },
-  'Usage for the period = opening + received − counted. It is recorded as Periodic usage when you post.':
+  'Items already used': { id: 'Barang yang sudah terpakai', en: 'Items already used' },
+  'These items are not reduced each time they are used. The amount used is known from this stock count.':
     {
-      id: 'Terpakai = stok awal periode + barang masuk − hasil hitung. Dicatat sebagai Terpakai saat hitung stok diselesaikan.',
-      en: 'Usage for the period = opening + received − counted. It is recorded as Periodic usage when you post.',
+      id: 'Barang ini tidak dikurangi setiap kali dipakai. Jumlah yang terpakai diketahui dari hitung stok ini.',
+      en: 'These items are not reduced each time they are used. The amount used is known from this stock count.',
     },
-  'Since {date}': { id: 'Sejak {date}', en: 'Since {date}' },
-  Opening: { id: 'Awal', en: 'Opening' },
+  'Opening stock': { id: 'Stok awal', en: 'Opening stock' },
+  'Stock received': { id: 'Barang masuk', en: 'Stock received' },
+  'Count result': { id: 'Hasil hitung', en: 'Count result' },
+  Used: { id: 'Terpakai', en: 'Used' },
+  'Value used': { id: 'Nilai terpakai', en: 'Value used' },
+  'Last counted {date}': { id: 'Dihitung terakhir {date}', en: 'Last counted {date}' },
   Received: { id: 'Diterima', en: 'Received' },
   Usage: { id: 'Terpakai', en: 'Usage' },
   'Stock count started.': { id: 'Hitung stok dimulai.', en: 'Stock count started.' },
@@ -660,7 +852,6 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Saved. Waiting for price.',
   },
   'Save as waiting for price': { id: 'Simpan, harga diisi nanti', en: 'Save as waiting for price' },
-  'Document context': { id: 'Keterangan', en: 'Document context' },
   Note: { id: 'Catatan', en: 'Note' },
   'Each item gets one opening balance per location. Items that already have one are not listed here; change their quantity with an adjustment.':
     {
@@ -668,6 +859,41 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
       en: 'Each item gets one opening balance per location. Items that already have one are not listed here; change their quantity with an adjustment.',
     },
   Items: { id: 'Item', en: 'Items' },
+  'Documents · {days} days': { id: 'Dokumen · {days} hari', en: 'Documents · {days} days' },
+  '{received} goods received, {others} others': {
+    id: '{received} barang masuk, {others} lainnya',
+    en: '{received} goods received, {others} others',
+  },
+  'Price not filled in': { id: 'Harga belum diisi', en: 'Price not filled in' },
+  'Adjustment value': { id: 'Nilai penyesuaian', en: 'Adjustment value' },
+  'From {count} documents': { id: 'Dari {count} dokumen', en: 'From {count} documents' },
+  'Goods received value': { id: 'Nilai barang masuk', en: 'Goods received value' },
+  'Completed documents': { id: 'Dokumen selesai', en: 'Completed documents' },
+  'Stock differences': { id: 'Selisih stok', en: 'Stock differences' },
+  'Counts and adjustments': { id: 'Hasil hitung dan penyesuaian', en: 'Counts and adjustments' },
+  'Goods received': { id: 'Barang masuk', en: 'Goods received' },
+  'Last {days} days': { id: '{days} hari terakhir', en: 'Last {days} days' },
+  'In progress': { id: 'Sedang berjalan', en: 'In progress' },
+  'Counting and reviewing': { id: 'Menghitung dan ditinjau', en: 'Counting and reviewing' },
+  'Needs review': { id: 'Perlu ditinjau', en: 'Needs review' },
+  'Differences not posted yet': { id: 'Selisih belum diposting', en: 'Differences not posted yet' },
+  'Last count difference': { id: 'Nilai selisih terakhir', en: 'Last count difference' },
+  '{number} · {count} items differ': {
+    id: '{number} · {count} item beda',
+    en: '{number} · {count} items differ',
+  },
+  'Last posted': { id: 'Terakhir diposting', en: 'Last posted' },
+  'Not sent to supplier': { id: 'Belum dikirim ke pemasok', en: 'Not sent to supplier' },
+  'Waiting for goods': { id: 'Menunggu barang', en: 'Waiting for goods' },
+  'Not complete yet': { id: 'Belum lengkap', en: 'Not complete yet' },
+  'Value still to arrive': { id: 'Nilai belum datang', en: 'Value still to arrive' },
+  'Left from {count} orders': { id: 'Sisa dari {count} pesanan', en: 'Left from {count} orders' },
+  'Received this month': { id: 'Diterima bulan ini', en: 'Received this month' },
+  '{count} deliveries': { id: '{count} penerimaan', en: '{count} deliveries' },
+  'Waiting for the rest': { id: 'Menunggu sisanya', en: 'Waiting for the rest' },
+  Deliveries: { id: 'Penerimaan', en: 'Deliveries' },
+  Contents: { id: 'Isi', en: 'Contents' },
+  '{name} +{count} items': { id: '{name} +{count} item', en: '{name} +{count} items' },
   'You cannot see purchase prices. This document is saved as Waiting for price; stock increases after a user with cost access fills in the price and posts it.':
     {
       id: 'Anda tidak melihat harga beli. Data ini disimpan tanpa harga; stok bertambah setelah pengguna yang boleh melihat harga mengisi harganya.',
@@ -678,8 +904,10 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: 'Stok tidak cukup: tersedia {available}, diminta {requested}.',
     en: 'Not enough stock: {available} available, {requested} requested.',
   },
-  'Adjust stock': { id: 'Barang keluar', en: 'Adjust stock' },
-  'Post adjustment': { id: 'Simpan barang keluar', en: 'Post adjustment' },
+  'Adjust stock': { id: 'Penyesuaian', en: 'Adjust stock' },
+  'Stock adjustment': { id: 'Penyesuaian stok', en: 'Stock adjustment' },
+  'Exactly {amount}': { id: 'Tepatnya {amount}', en: 'Exactly {amount}' },
+  'Post adjustment': { id: 'Simpan penyesuaian', en: 'Post adjustment' },
   Direction: { id: 'Arah', en: 'Direction' },
   Reason: { id: 'Alasan', en: 'Reason' },
   'Choose a reason.': { id: 'Pilih alasan.', en: 'Choose a reason.' },
@@ -695,7 +923,7 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: 'Barang keluar tidak boleh membuat stok minus. Hanya penjualan yang boleh membuat stok minus.',
     en: 'An adjustment cannot take stock below zero. Only sales may go below zero.',
   },
-  'Complete price': { id: 'Lengkapi harga', en: 'Complete price' },
+  'Complete price': { id: 'Isi harga', en: 'Complete price' },
   'Delete draft': { id: 'Hapus draf', en: 'Delete draft' },
   'Fill in the price from the supplier note, then post. Stock increases when you post.': {
     id: 'Isi harga dari nota pemasok, lalu simpan. Stok bertambah saat Anda menyimpan.',
@@ -730,7 +958,7 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Search number or reference...',
   },
   'All types': { id: 'Semua jenis', en: 'All types' },
-  'Waiting for price': { id: 'Harga belum diisi', en: 'Waiting for price' },
+  'Waiting for price': { id: 'Menunggu harga', en: 'Waiting for price' },
   'Opening balance': { id: 'Stok awal', en: 'Opening balance' },
   'Receive stock': { id: 'Barang masuk', en: 'Receive stock' },
   'View document': { id: 'Lihat dokumen', en: 'View document' },
@@ -750,8 +978,9 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Stock balance per item at the active location, from every recorded movement.',
   },
   'No item is tracked yet': { id: 'Belum ada item yang dilacak', en: 'No item is tracked yet' },
+  'Open Catalog': { id: 'Buka Katalog', en: 'Open Catalog' },
   'Open an item in Catalog, choose the Stock tab, then click Track stock.': {
-    id: 'Buka item di Katalog, pilih tab Stok, lalu klik Lacak stok.',
+    id: 'Nyalakan Lacak stok di Katalog item, lalu isi stok awal. Setelah itu barang masuk dan penyesuaian bisa dicatat.',
     en: 'Open an item in Catalog, choose the Stock tab, then click Track stock.',
   },
   'Search item, code, or variant...': {
@@ -766,7 +995,9 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Price must be greater than zero. Example: 750000',
   },
   Draft: { id: 'Draf', en: 'Draft' },
-  Counting: { id: 'Sedang dihitung', en: 'Counting' },
+  Counting: { id: 'Menghitung', en: 'Counting' },
+  Reviewing: { id: 'Ditinjau', en: 'Reviewing' },
+  'Count posted': { id: 'Diposting', en: 'Count posted' },
   Cancelled: { id: 'Dibatalkan', en: 'Cancelled' },
   'Receipt posted.': { id: 'Barang masuk tersimpan.', en: 'Receipt posted.' },
   'Post receipt': { id: 'Simpan barang masuk', en: 'Post receipt' },
@@ -776,7 +1007,7 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   Sale: { id: 'Penjualan', en: 'Sale' },
   'Service usage': { id: 'Pemakaian jasa', en: 'Service usage' },
   'Returned from cancellation': { id: 'Kembali dari pembatalan', en: 'Returned from cancellation' },
-  Adjustment: { id: 'Barang keluar', en: 'Adjustment' },
+  Adjustment: { id: 'Penyesuaian', en: 'Adjustment' },
   'Count variance': { id: 'Selisih hitung stok', en: 'Count variance' },
   'Periodic usage': { id: 'Terpakai (dari hitung stok)', en: 'Periodic usage' },
   'In stock': { id: 'Tersedia', en: 'In stock' },
@@ -890,7 +1121,7 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Items without opening stock are not counted. Fill in their opening stock first.',
   },
   'Used value': { id: 'Terpakai', en: 'Used value' },
-  Saved: { id: 'Tersimpan', en: 'Saved' },
+  Saved: { id: 'Selesai', en: 'Saved' },
   '{count} items have no opening stock yet': {
     id: '{count} item belum punya stok awal',
     en: '{count} items have no opening stock yet',
@@ -906,11 +1137,11 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Stock left per item at this location.',
   },
   'Everything that came in or went out, and finished stock counts.': {
-    id: 'Semua barang masuk dan keluar, serta hitung stok yang sudah selesai.',
+    id: 'Semua perubahan stok di lokasi ini, dari yang terbaru.',
     en: 'Everything that came in or went out, and finished stock counts.',
   },
   'Count what is on the shelf, then check the difference.': {
-    id: 'Hitung barang di rak, lalu periksa selisihnya.',
+    id: 'Hitung barang di rak, bandingkan dengan stok, lalu posting selisihnya.',
     en: 'Count what is on the shelf, then check the difference.',
   },
   'Empty uses the base unit ({unit}).': {

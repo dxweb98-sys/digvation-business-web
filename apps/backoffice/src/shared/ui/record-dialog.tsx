@@ -11,11 +11,10 @@ import { useBackofficeLocalization } from '../../app/localization/backoffice-loc
 
 const EMPTY_VALUE = '—';
 
-/** Dialog title: brand dot, action, then optional identity/status badges. */
+/** Dialog title: action, then optional identity/status badges. */
 export function RecordDialogTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
       <span>{title}</span>
       {children}
     </span>
@@ -28,7 +27,10 @@ export function RecordDialogFooter({
   disabled = false,
   saving = false,
   saveLabel,
+  outlineCancel = false,
 }: {
+  /** `true` renders the cancel button outlined, matching the Inventory boards. */
+  outlineCancel?: boolean;
   onClose: () => void;
   onSave: () => void;
   disabled?: boolean;
@@ -38,7 +40,11 @@ export function RecordDialogFooter({
   const { copy } = useBackofficeLocalization();
   return (
     <div className="flex justify-end gap-2">
-      <DButton variant="secondary" onClick={onClose} disabled={saving}>
+      <DButton
+        variant={outlineCancel ? 'outline' : 'secondary'}
+        onClick={onClose}
+        disabled={saving}
+      >
         {copy('Cancel')}
       </DButton>
       <DButton onClick={onSave} disabled={disabled} loading={saving}>
@@ -123,6 +129,7 @@ export function RecordInfoTile({
   mono = false,
   hint,
   tone,
+  summary = false,
   className = '',
 }: {
   label: string;
@@ -133,9 +140,48 @@ export function RecordInfoTile({
   hint?: ReactNode | undefined;
   /** Colours the value for a warning or a problem (stock below minimum or below zero). */
   tone?: 'danger' | 'warning' | undefined;
+  /** Quiet summary card: the icon sits in a circle beside the label and value. */
+  summary?: boolean;
   className?: string;
 }) {
   const empty = value === null || value === undefined || value === '';
+  const valueClass = `break-words text-sm ${summary ? 'mt-0.5 font-medium' : 'mt-1.5 font-semibold'} ${
+    empty
+      ? 'text-[var(--color-text-muted)]'
+      : tone === 'danger'
+        ? 'text-[var(--color-danger)]'
+        : tone === 'warning'
+          ? 'text-[var(--color-warning)]'
+          : 'text-[var(--color-text)]'
+  } ${mono && !empty ? 'font-mono' : ''}`;
+  if (summary) {
+    const danger = tone === 'danger' && !empty;
+    return (
+      <div
+        className={`flex min-w-0 items-center gap-3 rounded-xl border p-3.5 ${
+          danger
+            ? 'border-[var(--color-danger)]/20 bg-[var(--color-danger)]/5'
+            : 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40'
+        } ${className}`}
+      >
+        {icon ? (
+          <span
+            className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
+              danger
+                ? 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]'
+                : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]'
+            }`}
+          >
+            {icon}
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <div className="text-xs text-[var(--color-text-muted)]">{label}</div>
+          <div className={valueClass}>{empty ? EMPTY_VALUE : value}</div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={`min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-3.5 ${className}`}
@@ -144,19 +190,7 @@ export function RecordInfoTile({
         {icon ? <span className="text-[var(--color-brand)]">{icon}</span> : null}
         <span>{label}</span>
       </div>
-      <div
-        className={`mt-1.5 break-words text-sm font-semibold ${
-          empty
-            ? 'text-[var(--color-text-muted)]'
-            : tone === 'danger'
-              ? 'text-[var(--color-danger)]'
-              : tone === 'warning'
-                ? 'text-[var(--color-warning)]'
-                : 'text-[var(--color-text)]'
-        } ${mono && !empty ? 'font-mono' : ''}`}
-      >
-        {empty ? EMPTY_VALUE : value}
-      </div>
+      <div className={valueClass}>{empty ? EMPTY_VALUE : value}</div>
       {hint ? (
         <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{hint}</p>
       ) : null}

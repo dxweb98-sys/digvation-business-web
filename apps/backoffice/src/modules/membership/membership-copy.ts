@@ -15,7 +15,7 @@ const copy = {
     active: 'Aktif',
     inactive: 'Nonaktif',
     enroll: 'Daftarkan Member',
-    import: 'Import Member',
+    import: 'Import member',
     viewDetails: 'Lihat detail',
     editCustomer: 'Edit pelanggan',
     deactivate: 'Nonaktifkan member',
@@ -53,7 +53,7 @@ const copy = {
     noPointHistory: 'Belum ada riwayat poin.',
     balanceAfter: 'Saldo',
     // Import
-    importTitle: 'Import Member',
+    importTitle: 'Import member',
     importIntro:
       'Pindahkan data member dari sistem sebelumnya menggunakan template Excel. Saldo poin lama dapat diisi di kolom Poin Awal. Jika No. HP sudah menjadi member, poin pada file ditambahkan ke saldonya dan data member tidak diubah.',
     downloadTemplate: 'Unduh template',

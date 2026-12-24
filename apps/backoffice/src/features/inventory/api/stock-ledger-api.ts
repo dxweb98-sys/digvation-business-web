@@ -67,10 +67,8 @@ export interface StockList {
   sellingLocationId: string;
   summary: {
     items: number;
-    inStock: number;
     low: number;
     out: number;
-    belowZero: number;
     value?: string;
   };
   items: StockRow[];
@@ -129,6 +127,8 @@ export interface StockDocument {
   reference: string | null;
   /** The supplier chosen from the supplier list; null when none was chosen. */
   supplier?: { id: string; name: string } | null;
+  /** The purchase order this receipt was received against; null for a manual document. */
+  purchaseOrder?: { id: string; number: string } | null;
   /** YYYY-MM-DD, information only. */
   documentDate: string | null;
   direction: StockAdjustmentDirection | null;
@@ -195,6 +195,8 @@ export interface StockHistoryEntry {
   status: StockDocumentStatus;
   /** YYYY-MM-DD in the business timezone. */
   date: string;
+  /** When it was recorded; the list shows the time next to the date. */
+  recordedAt?: string;
   sellingLocationId: string;
   sellingLocationName: string;
   reference?: string | null;
@@ -202,9 +204,37 @@ export interface StockHistoryEntry {
   allItems?: boolean;
   categoryNames?: string[];
   lineCount: number;
+  /** First line's item; the list shows it with the number of other items. */
+  firstItemName?: string | null;
   recordedBy: ActorView;
   value?: string | null;
   usedValue?: string | null;
+}
+
+/** Cards above Riwayat; the values come only with the cost permission. */
+export interface HistorySummary {
+  days: number;
+  documents: number;
+  receipts: number;
+  adjustments: number;
+  counts: number;
+  waitingForPrice: number;
+  adjustmentValue?: string | null;
+  receiptValue?: string | null;
+}
+
+/** Cards above Hitung stok. */
+export interface CountSummary {
+  inProgress: number;
+  reviewing: number;
+  last: {
+    number: string;
+    postedAt: string | null;
+    allItems: boolean;
+    categoryNames: string[];
+    differingLines: number;
+    varianceValue?: string | null;
+  } | null;
 }
 
 export interface DocumentLineInput {
@@ -259,6 +289,18 @@ export class StockLedgerApi {
   }) {
     return this.client.get<Page<StockHistoryEntry> & { total: number }>(
       `${BASE}/stock-history?${buildQueryString(query)}`,
+    );
+  }
+
+  historySummary(sellingLocationId: string) {
+    return this.client.get<HistorySummary>(
+      `${BASE}/stock-history/summary?${buildQueryString({ sellingLocationId })}`,
+    );
+  }
+
+  countSummary(sellingLocationId: string) {
+    return this.client.get<CountSummary>(
+      `${BASE}/stock-counts/summary?${buildQueryString({ sellingLocationId })}`,
     );
   }
 

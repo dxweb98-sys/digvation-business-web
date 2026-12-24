@@ -6,7 +6,7 @@ import { useBusinessLocation } from '../../../app/providers/business-location-co
 import { canPerformBackofficeAction, type BackofficeAction } from '../../../auth/backoffice-access';
 import { useBackofficeAuth } from '../../../auth/backoffice-auth-context';
 import { InventoryApi } from '../api/inventory-api';
-import type { StockMovementType, StockRow } from '../api/stock-ledger-api';
+import type { StockCount, StockMovementType, StockRow } from '../api/stock-ledger-api';
 import { StockLedgerApi } from '../api/stock-ledger-api';
 import { useInventoryLocalization } from '../localization/use-inventory-localization';
 
@@ -47,9 +47,14 @@ const STATUS_META: Record<string, { label: string; variant: BadgeVariant }> = {
   DRAFT: { label: 'Draft', variant: 'warning' },
   COUNTING: { label: 'Counting', variant: 'info' },
   POSTED: { label: 'Posted', variant: 'success' },
+  SAVED: { label: 'Saved', variant: 'success' },
   CANCELLED: { label: 'Cancelled', variant: 'danger' },
   WAITING_FOR_PRICE: { label: 'Waiting for price', variant: 'warning' },
 };
+
+export function docStatusLabel(value: string) {
+  return STATUS_META[value]?.label ?? value;
+}
 
 export function DocStatus({ value }: { value: string }) {
   const { copy } = useInventoryLocalization();
@@ -59,6 +64,16 @@ export function DocStatus({ value }: { value: string }) {
       {copy(meta.label)}
     </DBadge>
   );
+}
+
+/** A stock count reads Counting, Reviewing (every line counted), or Posted. */
+export function CountStatus({ count }: { count: StockCount }) {
+  const { copy } = useInventoryLocalization();
+  if (count.status === 'POSTED') return <DBadge variant="success">{copy('Count posted')}</DBadge>;
+  if (count.status === 'COUNTING' && count.lineCount > 0 && count.countedCount >= count.lineCount)
+    return <DBadge variant="warning">{copy('Reviewing')}</DBadge>;
+  if (count.status === 'COUNTING') return <DBadge variant="secondary">{copy('Counting')}</DBadge>;
+  return <DocStatus value={count.status} />;
 }
 
 /** Runtime state OUT covers zero and below; the board badges below zero separately. */
@@ -79,10 +94,8 @@ export function StockStateBadge({ row }: { row: Pick<StockRow, 'quantity' | 'sta
 export function Stacked({ main, sub }: { main: ReactNode; sub?: ReactNode }) {
   return (
     <span className="block min-w-0">
-      <span className="block truncate font-medium text-[var(--color-text)]">{main}</span>
-      {sub ? (
-        <span className="mt-0.5 block truncate text-xs text-[var(--color-text-muted)]">{sub}</span>
-      ) : null}
+      <span className="block truncate text-[var(--color-text)]">{main}</span>
+      {sub ? <span className="block truncate text-[var(--color-text)]">{sub}</span> : null}
     </span>
   );
 }

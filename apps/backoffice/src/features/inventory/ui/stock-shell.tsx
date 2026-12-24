@@ -1,5 +1,4 @@
 import { DButton } from '@digvation/ui';
-import { PackageMinus, PackagePlus } from 'lucide-react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -35,11 +34,20 @@ export function useStockShell() {
 }
 
 /**
- * Header of the Stok, Riwayat, and Hitung stok pages (Draft 9.2): Stok and Riwayat carry
- * Barang keluar and Barang masuk; Hitung stok has none.
+ * Header of the Stok, Riwayat, and Hitung stok pages (board headers): Stok carries Penyesuaian
+ * and Barang masuk; Riwayat has no action; Hitung stok brings Mulai hitung stok.
  * Each tab keeps its own route. `?fill=opening` opens the opening stock dialog on arrival.
  */
-export function StockShell({ tab, children }: { tab: StockTab; children: ReactNode }) {
+export function StockShell({
+  tab,
+  actions,
+  children,
+}: {
+  tab: StockTab;
+  /** Header actions of a page that brings its own (Hitung stok: Mulai hitung stok). */
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   const { copy, can } = useStockScreen();
   const [params, setParams] = useSearchParams();
   const [dialog, setDialog] = useState<StockDialog | null>(() =>
@@ -57,33 +65,23 @@ export function StockShell({ tab, children }: { tab: StockTab; children: ReactNo
           title={copy(PAGE[tab].title)}
           description={copy(PAGE[tab].description)}
           actions={
-            tab !== 'counts' &&
-            (can('adjustStock') ||
+            tab === 'counts' ? (
+              actions
+            ) : tab === 'history' ? undefined : can('adjustStock') ||
               can('receiveStock') ||
-              (tab === 'stock' && (can('configureInventory') || can('updateCatalog')))) ? (
+              (tab === 'stock' && (can('configureInventory') || can('updateCatalog'))) ? (
               <div className="flex flex-wrap justify-end gap-2">
-                {tab === 'stock' &&
-                (can('configureInventory') || can('receiveStock') || can('updateCatalog')) ? (
-                  <DButton variant="outline" onClick={() => setDialog('IMPORT')}>
-                    {copy('Import')}
-                  </DButton>
-                ) : null}
                 {can('adjustStock') ? (
                   <DButton
-                    variant="outline"
+                    variant="secondary"
                     className="whitespace-nowrap"
-                    leftIcon={<PackageMinus aria-hidden="true" className="size-4" />}
                     onClick={() => setDialog('ADJUSTMENT')}
                   >
                     {copy('Adjust stock')}
                   </DButton>
                 ) : null}
                 {can('receiveStock') ? (
-                  <DButton
-                    className="whitespace-nowrap"
-                    leftIcon={<PackagePlus aria-hidden="true" className="size-4" />}
-                    onClick={() => setDialog('RECEIPT')}
-                  >
+                  <DButton className="whitespace-nowrap" onClick={() => setDialog('RECEIPT')}>
                     {copy('Receive stock')}
                   </DButton>
                 ) : null}

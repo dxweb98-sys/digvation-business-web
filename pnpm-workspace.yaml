@@ -8,4 +8,4 @@ allowBuilds:
   msw: false
 
 minimumReleaseAgeExclude:
-  - '@digvation/ui@2.0.0'
+  - '@digvation/ui@2.3.0'

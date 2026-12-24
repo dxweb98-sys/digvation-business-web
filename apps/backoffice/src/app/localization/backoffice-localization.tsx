@@ -35,6 +35,7 @@ export function useBackofficeLocalization() {
       formatDate: dateTime.format,
       formatTime: dateTime.formatTime,
       formatDateTime: dateTime.formatDateTime,
+      formatDateWithTime: dateTime.formatDateWithTime,
       formatDateOnly: dateTime.formatDateOnly,
       businessTimezone: dateTime.timezone,
     }),

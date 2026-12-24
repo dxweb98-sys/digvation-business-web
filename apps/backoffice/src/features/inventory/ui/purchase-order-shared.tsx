@@ -3,8 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
-import { PurchaseOrderApi, type PurchaseOrderStatus } from '../api/purchase-order-api';
+import {
+  PurchaseOrderApi,
+  type PurchaseOrder,
+  type PurchaseOrderStatus,
+} from '../api/purchase-order-api';
 import { inventoryFailure } from '../model/inventory-errors';
+import { remainingInLineUnit } from '../model/purchase-order-draft';
 import { useInventoryLocalization } from '../localization/use-inventory-localization';
 import { useStockScreen } from './stock-ui';
 
@@ -50,5 +55,31 @@ export function usePurchaseOrderScreen() {
     if (failure.conflict) refresh();
     return failure.conflict;
   };
-  return { ...screen, api, showToast, refresh, fail };
+  return { ...screen, api, showToast, queryClient, refresh, fail };
+}
+
+/** The one line under the order number: when it was ordered and how far receiving has come. */
+export function purchaseOrderSummary(
+  order: PurchaseOrder,
+  copy: (key: string, params?: Record<string, string>) => string,
+  formatDate: (value: string) => string,
+) {
+  const date = formatDate(order.orderDate);
+  const complete = order.lines.filter((line) => remainingInLineUnit(line) === '0').length;
+  switch (order.status) {
+    case 'DRAFT':
+      return copy('Draft from {date}. Not sent to the supplier yet.', { date });
+    case 'ORDERED':
+      return copy('Ordered {date}. Waiting for the goods.', { date });
+    case 'PARTIALLY_RECEIVED':
+      return copy('Ordered {date}. Still waiting for {open} of {total} items.', {
+        date,
+        open: String(order.lines.length - complete),
+        total: String(order.lines.length),
+      });
+    case 'RECEIVED':
+      return copy('Ordered {date}. All goods received.', { date });
+    case 'CANCELLED':
+      return copy('Ordered {date}. This order was cancelled.', { date });
+  }
 }

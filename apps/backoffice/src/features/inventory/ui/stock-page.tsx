@@ -9,17 +9,20 @@ import {
   type TableColumn,
 } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Boxes, Eye } from 'lucide-react';
+import { Boxes, Eye, PackageCheck, PackageX, TrendingDown, Wallet } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
-import { RecordInfoTile, RecordPanel } from '../../../shared/ui/record-dialog';
 import type { StockList, StockRow } from '../api/stock-ledger-api';
 import { formatQuantity } from '../model/stock-units';
 import { packagingText, quantityText } from '../model/stock-quantity';
+import { PrintListButton } from './print-list-button';
+import { compactMoney, SummaryCards, SummaryKpi } from './summary-cards';
+import { printList } from './print-page';
 import { StockCardDialog } from './stock-card-dialog';
 import { StockShell, useStockShell } from './stock-shell';
-import { Stacked, StockStateBadge, TRACKING_LABEL, useStockScreen } from './stock-ui';
+import { Stacked, stockBadge, StockStateBadge, TRACKING_LABEL, useStockScreen } from './stock-ui';
 
 export const stockKeys = {
   all: ['inventory', 'stock'] as const,
@@ -45,7 +48,7 @@ export function matchesStockFilters(
 }
 
 function StockSummary({ list, loading }: { list: StockList | undefined; loading: boolean }) {
-  const { copy, canReadCost, money } = useStockScreen();
+  const { copy, locale, canReadCost, money } = useStockScreen();
   if (loading)
     return (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -58,26 +61,40 @@ function StockSummary({ list, loading }: { list: StockList | undefined; loading:
   const low = summary?.low ?? 0;
   const out = summary?.out ?? 0;
   return (
-    <div className={`grid grid-cols-2 gap-3 ${canReadCost ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-      <RecordInfoTile label={copy('Tracked items')} value={String(summary?.items ?? 0)} />
-      <RecordInfoTile
+    <SummaryCards columns={canReadCost ? 4 : 3}>
+      <SummaryKpi
+        icon={<PackageCheck className="size-5" />}
+        tone="brand"
+        label={copy('Tracked items')}
+        value={String(summary?.items ?? 0)}
+        note={copy('At this location')}
+      />
+      <SummaryKpi
+        icon={<TrendingDown className="size-5" />}
+        tone="warning"
         label={copy('Low stock')}
         value={String(low)}
-        tone={low ? 'warning' : undefined}
+        note={low ? copy('Below minimum') : undefined}
+        noteTone="warning"
       />
-      <RecordInfoTile
+      <SummaryKpi
+        icon={<PackageX className="size-5" />}
+        tone="danger"
         label={copy('Out of stock or below zero')}
         value={String(out)}
-        tone={out ? 'danger' : undefined}
+        note={out ? copy('Stock 0 or less') : undefined}
+        noteTone="danger"
       />
       {canReadCost && summary?.value !== undefined ? (
-        <RecordInfoTile
+        <SummaryKpi
+          icon={<Wallet className="size-5" />}
+          tone="success"
           label={copy('Stock value')}
-          value={money(summary.value)}
-          hint={copy('Moving average cost')}
+          value={compactMoney(summary.value, money, locale)}
+          note={copy('Exactly {amount}', { amount: money(summary.value) })}
         />
       ) : null}
-    </div>
+    </SummaryCards>
   );
 }
 
@@ -106,6 +123,32 @@ function OpeningReminder({ list }: { list: StockList | undefined }) {
         ) : null}
       </div>
     </DInfoNote>
+  );
+}
+
+/** Nothing is tracked yet: where to switch tracking on, and the opening stock entry. */
+function StockEmpty() {
+  const { copy, can } = useStockScreen();
+  const { open } = useStockShell();
+  const navigate = useNavigate();
+  return (
+    <DEmptyState
+      icon={<Boxes className="size-6" />}
+      title={copy('No item is tracked yet')}
+      description={copy('Open an item in Catalog, choose the Stock tab, then click Track stock.')}
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          <DButton variant="secondary" onClick={() => void navigate('/catalog')}>
+            {copy('Open Catalog')}
+          </DButton>
+          {can('receiveStock') ? (
+            <DButton onClick={() => open('OPENING_BALANCE')}>
+              {copy('Fill in opening stock')}
+            </DButton>
+          ) : null}
+        </div>
+      }
+    />
   );
 }
 
@@ -154,16 +197,11 @@ function StockOnHand() {
         />
       ),
     },
-    // Kategori shows only when an item has a category (decision 26).
-    ...(stock.data?.items.some((row) => row.categoryName)
-      ? [
-          {
-            key: 'category',
-            label: copy('Category'),
-            render: (row: StockRow) => row.categoryName ?? '—',
-          },
-        ]
-      : []),
+    {
+      key: 'category',
+      label: copy('Category'),
+      render: (row) => row.categoryName ?? '—',
+    },
     {
       key: 'balance',
       label: copy('Stock'),
@@ -171,15 +209,13 @@ function StockOnHand() {
       render: (row) => {
         const packaging = packagingText(row, locale);
         return (
-          <span className="block text-right">
+          <span className="block">
             <span
-              className={`block font-semibold tabular-nums ${row.quantity.startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
+              className={`block tabular-nums ${row.quantity.startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
             >
               {quantityText(row.quantity, row.baseUnit, locale)}
             </span>
-            {packaging ? (
-              <span className="block text-xs text-[var(--color-text-muted)]">{packaging}</span>
-            ) : null}
+            {packaging ? <span className="block">{packaging}</span> : null}
           </span>
         );
       },
@@ -205,7 +241,9 @@ function StockOnHand() {
               row.value === undefined ? (
                 '—'
               ) : (
-                <span className="whitespace-nowrap font-medium tabular-nums">
+                <span
+                  className={`whitespace-nowrap tabular-nums ${String(row.value).startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
+                >
                   {money(row.value)}
                 </span>
               ),
@@ -230,15 +268,12 @@ function StockOnHand() {
           <OpeningReminder list={stock.data} />
           <StockSummary list={stock.data} loading={stock.isLoading} />
           {empty ? (
-            <RecordPanel>
-              <DEmptyState
-                icon={<Boxes className="size-6" />}
-                title={copy('No item is tracked yet')}
-                description={copy(
-                  'Open an item in Catalog, choose the Stock tab, then click Track stock.',
-                )}
-              />
-            </RecordPanel>
+            <DDataTable
+              columns={columns}
+              data={[]}
+              rowKey="stockProfileId"
+              emptyMessage={<StockEmpty />}
+            />
           ) : (
             <DDataTable
               columns={columns}
@@ -249,6 +284,32 @@ function StockOnHand() {
               searchPlaceholder={copy('Search item, code, or variant...')}
               searchValue={search}
               onSearchChange={filter(setSearch)}
+              headerActions={
+                <PrintListButton
+                  disabled={!rows.length}
+                  onPrint={() =>
+                    printList(
+                      copy('Stock'),
+                      [
+                        { label: copy('Item') },
+                        { label: copy('Stock'), numeric: true },
+                        { label: copy('Minimum'), numeric: true },
+                        ...(canReadCost ? [{ label: copy('Value'), numeric: true }] : []),
+                        { label: copy('Status') },
+                      ],
+                      rows.map((row) => [
+                        [row.itemName, row.variantName].filter(Boolean).join(' · '),
+                        quantityText(row.quantity, row.baseUnit, locale),
+                        row.minimumStock === null
+                          ? '—'
+                          : `${formatQuantity(row.minimumStock, locale)} ${row.baseUnit}`,
+                        ...(canReadCost ? [row.value === undefined ? '—' : money(row.value)] : []),
+                        copy(stockBadge(row).label),
+                      ]),
+                    )
+                  }
+                />
+              }
               filters={
                 <>
                   <DSelectFilter

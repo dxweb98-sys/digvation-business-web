@@ -198,15 +198,19 @@ describe('Catalog item Stok tab', () => {
     const api = inventoryApi();
     const dialog = renderDialog({ inventory: { api, canConfigure: true } });
     await openStockTab(dialog);
-    expect(await dialog.findByText('Stok item ini belum dilacak')).toBeTruthy();
+    expect(
+      (await dialog.findByRole('switch', { name: 'Lacak stok barang ini' })).getAttribute(
+        'aria-checked',
+      ),
+    ).toBe('false');
     act(() => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Lacak stok' }));
+      fireEvent.click(dialog.getByRole('switch', { name: 'Lacak stok barang ini' }));
     });
-    expect(dialog.getByText(/belum punya pergerakan stok/)).toBeTruthy();
+    expect(dialog.getByText('Stok baru benar kalau diisi')).toBeTruthy();
     expect(dialog.getByLabelText('Stok saat ini')).toBeTruthy();
     expect(dialog.getByRole('button', { name: 'Simpan pengaturan stok' })).toBeTruthy();
     act(() => {
-      fireEvent.click(dialog.getByText('Periodik'));
+      fireEvent.click(dialog.getByText('Hitung dari stok opname'));
     });
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
@@ -262,9 +266,7 @@ describe('Catalog item Stok tab', () => {
       inventory: { api, canConfigure: true },
     });
     await openStockTab(dialog);
-    const picker = await dialog.findByRole('tablist', { name: 'Varian' });
-    expect(within(picker).getByRole('tab', { name: /5N\s*Dilacak/ })).toBeTruthy();
-    expect(within(picker).getByRole('tab', { name: /8N\s*Tidak dilacak/ })).toBeTruthy();
+    expect(await dialog.findByText(/5N · Dilacak/)).toBeTruthy();
     await dialog.findByText('1 karton = 12 pack = 240 pcs');
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Salin ke varian lain' }));
@@ -296,8 +298,9 @@ describe('Catalog item Stok tab', () => {
     });
     const dialog = renderDialog({ inventory: { api, canConfigure: true } });
     await openStockTab(dialog);
+    const toggle = await dialog.findByRole('switch', { name: 'Lacak stok barang ini' });
     act(() => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Lacak stok' }));
+      fireEvent.click(toggle);
     });
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));

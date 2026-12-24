@@ -1,6 +1,7 @@
-import type { PurchaseOrder } from '../api/purchase-order-api';
+import type { PurchaseOrder, PurchaseOrderLine } from '../api/purchase-order-api';
 import type { LineDraft } from '../ui/document-lines';
 
+import { divideDecimal } from './stock-quantity';
 import { isPositiveStockDecimal } from './stock-units';
 import { multiplyDecimal } from './unit-chain';
 
@@ -37,4 +38,22 @@ export function orderTotal(lines: readonly Pick<LineDraft, 'quantity' | 'price'>
   const whole = digits.slice(0, -SCALE);
   const fraction = digits.slice(-SCALE).replace(/0+$/, '');
   return fraction ? `${whole}.${fraction}` : whole;
+}
+
+/** What is still to come on an order line, in the unit the line was ordered in. */
+export function remainingInLineUnit(
+  line: Pick<PurchaseOrderLine, 'baseQuantity' | 'receivedBaseQuantity' | 'factorToBase'>,
+): string {
+  const left = scaledUnits(line.baseQuantity) - scaledUnits(line.receivedBaseQuantity);
+  if (left <= 0n) return '0';
+  const digits = left.toString().padStart(SCALE + 1, '0');
+  const base = `${digits.slice(0, -SCALE)}.${digits.slice(-SCALE)}`;
+  return divideDecimal(base, line.factorToBase) ?? '0';
+}
+
+/** What has arrived on an order line, in the unit the line was ordered in. */
+export function receivedInLineUnit(
+  line: Pick<PurchaseOrderLine, 'receivedBaseQuantity' | 'factorToBase'>,
+): string {
+  return divideDecimal(line.receivedBaseQuantity, line.factorToBase) ?? '0';
 }

@@ -138,7 +138,8 @@ export function BusinessLocalizationDialog({
         <p className="text-sm text-(--color-text-muted)">
           {copy('Preview')}:{' '}
           <span className="font-medium tabular-nums text-(--color-text)">
-            {dateFormatExample(draft.dateFormat)} {timeFormatExample(draft.timeFormat)}
+            {dateFormatExample(draft.dateFormat)}
+            {draft.dateFormat === 'D MMM YYYY' ? ',' : ''} {timeFormatExample(draft.timeFormat)}
           </span>
         </p>
       </BusinessFormPanel>

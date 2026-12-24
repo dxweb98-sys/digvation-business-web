@@ -67,6 +67,11 @@ body {
   }
 }
 
+/* Compact menu: icons only (after the width rules so it wins at every breakpoint). */
+.backoffice-shell__sidebar.backoffice-shell__sidebar--collapsed {
+  width: 72px;
+}
+
 button,
 input,
 select,

@@ -7,8 +7,9 @@ import {
   DRadio,
   DSelect,
   DSkeleton,
+  DToggle,
 } from '@digvation/ui';
-import { ArrowRightLeft, Lock, PackagePlus, Plus, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Lock, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { RecordInfoTile } from '../../../shared/ui/record-dialog';
@@ -104,6 +105,39 @@ function OptionCard({
   );
 }
 
+function TrackingToggle({
+  checked,
+  readOnly,
+  onChange,
+}: {
+  checked: boolean;
+  readOnly: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const { copy } = useInventoryLocalization();
+  return (
+    <div className="flex items-start gap-3">
+      <DToggle
+        checked={checked}
+        disabled={readOnly}
+        ariaLabel={copy('Track stock for this item')}
+        onChange={onChange}
+        className="mt-0.5"
+      />
+      <div>
+        <p className="text-sm font-semibold text-[var(--color-text)]">
+          {copy('Track stock for this item')}
+        </p>
+        <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">
+          {copy(
+            'Turn on for items you need to know when they run out, like dye or keratin. Turn off for small items like tissue.',
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function TrackingChoice({
   targetKey,
   value,
@@ -119,31 +153,26 @@ function TrackingChoice({
   const options: Array<{ value: StockTrackingMethod; title: string; description: string }> = [
     {
       value: 'PER_TRANSACTION',
-      title: 'Per transaction',
-      description: 'Stock goes down each time the item is sold or used by a service.',
+      title: 'Reduce automatically when used',
+      description: 'Stock goes down each time the item is sold or used in a service.',
     },
     {
       value: 'PERIODIC',
-      title: 'Periodic',
+      title: 'Count from stock count',
       description:
-        'Stock does not go down per transaction. Usage is calculated when a stock count is posted.',
-    },
-    {
-      value: 'NOT_TRACKED',
-      title: 'Not tracked',
-      description: 'No stock is kept. A receipt records the purchase cost only.',
+        'Usage is worked out from the difference when stock is counted. Good for cotton or sachet shampoo.',
     },
   ];
   return (
     <div className="space-y-3">
       <PanelHeading
-        title={copy('Stock tracking')}
+        title={copy('How stock goes down')}
         description={copy('Choose how this item reduces stock.')}
       />
       <div
         role="radiogroup"
-        aria-label={copy('Stock tracking')}
-        className="grid gap-2 md:grid-cols-3"
+        aria-label={copy('How stock goes down')}
+        className="grid gap-2 md:grid-cols-2"
       >
         {options.map((option) => (
           <OptionCard
@@ -458,6 +487,7 @@ function VariantPicker({
   targets,
   active,
   trackedKeys,
+  sameSettings,
   canCopy,
   onSelect,
   onCopy,
@@ -466,6 +496,7 @@ function VariantPicker({
   targets: readonly StockTarget[];
   active: string;
   trackedKeys: ReadonlySet<string>;
+  sameSettings: boolean;
   canCopy: boolean;
   showCopy: boolean;
   onSelect: (key: string) => void;
@@ -473,70 +504,26 @@ function VariantPicker({
 }) {
   const { copy } = useInventoryLocalization();
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold">{copy('Stock settings per variant')}</p>
-          <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">
-            {copy(
-              'Each variant has its own tracking, units, and minimum stock. Choose the variant to edit.',
-            )}
-          </p>
-        </div>
-        {showCopy ? (
-          <DButton variant="outline" size="sm" disabled={!canCopy} onClick={onCopy}>
-            {copy('Copy to other variants')}
-          </DButton>
-        ) : null}
-      </div>
-      <div role="tablist" aria-label={copy('Variant')} className="mt-3 flex flex-wrap gap-2">
-        {targets.map((target) => {
-          const selected = target.key === active;
-          return (
-            <button
-              key={target.key}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => onSelect(target.key)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${
-                selected
-                  ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/10 text-[var(--color-brand)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'
-              }`}
-            >
-              {target.name}
-              <span
-                className={`text-[11px] font-medium ${selected ? '' : 'text-[var(--color-text-muted)]'}`}
-              >
-                {trackedKeys.has(target.key) ? copy('Tracked') : copy('Not tracked')}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function NotTracked({ readOnly, onTrack }: { readOnly: boolean; onTrack: () => void }) {
-  const { copy } = useInventoryLocalization();
-  return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-[var(--color-border)] px-6 py-10 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-[var(--color-brand)]/10 text-[var(--color-brand)]">
-        <PackagePlus className="size-5" aria-hidden="true" />
-      </span>
-      <p className="mt-3 text-sm font-semibold">{copy('Stock is not tracked for this item yet')}</p>
-      <p className="mt-1 max-w-md text-xs leading-5 text-[var(--color-text-muted)]">
-        {copy(
-          'Track stock so sales and service usage reduce it. Items without tracking keep working as they do today.',
-        )}
-      </p>
-      {readOnly ? null : (
-        <DButton className="mt-4" leftIcon={<Plus className="size-4" />} onClick={onTrack}>
-          {copy('Track stock')}
+    <div className="space-y-2">
+      <DSelect
+        label={copy('Set for variant')}
+        value={active}
+        options={targets.map((target) => ({
+          value: target.key,
+          label: `${target.name} · ${trackedKeys.has(target.key) ? copy('Tracked') : copy('Not tracked')}`,
+        }))}
+        hint={
+          sameSettings
+            ? copy('All {count} variants use the same settings.', { count: targets.length })
+            : undefined
+        }
+        onValueChange={(key) => (key === null ? undefined : onSelect(String(key)))}
+      />
+      {showCopy ? (
+        <DButton variant="outline" size="sm" disabled={!canCopy} onClick={onCopy}>
+          {copy('Copy to other variants')}
         </DButton>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -582,78 +569,95 @@ export function StockProfileTab({
     body = null;
   } else {
     const draft = stock.draftOf(target.key);
-    body = draft ? (
-      <>
-        {draft.profile?.locked ? null : (
-          <DInfoNote variant="info">
+    const tracked = Boolean(draft && draft.trackingMethod !== 'NOT_TRACKED');
+    const toggle = (
+      <TrackingToggle
+        checked={tracked}
+        readOnly={readOnly}
+        onChange={(on) => {
+          if (!draft) {
+            if (on) stock.startTracking(target.key);
+          } else {
+            stock.setDraft(target.key, {
+              ...draft,
+              trackingMethod: on ? 'PER_TRANSACTION' : 'NOT_TRACKED',
+            });
+          }
+        }}
+      />
+    );
+    body =
+      draft && tracked ? (
+        <>
+          {toggle}
+          <DInfoNote variant="info" title={copy('Stock is only right once filled in')}>
             {copy(
-              'This item has no stock movement yet, so the measure can still change. Add an opening balance after saving.',
+              'Fill in opening stock and record goods received so the numbers match what is on the shelf.',
             )}
           </DInfoNote>
-        )}
-        {draft.profile ? (
-          <ItemStockStrip
-            profile={draft.profile}
-            quantity={openingQuantities[target.key] ?? ''}
-            onQuantityChange={(value) =>
-              setOpeningQuantities((current) => ({ ...current, [target.key]: value }))
-            }
-          />
-        ) : (
-          <div className="space-y-3">
-            <DDecimalInput
-              label={copy('Current stock')}
-              value={openingQuantities[target.key] ?? ''}
-              scale={4}
-              onValueChange={(value) =>
+          {draft.profile ? (
+            <ItemStockStrip
+              profile={draft.profile}
+              quantity={openingQuantities[target.key] ?? ''}
+              onQuantityChange={(value) =>
                 setOpeningQuantities((current) => ({ ...current, [target.key]: value }))
               }
             />
-            <p className="text-sm text-[var(--color-text-muted)]">
-              {copy('Save stock settings first, then confirm opening stock separately.')}
-            </p>
-            {!readOnly ? (
-              <DButton
-                variant="outline"
-                loading={savingProfile}
-                disabled={stock.hasIssues}
-                onClick={() => {
-                  setSavingProfile(true);
-                  void stock
-                    .saveAll()
-                    .catch((error) => onCopyFailed(error, draftBaseUnit(draft)))
-                    .finally(() => setSavingProfile(false));
-                }}
-              >
-                {copy('Save stock settings')}
-              </DButton>
-            ) : null}
-          </div>
-        )}
-        <TrackingChoice
-          targetKey={target.key}
-          value={draft.trackingMethod}
-          readOnly={readOnly}
-          onChange={(trackingMethod) => stock.setDraft(target.key, { ...draft, trackingMethod })}
-        />
-        <PendingTrackingNote profile={draft.profile} />
-        <UnitsSection
-          draft={draft}
-          readOnly={readOnly}
-          showIssues={showIssues}
-          onChange={(next) => stock.setDraft(target.key, next)}
-        />
-        <MinimumStockSection
-          draft={draft}
-          locations={locations}
-          readOnly={readOnly}
-          showIssues={showIssues}
-          onChange={(next) => stock.setDraft(target.key, next)}
-        />
-      </>
-    ) : (
-      <NotTracked readOnly={readOnly} onTrack={() => stock.startTracking(target.key)} />
-    );
+          ) : (
+            <div className="space-y-3">
+              <DDecimalInput
+                label={copy('Current stock')}
+                value={openingQuantities[target.key] ?? ''}
+                scale={4}
+                onValueChange={(value) =>
+                  setOpeningQuantities((current) => ({ ...current, [target.key]: value }))
+                }
+              />
+              <p className="text-sm text-[var(--color-text-muted)]">
+                {copy('Save stock settings first, then confirm opening stock separately.')}
+              </p>
+              {!readOnly ? (
+                <DButton
+                  variant="outline"
+                  loading={savingProfile}
+                  disabled={stock.hasIssues}
+                  onClick={() => {
+                    setSavingProfile(true);
+                    void stock
+                      .saveAll()
+                      .catch((error) => onCopyFailed(error, draftBaseUnit(draft)))
+                      .finally(() => setSavingProfile(false));
+                  }}
+                >
+                  {copy('Save stock settings')}
+                </DButton>
+              ) : null}
+            </div>
+          )}
+          <TrackingChoice
+            targetKey={target.key}
+            value={draft.trackingMethod}
+            readOnly={readOnly}
+            onChange={(trackingMethod) => stock.setDraft(target.key, { ...draft, trackingMethod })}
+          />
+          <PendingTrackingNote profile={draft.profile} />
+          <UnitsSection
+            draft={draft}
+            readOnly={readOnly}
+            showIssues={showIssues}
+            onChange={(next) => stock.setDraft(target.key, next)}
+          />
+          <MinimumStockSection
+            draft={draft}
+            locations={locations}
+            readOnly={readOnly}
+            showIssues={showIssues}
+            onChange={(next) => stock.setDraft(target.key, next)}
+          />
+        </>
+      ) : (
+        toggle
+      );
   }
 
   const trackedKeys = new Set(
@@ -665,6 +669,20 @@ export function StockProfileTab({
       .map((candidate) => candidate.key),
   );
   const activeDraft = target ? stock.draftOf(target.key) : null;
+  const settingsKey = (key: string) => {
+    const draft = stock.draftOf(key);
+    return draft
+      ? JSON.stringify([
+          draft.trackingMethod,
+          draft.measureType,
+          draft.units.map(({ name, quantity, of, unitType }) => [name, quantity, of, unitType]),
+        ])
+      : null;
+  };
+  const sameSettings =
+    targets.length > 1 &&
+    settingsKey(targets[0]?.key ?? '') !== null &&
+    targets.every((candidate) => settingsKey(candidate.key) === settingsKey(targets[0]?.key ?? ''));
   const canCopy = Boolean(
     target &&
     stock.saved.has(target.key) &&
@@ -680,6 +698,7 @@ export function StockProfileTab({
           targets={targets}
           active={target.key}
           trackedKeys={trackedKeys}
+          sameSettings={sameSettings}
           canCopy={canCopy}
           showCopy={!readOnly}
           onSelect={onActiveTargetChange}

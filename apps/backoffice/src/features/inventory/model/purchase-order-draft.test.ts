@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { PurchaseOrder } from '../api/purchase-order-api';
 
-import { draftLinesOf, orderTotal } from './purchase-order-draft';
+import {
+  draftLinesOf,
+  orderTotal,
+  receivedInLineUnit,
+  remainingInLineUnit,
+} from './purchase-order-draft';
 
 describe('Purchase order draft', () => {
   it('sums quantity times price exactly, ignoring unfinished lines', () => {
@@ -44,5 +49,14 @@ describe('Purchase order draft', () => {
       ['p1', 'unit:u1', '98000'],
       ['p2', 'std:kg', ''],
     ]);
+  });
+
+  it('restates what is left and what arrived in the ordered unit', () => {
+    // 5 karton of 12 pcs ordered, 18 pcs arrived.
+    const line = { baseQuantity: '60', receivedBaseQuantity: '18', factorToBase: '12' };
+    expect(receivedInLineUnit(line)).toBe('1.5');
+    expect(remainingInLineUnit(line)).toBe('3.5');
+    expect(remainingInLineUnit({ ...line, receivedBaseQuantity: '60' })).toBe('0');
+    expect(remainingInLineUnit({ ...line, receivedBaseQuantity: '75' })).toBe('0');
   });
 });

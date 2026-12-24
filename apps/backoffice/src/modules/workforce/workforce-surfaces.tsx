@@ -50,7 +50,6 @@ export function WorkforcePanelHeader({
 export function WorkforceDialogTitle({ title, badges }: { title: string; badges?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
       <span>{title}</span>
       {badges}
     </div>

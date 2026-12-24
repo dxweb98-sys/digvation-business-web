@@ -1,17 +1,10 @@
-import { DDatePicker, DDialog, DInfoNote, DSelect, DTextarea } from '@digvation/ui';
+import { DDatePicker, DDialog, DSelect, DTextarea } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import {
-  RecordDialogFooter,
-  RecordDialogTitle,
-  RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
-  RecordSectionLabel,
-} from '../../../shared/ui/record-dialog';
+import { RecordDialogFooter, RecordDialogTitle } from '../../../shared/ui/record-dialog';
 import type { PurchaseOrder } from '../api/purchase-order-api';
-import { draftLinesOf, orderTotal } from '../model/purchase-order-draft';
+import { draftLinesOf } from '../model/purchase-order-draft';
 import {
   DocumentLines,
   emptyLine,
@@ -32,16 +25,21 @@ const NOTE_LIMIT = 500;
  */
 export function PurchaseOrderFormDialog({
   order,
+  supplierId: presetSupplierId,
   onClose,
 }: {
   order: PurchaseOrder | null;
+  /** The supplier a new order starts with (from the supplier detail). */
+  supplierId?: string | undefined;
   onClose: () => void;
 }) {
   const screen = usePurchaseOrderScreen();
-  const { copy, api, inventory, ledger, locations, locationName, businessTimezone, money } = screen;
+  const { copy, api, inventory, ledger, locations, locationName, businessTimezone } = screen;
   const [location, setLocation] = useState(order?.sellingLocationId ?? screen.locationId);
   const [date, setDate] = useState(order?.orderDate ?? businessToday(businessTimezone));
-  const [supplierId, setSupplierId] = useState<string | null>(order?.supplier.id ?? null);
+  const [supplierId, setSupplierId] = useState<string | null>(
+    order?.supplier.id ?? presetSupplierId ?? null,
+  );
   const [note, setNote] = useState(order?.note ?? '');
   const [lines, setLines] = useState(() => {
     let counter = 0;
@@ -96,6 +94,7 @@ export function PurchaseOrderFormDialog({
       )}
       footer={
         <RecordDialogFooter
+          outlineCancel
           onClose={onClose}
           onSave={() => void save()}
           saving={saving}
@@ -105,62 +104,49 @@ export function PurchaseOrderFormDialog({
       }
     >
       <div className="space-y-4">
-        <RecordPanel>
-          <RecordSectionLabel>{copy('Document context')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <DDatePicker
-              label={copy('Order date')}
-              value={date}
-              maxDate={businessToday(businessTimezone)}
-              onChange={setDate}
-            />
-            <SupplierPicker
-              required
-              enabled
-              value={supplierId}
-              onChange={setSupplierId}
-              {...(order ? { current: order.supplier } : {})}
-            />
-            <DSelect
-              label={copy('Location')}
-              value={location}
-              disabled={Boolean(order)}
-              options={locations.map((l) => ({ value: l.id, label: locationName(l.id) }))}
-              onValueChange={(value) => {
-                if (value === null) return;
-                setLocation(String(value));
-                setLines([emptyLine()]);
-              }}
-            />
-          </div>
-          <div className="mt-3">
-            <DTextarea
-              label={copy('Note')}
-              value={note}
-              maxLength={NOTE_LIMIT}
-              onChange={setNote}
-              placeholder={copy('For example: Deliver on Tuesday')}
-            />
-          </div>
-        </RecordPanel>
-        <RecordPanel padded={false}>
-          <RecordPanelHeader title={copy('Items')} count={lines.length} />
-          <RecordPanelBody>
-            <DocumentLines
-              lines={lines}
-              items={stock.data?.items ?? []}
-              profiles={profiles}
-              priced
-              onChange={setLines}
-            />
-            <p className="mt-3 text-right text-sm font-semibold">
-              {copy('Total {amount}', { amount: money(orderTotal(lines)) })}
-            </p>
-          </RecordPanelBody>
-        </RecordPanel>
-        <DInfoNote variant="info">
-          {copy('The order is saved as a draft until you send it to the supplier.')}
-        </DInfoNote>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <DDatePicker
+            label={copy('Order date')}
+            value={date}
+            maxDate={businessToday(businessTimezone)}
+            onChange={setDate}
+          />
+          <SupplierPicker
+            required
+            enabled
+            value={supplierId}
+            onChange={setSupplierId}
+            {...(order ? { current: order.supplier } : {})}
+          />
+          <DSelect
+            label={copy('Location')}
+            value={location}
+            disabled={Boolean(order)}
+            options={locations.map((l) => ({ value: l.id, label: locationName(l.id) }))}
+            onValueChange={(value) => {
+              if (value === null) return;
+              setLocation(String(value));
+              setLines([emptyLine()]);
+            }}
+          />
+        </div>
+        <DTextarea
+          label={copy('Note')}
+          value={note}
+          maxLength={NOTE_LIMIT}
+          onChange={setNote}
+          placeholder={copy('For example: Deliver on Tuesday')}
+        />
+        <DocumentLines
+          lines={lines}
+          items={stock.data?.items ?? []}
+          profiles={profiles}
+          priced
+          onChange={setLines}
+        />
+        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+          {copy('The order is saved as a draft until you mark it as ordered.')}
+        </p>
       </div>
     </DDialog>
   );

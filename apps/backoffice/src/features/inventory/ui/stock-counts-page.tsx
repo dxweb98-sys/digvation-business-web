@@ -7,16 +7,19 @@ import {
   type TableColumn,
 } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Pencil, Plus } from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
 import { useState } from 'react';
 
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
 import type { StockCount, StockCountStatus } from '../api/stock-ledger-api';
 import { inventoryFailure } from '../model/inventory-errors';
+import { CountSummaryCards } from './inventory-summaries';
+import { PrintListButton } from './print-list-button';
+import { printList } from './print-page';
 import { StockCountDialog } from './stock-count-dialog';
 import { StockShell } from './stock-shell';
-import { DocStatus, Stacked, useStockScreen } from './stock-ui';
+import { CountStatus, docStatusLabel, Stacked, useStockScreen } from './stock-ui';
 
 export const countKeys = { all: ['inventory', 'stock-counts'] as const };
 
@@ -26,6 +29,7 @@ export function pageTotal(offset: number, received: number, limit: number) {
 }
 
 /** "Semua item" for a count of every tracked item, otherwise the categories of its items. */
+/** Menghitung while items are still being counted, Ditinjau once all are, then Diposting. */
 export function countScope(
   count: { allItems?: boolean | undefined; categoryNames?: string[] | undefined },
   copy: (k: string) => string,
@@ -36,33 +40,11 @@ export function countScope(
 
 /** Stok › Hitung stok (board C1). */
 export function StockCountsPage() {
-  return (
-    <StockShell tab="counts">
-      <StockCountList />
-    </StockShell>
-  );
-}
-
-function StockCountList() {
-  const { copy, ledger, can, canReadCost, money, locationId, formatDate } = useStockScreen();
+  const { copy, ledger, can, locationId } = useStockScreen();
   const [openId, setOpenId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const pagination = usePaginationState({ initialPageSize: 20 });
-  const [status, setStatus] = useState<StockCountStatus | null>(null);
   const [starting, setStarting] = useState(false);
-  const { limit, offset } = pagination.request;
-  const counts = useQuery({
-    queryKey: [...countKeys.all, 'list', locationId, status, limit, offset],
-    queryFn: () =>
-      ledger.listCounts({
-        sellingLocationId: locationId,
-        ...(status ? { status } : {}),
-        limit,
-        offset,
-      }),
-    enabled: Boolean(locationId),
-  });
 
   const fail = (error: unknown) => {
     if (isSessionExpiredError(error)) return;
@@ -87,10 +69,57 @@ function StockCountList() {
       setStarting(false);
     }
   };
+
+  return (
+    <StockShell
+      tab="counts"
+      actions={
+        can('countStock') ? (
+          <DButton loading={starting} onClick={() => void start()}>
+            {copy('Start stock count')}
+          </DButton>
+        ) : undefined
+      }
+    >
+      <StockCountList onOpen={setOpenId} fail={fail} />
+      <StockCountDialog countId={openId} onClose={() => setOpenId(null)} />
+    </StockShell>
+  );
+}
+
+function StockCountList({
+  onOpen,
+  fail,
+}: {
+  onOpen: (id: string) => void;
+  fail: (error: unknown) => void;
+}) {
+  const { copy, ledger, can, canReadCost, money, locationId, formatDateTime } = useStockScreen();
+  const pagination = usePaginationState({ initialPageSize: 20 });
+  const [status, setStatus] = useState<StockCountStatus | null>(null);
+  const { limit, offset } = pagination.request;
+  const counts = useQuery({
+    queryKey: [...countKeys.all, 'list', locationId, status, limit, offset],
+    queryFn: () =>
+      ledger.listCounts({
+        sellingLocationId: locationId,
+        ...(status ? { status } : {}),
+        limit,
+        offset,
+      }),
+    enabled: Boolean(locationId),
+  });
+
+  const summary = useQuery({
+    queryKey: [...countKeys.all, 'summary', locationId],
+    queryFn: () => ledger.countSummary(locationId),
+    enabled: Boolean(locationId),
+  });
+
   const resume = async (count: StockCount) => {
     try {
       if (count.status === 'DRAFT') await ledger.startCount(count);
-      setOpenId(count.id);
+      onOpen(count.id);
     } catch (error) {
       fail(error);
     }
@@ -98,72 +127,50 @@ function StockCountList() {
 
   const columns: TableColumn<StockCount>[] = [
     {
-      key: 'date',
-      label: copy('Date'),
-      render: (c) => (
-        <span className="whitespace-nowrap">{formatDate(new Date(c.postedAt ?? c.createdAt))}</span>
-      ),
+      key: 'count',
+      label: copy('Stock count'),
+      render: (c) => <Stacked main={c.number} sub={formatDateTime(c.postedAt ?? c.createdAt)} />,
     },
     {
       key: 'scope',
-      label: copy('Counted items'),
-      render: (c) => (
-        <Stacked
-          main={countScope(c, copy)}
-          sub={<span className="whitespace-nowrap font-mono">{c.number}</span>}
-        />
-      ),
+      label: copy('Scope'),
+      render: (c) => countScope(c, copy),
+    },
+    {
+      key: 'items',
+      label: copy('Items'),
+      render: (c) => copy('{count} items', { count: String(c.lineCount) }),
+    },
+    ...(canReadCost
+      ? [
+          {
+            key: 'variance',
+            label: copy('Variance'),
+            render: (c: StockCount) =>
+              c.status !== 'POSTED' || c.varianceValue == null ? (
+                '—'
+              ) : /^-?0(\.0+)?$/.test(c.varianceValue) ? (
+                copy('Match')
+              ) : (
+                <span className="whitespace-nowrap">{money(c.varianceValue)}</span>
+              ),
+          },
+        ]
+      : []),
+    {
+      key: 'counter',
+      label: copy('Counted by'),
+      render: (c) => c.createdBy.display ?? '—',
     },
     {
       key: 'status',
       label: copy('Status'),
       render: (c) => (
         <span className="whitespace-nowrap">
-          <DocStatus value={c.status} />
+          <CountStatus count={c} />
         </span>
       ),
     },
-    {
-      key: 'progress',
-      label: copy('Progress'),
-      render: (c) => (
-        <span className="whitespace-nowrap">
-          {copy('{counted} of {total} items', { counted: c.countedCount, total: c.lineCount })}
-        </span>
-      ),
-    },
-    {
-      key: 'counter',
-      label: copy('Counted by'),
-      render: (c) => (
-        <Stacked
-          main={c.createdBy.display ?? '—'}
-          sub={c.postedBy?.display ? `${copy('Posted by')}: ${c.postedBy.display}` : undefined}
-        />
-      ),
-    },
-    ...(canReadCost
-      ? [
-          {
-            key: 'variance',
-            label: copy('Variance value'),
-            align: 'right' as const,
-            render: (c: StockCount) =>
-              c.varianceValue == null ? (
-                '—'
-              ) : (
-                <span className="block whitespace-nowrap text-right">
-                  <span className="block font-medium tabular-nums">{money(c.varianceValue)}</span>
-                  {c.usedValue != null ? (
-                    <span className="block text-xs text-[var(--color-text-muted)]">
-                      {`${copy('Used value')}: ${money(c.usedValue)}`}
-                    </span>
-                  ) : null}
-                </span>
-              ),
-          },
-        ]
-      : []),
   ];
 
   const list = counts.isError ? (
@@ -196,15 +203,30 @@ function StockCountList() {
         />
       }
       headerActions={
-        can('countStock') ? (
-          <DButton
-            leftIcon={<Plus aria-hidden="true" className="size-4" />}
-            loading={starting}
-            onClick={() => void start()}
-          >
-            {copy('Start stock count')}
-          </DButton>
-        ) : null
+        <PrintListButton
+          disabled={!counts.data?.items.length}
+          onPrint={() =>
+            printList(
+              copy('Stock counts'),
+              [
+                { label: copy('Stock count') },
+                { label: copy('Scope') },
+                { label: copy('Items'), numeric: true },
+                ...(canReadCost ? [{ label: copy('Variance'), numeric: true }] : []),
+                { label: copy('Counted by') },
+                { label: copy('Status') },
+              ],
+              (counts.data?.items ?? []).map((c) => [
+                `${c.number} · ${formatDateTime(c.postedAt ?? c.createdAt)}`,
+                countScope(c, copy),
+                String(c.lineCount),
+                ...(canReadCost ? [c.varianceValue == null ? '—' : money(c.varianceValue)] : []),
+                c.createdBy.display ?? '—',
+                copy(docStatusLabel(c.status)),
+              ]),
+            )
+          }
+        />
       }
       actions={[
         {
@@ -216,7 +238,7 @@ function StockCountList() {
         {
           label: copy('View stock count'),
           icon: <Eye aria-hidden="true" className="size-4" />,
-          onClick: (c) => setOpenId(c.id),
+          onClick: (c) => onOpen(c.id),
         },
       ]}
       pagination={{
@@ -230,9 +252,9 @@ function StockCountList() {
     />
   );
   return (
-    <>
+    <div className="space-y-4">
+      <CountSummaryCards summary={summary.data} loading={summary.isLoading} />
       {list}
-      <StockCountDialog countId={openId} onClose={() => setOpenId(null)} />
-    </>
+    </div>
   );
 }
