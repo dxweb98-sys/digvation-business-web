@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RevenueTrend } from './dashboard.types';
-import { trendHasRevenue, trendRows, trendSeries, trendSummary } from './revenue-trend.model';
+import { trendHasRevenue, trendRows, trendSeries, trendSummary } from './revenue-trend';
 
 const trend = (overrides: Partial<RevenueTrend['totals']> = {}): RevenueTrend => ({
   granularity: 'day',

@@ -6,7 +6,7 @@ import {
   isDefaultPeriod,
   percentChange,
   presetRange,
-} from './dashboard-period.model';
+} from './dashboard-period';
 
 const today = new Date(2026, 11, 24); // 24 Dec 2026
 

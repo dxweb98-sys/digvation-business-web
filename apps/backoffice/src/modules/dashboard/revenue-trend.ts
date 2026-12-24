@@ -1,4 +1,4 @@
-import { percentChange } from './dashboard-period.model';
+import { percentChange } from './dashboard-period';
 import type { RevenueTrend, RevenueTrendCompare } from './dashboard.types';
 
 const DAY_MS = 86_400_000;

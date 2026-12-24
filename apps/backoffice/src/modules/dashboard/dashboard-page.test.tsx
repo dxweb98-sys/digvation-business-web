@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { comparisonRange, presetRange, type DashboardPeriod } from './dashboard-period.model';
+import { comparisonRange, presetRange, type DashboardPeriod } from './dashboard-period';
 
 vi.mock('@digvation/business-runtime', () => ({
   useRuntime: () => ({ apiBaseUrl: 'http://runtime.test', currency: 'IDR' }),
@@ -118,7 +118,7 @@ vi.mock('./dashboard-api', () => ({
 }));
 
 vi.mock('./components/dashboard-period-filter', async () => {
-  const model = await import('./dashboard-period.model');
+  const model = await import('./dashboard-period');
   return {
     usePeriodFormat: () => ({
       range: (range: { from: string; to: string }) => `${range.from}..${range.to}`,

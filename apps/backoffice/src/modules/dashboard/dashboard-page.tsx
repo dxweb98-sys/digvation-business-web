@@ -26,12 +26,7 @@ import { TransactionCompletionCard } from './components/transaction-completion-c
 import { TransactionsCard } from './components/transactions-card';
 import { DashboardApi } from './dashboard-api';
 import { PRESET_COPY, useDashboardI18n } from './dashboard-i18n';
-import {
-  comparisonRange,
-  defaultPeriod,
-  percentChange,
-  type DateRange,
-} from './dashboard-period.model';
+import { comparisonRange, defaultPeriod, percentChange, type DateRange } from './dashboard-period';
 import type {
   DashboardDataset,
   DashboardFilterState,

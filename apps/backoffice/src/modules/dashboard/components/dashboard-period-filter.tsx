@@ -11,7 +11,7 @@ import {
   presetRange,
   type DashboardPeriod,
   type DateRange,
-} from '../dashboard-period.model';
+} from '../dashboard-period';
 import type { RevenueTrendCompare } from '../dashboard.types';
 
 const COMPARE_COPY: Record<RevenueTrendCompare, DashboardCopyKey> = {

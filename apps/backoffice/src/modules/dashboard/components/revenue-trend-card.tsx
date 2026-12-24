@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 
 import { useDashboardI18n } from '../dashboard-i18n';
 import type { RevenueTrend } from '../dashboard.types';
-import { trendHasRevenue, trendRows, trendSeries, trendSummary } from '../revenue-trend.model';
+import { trendHasRevenue, trendRows, trendSeries, trendSummary } from '../revenue-trend';
 
 export function RevenueTrendCard({
   trend,

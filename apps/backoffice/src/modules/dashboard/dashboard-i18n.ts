@@ -1,5 +1,5 @@
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
-import type { DashboardPeriodPreset } from './dashboard-period.model';
+import type { DashboardPeriodPreset } from './dashboard-period';
 
 const dashboardCopy = {
   activeBranch: { id: 'Lokasi aktif', en: 'Active location' },
