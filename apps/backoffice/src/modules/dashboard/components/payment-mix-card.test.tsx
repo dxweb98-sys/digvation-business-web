@@ -3,16 +3,29 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@digvation/ui', () => ({
-  DCard: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  DChartFrame: ({
+    title,
+    empty,
+    children,
+  }: {
+    title: ReactNode;
+    empty?: ReactNode;
+    children?: ReactNode;
+  }) => (
+    <section>
+      <h2>{title}</h2>
+      {empty ?? children}
+    </section>
+  ),
   DDonutChart: ({
     segments,
     total,
   }: {
     segments: Array<{ id: string; label: string; valueLabel?: string }>;
-    total?: { label: string; value: string };
+    total?: { label: string; value: number | string; format?(value: number): string };
   }) => (
     <div data-testid="donut">
-      <span>{`${total?.label} ${total?.value}`}</span>
+      <span>{`${total?.label} ${typeof total?.value === 'number' ? total.format?.(total.value) : total?.value}`}</span>
       {segments.map((segment) => (
         <span key={segment.id}>{`${segment.label} ${segment.valueLabel}`}</span>
       ))}
@@ -28,9 +41,7 @@ vi.mock('../dashboard-i18n', () => ({
   useDashboardI18n: () => ({ text: (key: string) => (key === 'total' ? 'Total' : key) }),
 }));
 
-vi.mock('./dashboard-card-header', () => ({
-  DashboardCardHeader: ({ title }: { title: string }) => <h2>{title}</h2>,
-}));
+vi.mock('./dashboard-card-header', () => ({ useSeeAllLink: () => undefined }));
 
 import { PaymentMixCard } from './payment-mix-card';
 
@@ -38,7 +49,6 @@ afterEach(cleanup);
 
 const props = {
   title: 'Komposisi pembayaran',
-  emptyMessage: 'Tidak ada data',
   formatValue: (value: number) => `Rp ${value}`,
   formatCompact: (value: number) => `c${value}`,
 };
@@ -61,8 +71,8 @@ describe('PaymentMixCard', () => {
     expect(spans).toEqual(['Total c100000', 'Tunai c84600', 'Transfer bank c15400']);
   });
 
-  it('shows the empty message when nothing was paid', () => {
+  it('keeps the ring drawn, with no figures, when nothing was paid', () => {
     render(<PaymentMixCard {...props} points={[]} />);
-    expect(screen.getByText('Tidak ada data')).toBeTruthy();
+    expect(screen.getByTestId('donut').textContent).toContain('Total —');
   });
 });

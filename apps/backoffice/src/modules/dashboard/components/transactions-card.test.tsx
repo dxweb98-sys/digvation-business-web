@@ -5,7 +5,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { backofficeCopy } from '../../../app/localization/backoffice-localization-copy';
 
 vi.mock('@digvation/ui', () => ({
-  DCard: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  DChartFrame: ({
+    title,
+    empty,
+    children,
+  }: {
+    title: ReactNode;
+    empty?: ReactNode;
+    children?: ReactNode;
+  }) => (
+    <section>
+      <h2>{title}</h2>
+      {empty ?? children}
+    </section>
+  ),
+  DCardList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DListRow: ({ value }: { value?: ReactNode }) => <div>{value}</div>,
+  DNumberTicker: ({ value }: { value: number }) => <span>{value}</span>,
   DBadge: ({ children, variant }: { children: ReactNode; variant: string }) => (
     <span data-testid="status" data-variant={variant}>
       {children}
@@ -22,9 +38,7 @@ vi.mock('../dashboard-i18n', () => ({
   useDashboardI18n: () => ({ locale: 'id', text: (key: string) => key }),
 }));
 
-vi.mock('./dashboard-card-header', () => ({
-  DashboardCardHeader: ({ title }: { title: string }) => <h2>{title}</h2>,
-}));
+vi.mock('./dashboard-card-header', () => ({ useSeeAllLink: () => undefined }));
 
 import { TransactionsCard } from './transactions-card';
 

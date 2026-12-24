@@ -1,43 +1,42 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../dashboard-i18n', () => ({
   useDashboardI18n: () => ({ locale: 'id', text: () => 'Lihat semua' }),
 }));
 
-import { DashboardCardHeader } from './dashboard-card-header';
+import { useSeeAllLink } from './dashboard-card-header';
 
-function renderHeader(props: { actionHref?: string; subtitle?: string }) {
+function Harness({ href }: { href?: string }) {
+  return <div>{useSeeAllLink(href)}</div>;
+}
+
+function renderLink(href?: string) {
   return render(
-    <MemoryRouter>
-      <DashboardCardHeader title="Transaksi terakhir" {...props} />
+    <MemoryRouter initialEntries={['/']}>
+      <Routes>
+        <Route path="/" element={<Harness {...(href ? { href } : {})} />} />
+        <Route path="/reports/transactions" element={<p>Laporan transaksi</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 }
 
-describe('DashboardCardHeader', () => {
+describe('useSeeAllLink', () => {
   afterEach(cleanup);
 
-  it('shows the title and subtitle without a leading icon tile', () => {
-    const { container } = renderHeader({ subtitle: 'Terbaru' });
+  it('opens the report when the user can open it', () => {
+    renderLink('/reports/transactions');
 
-    expect(screen.getByRole('heading', { name: 'Transaksi terakhir' })).toBeTruthy();
-    expect(screen.getByText('Terbaru')).toBeTruthy();
-    expect(container.querySelector('svg')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat semua' }));
+
+    expect(screen.getByText('Laporan transaksi')).toBeTruthy();
   });
 
-  it('links "Lihat semua" to the report when the user can open it', () => {
-    renderHeader({ actionHref: '/reports/transactions' });
+  it('shows nothing when there is no report to open', () => {
+    renderLink();
 
-    expect(screen.getByRole('link', { name: 'Lihat semua' }).getAttribute('href')).toBe(
-      '/reports/transactions',
-    );
-  });
-
-  it('hides the action when there is no report to open', () => {
-    renderHeader({});
-
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

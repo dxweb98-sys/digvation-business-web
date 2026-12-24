@@ -13,10 +13,20 @@ vi.mock('@digvation/business-runtime', () => ({
 vi.mock('@digvation/ui', () => ({
   DCard: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DStatCardGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DStatCard: ({ label, value, note }: { label: string; value: ReactNode; note?: string }) => (
+  DStatCard: ({
+    label,
+    value,
+    formatValue,
+    note,
+  }: {
+    label: string;
+    value: ReactNode;
+    formatValue?: (n: number) => string;
+    note?: string;
+  }) => (
     <div>
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong>{typeof value === 'number' && formatValue ? formatValue(value) : value}</strong>
       <em>{note}</em>
     </div>
   ),

@@ -3,26 +3,37 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@digvation/ui', () => ({
-  DCard: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  DChartFrame: ({
+    title,
+    empty,
+    children,
+  }: {
+    title: ReactNode;
+    empty?: ReactNode;
+    children?: ReactNode;
+  }) => (
+    <section>
+      <h2>{title}</h2>
+      {empty ?? children}
+    </section>
+  ),
   DBarList: ({
     items,
     highlightLabel,
-    empty,
   }: {
     items: Array<{ id: string; label: string }>;
     highlightLabel: string;
-    empty: ReactNode;
   }) => (
     <div>
       <span>{highlightLabel}</span>
-      {items.length ? items.map((item) => <span key={item.id}>{item.label}</span>) : empty}
+      {items.map((item) => (
+        <span key={item.id}>{item.label}</span>
+      ))}
     </div>
   ),
 }));
 
-vi.mock('./dashboard-card-header', () => ({
-  DashboardCardHeader: ({ title }: { title: string }) => <h2>{title}</h2>,
-}));
+vi.mock('./dashboard-card-header', () => ({ useSeeAllLink: () => undefined }));
 
 import { TopItemsCard } from './top-items-card';
 
@@ -30,7 +41,6 @@ afterEach(cleanup);
 
 const props = {
   title: 'Layanan terlaris',
-  emptyMessage: 'Tidak ada data',
   highlightLabel: 'Terlaris',
   formatCompact: (value: number) => `c${value}`,
 };
@@ -42,8 +52,9 @@ describe('TopItemsCard', () => {
     expect(screen.getByText('Hair coloring')).toBeTruthy();
   });
 
-  it('shows the empty message without items', () => {
+  it('keeps the list drawn, with no figures, when there are no items', () => {
     render(<TopItemsCard {...props} items={[]} />);
-    expect(screen.getByText('Tidak ada data')).toBeTruthy();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Tidak ada data')).toBeNull();
   });
 });
