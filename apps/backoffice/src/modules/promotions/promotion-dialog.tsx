@@ -133,7 +133,6 @@ export function PromotionDialog({
       ariaLabel={promotion ? copy('edit') : copy('add')}
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
           <span>{promotion ? copy('edit') : copy('add')}</span>
           {promotion?.code ? <DBadge variant="info">{promotion.code}</DBadge> : null}
           {promotion ? (

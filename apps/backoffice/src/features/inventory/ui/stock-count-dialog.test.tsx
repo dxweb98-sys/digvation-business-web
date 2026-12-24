@@ -14,6 +14,7 @@ const fixture = vi.hoisted(() => {
     allItems: true,
     categoryNames: [],
     createdBy: { display: 'Counter' },
+    createdAt: '2026-12-20T03:00:00.000Z',
     lineCount: 0,
     countedCount: 0,
     lines: [],
@@ -36,6 +37,7 @@ vi.mock('../../../auth/backoffice-auth-context', () => ({
 }));
 vi.mock('./stock-ui', () => ({
   DocStatus: ({ value }: { value: string }) => <span>{value}</span>,
+  CountStatus: () => null,
   Stacked: ({ main }: { main: string }) => <span>{main}</span>,
   itemLabel: (line: { itemName: string }) => line.itemName,
   useStockScreen: () => ({
@@ -48,6 +50,7 @@ vi.mock('./stock-ui', () => ({
     money: (value: string) => value,
     formatDateTime: (value: string) => value,
     formatDate: (value: string) => value,
+    formatDateOnly: (value: string) => value,
   }),
 }));
 
@@ -86,7 +89,7 @@ describe('stock count authorization', () => {
     showCount();
     fireEvent.click(await screen.findByRole('button', { name: 'Finish counting' }));
     await waitFor(() => expect(fixture.ledger.reviewCount).toHaveBeenCalled());
-    fireEvent.click(await screen.findByRole('button', { name: 'Post stock count' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Post differences' }));
     expect(fixture.ledger.postCount).not.toHaveBeenCalled();
     expect(await screen.findByText(/Differences are recorded as stock movements/)).toBeTruthy();
     fireEvent.click(

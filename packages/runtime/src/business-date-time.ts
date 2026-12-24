@@ -16,6 +16,8 @@ export interface BusinessDateTimeFormatter {
   formatDate(value: BusinessDateTimeValue): string;
   formatTime(value: BusinessDateTimeValue): string;
   formatDateTime(value: BusinessDateTimeValue): string;
+  /** A calendar date (YYYY-MM-DD) followed by the time of an instant, written like `formatDateTime`. */
+  formatDateWithTime(date: string, time: BusinessDateTimeValue): string;
   formatDateOnly(value: string): string;
 }
 
@@ -68,11 +70,19 @@ export function createBusinessDateTimeFormatter(
         return `${month}/${day}/${year}`;
       case 'YYYY-MM-DD':
         return `${year}-${month}-${day}`;
+      case 'D MMM YYYY':
+        return `${Number(day)} ${monthName(month)} ${year}`;
       case 'DD/MM/YYYY':
       default:
         return `${day}/${month}/${year}`;
     }
   };
+
+  // The short month name in the business language, e.g. "Des" for id-ID and "Dec" for en-US.
+  const monthName = (month: string): string =>
+    new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2026, Number(month) - 1, 1)),
+    );
 
   const formatDateOnly = (value: string): string => {
     const match = DATE_ONLY.exec(value);
@@ -105,8 +115,14 @@ export function createBusinessDateTimeFormatter(
     return timeFormat === 'hh:mm a' && parts.dayPeriod ? `${base} ${parts.dayPeriod}` : base;
   };
 
+  const dateTimeText = (date: string, time: string): string =>
+    `${date}${dateFormat === 'D MMM YYYY' ? ',' : ''} ${time}`;
+
   const formatDateTime = (value: BusinessDateTimeValue): string =>
-    isDateOnly(value) ? formatDateOnly(value) : `${formatDate(value)} ${formatTime(value)}`;
+    isDateOnly(value) ? formatDateOnly(value) : dateTimeText(formatDate(value), formatTime(value));
+
+  const formatDateWithTime = (date: string, time: BusinessDateTimeValue): string =>
+    dateTimeText(formatDateOnly(date), formatTime(time));
 
   const format = (value: BusinessDateTimeValue, options?: Intl.DateTimeFormatOptions): string => {
     if (isDateOnly(value)) return formatDateOnly(value);
@@ -127,12 +143,18 @@ export function createBusinessDateTimeFormatter(
     formatDate,
     formatTime,
     formatDateTime,
+    formatDateWithTime,
     formatDateOnly,
   };
 }
 
 function isBusinessDateFormat(value: string | undefined): value is BusinessDateFormat {
-  return value === 'DD/MM/YYYY' || value === 'MM/DD/YYYY' || value === 'YYYY-MM-DD';
+  return (
+    value === 'DD/MM/YYYY' ||
+    value === 'MM/DD/YYYY' ||
+    value === 'YYYY-MM-DD' ||
+    value === 'D MMM YYYY'
+  );
 }
 
 function isBusinessTimeFormat(value: string | undefined): value is BusinessTimeFormat {

@@ -79,7 +79,6 @@ export function CatalogCategoryDialog({
       ariaLabel={fresh ? copy('Add category') : copy('Edit category')}
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
           <span>{fresh ? copy('Add category') : copy('Edit category')}</span>
           {category ? (
             <>

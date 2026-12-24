@@ -11,17 +11,14 @@ vi.mock('./purchase-order-shared', () => ({
     copy: (key: string) => key,
     locale: 'en',
     api: fixture.api,
-    businessTimezone: 'Asia/Jakarta',
+    formatDateOnly: (value: string) => value,
     queryClient: new QueryClient(),
     showToast: vi.fn(),
     refresh: vi.fn(),
     fail: () => false,
   }),
 }));
-vi.mock('./stock-document-dialogs', () => ({
-  businessToday: () => '2026-12-22',
-  documentKeys: { all: ['docs'] },
-}));
+vi.mock('./stock-document-dialogs', () => ({ documentKeys: { all: ['docs'] } }));
 vi.mock('./stock-page', () => ({ stockKeys: { all: ['stock'] } }));
 vi.mock('./stock-ui', () => ({ Stacked: ({ main }: { main: string }) => <span>{main}</span> }));
 vi.mock('../../../app/localization/backoffice-localization', () => ({
@@ -42,6 +39,7 @@ const order = {
   id: 'o1',
   number: 'PO-221226-0001',
   version: 4,
+  orderDate: '2026-12-22',
   supplier: { id: 's1', name: 'Toko Maju' },
   sellingLocationName: 'Cabang utama',
   lines: [line('l1', 'Hair Color', '10'), line('l2', 'Developer', '2')],
@@ -66,11 +64,10 @@ describe('Receive goods against an order', () => {
     expect(screen.getByText('Fully received')).toBeTruthy();
     const save = screen.getAllByRole('button', { name: 'Receive goods' }).at(-1)!;
     expect((save as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Receive now'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText(/Receive now/), { target: { value: '3' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Receive goods' }).at(-1)!);
     await waitFor(() =>
       expect(fixture.api.receive).toHaveBeenCalledWith(expect.objectContaining({ version: 4 }), {
-        documentDate: '2026-12-22',
         lines: [{ purchaseOrderLineId: 'l2', quantity: '3' }],
       }),
     );

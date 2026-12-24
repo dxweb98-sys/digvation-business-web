@@ -6,10 +6,14 @@ import {
   DDialog,
   DInfoNote,
   DSelect,
+  DTabs,
+  DTabsList,
+  DTabsTrigger,
   DTextarea,
   useToast,
 } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, CalendarDays, FileText, MapPin, Printer } from 'lucide-react';
 import { useState } from 'react';
 
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
@@ -17,14 +21,10 @@ import {
   RecordDialogFooter,
   RecordDialogTitle,
   RecordInfoTile,
-  RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
-  RecordSectionLabel,
 } from '../../../shared/ui/record-dialog';
 import type { StockAdjustmentReason, StockDocument, StockRow } from '../api/stock-ledger-api';
 import { inventoryFailure } from '../model/inventory-errors';
-import { costPerBaseUnitPreview, inInLineUnitText, quantityText } from '../model/stock-quantity';
+import { costPerBaseUnitPreview, inInLineUnitText } from '../model/stock-quantity';
 import { isPositiveStockDecimal } from '../model/stock-units';
 import {
   DocumentLines,
@@ -35,6 +35,8 @@ import {
   useLineProfiles,
   type LineDraft,
 } from './document-lines';
+import { OrderLinesTable } from './order-lines-table';
+import { escapeHtml, printPage, printTable } from './print-page';
 import { stockKeys } from './stock-page';
 import { SupplierPicker } from './supplier-picker';
 import { DOCUMENT_LABEL, DocStatus, Stacked, useStockScreen } from './stock-ui';
@@ -178,8 +180,14 @@ export function ReceiptDialog({
       onClose={onClose}
       size="xl"
       title={<RecordDialogTitle title={copy(opening ? 'Opening balance' : 'Receive stock')} />}
+      description={copy(
+        opening
+          ? 'Record the stock you had before using Inventory. Recorded once per item.'
+          : 'Record goods received from a supplier. Stock increases when you save.',
+      )}
       footer={
         <RecordDialogFooter
+          outlineCancel
           onClose={onClose}
           onSave={() => void save()}
           saving={saving}
@@ -202,44 +210,36 @@ export function ReceiptDialog({
             {copy('Import')}
           </DButton>
         ) : null}
-        <RecordPanel>
-          <RecordSectionLabel>{copy('Document context')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <LocationAndDate
-              location={location}
-              date={date}
-              dateLabel={copy(opening ? 'Balance date' : 'Received on')}
-              onLocation={(id) => {
-                setLocation(id);
-                if (!initialRow) setLines([emptyLine()]);
-              }}
-              onDate={setDate}
-            />
-            {opening ? null : (
-              <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
-            )}
-          </div>
-        </RecordPanel>
-        {opening ? (
-          <DInfoNote variant="info">
-            {copy(
-              'Each item gets one opening balance per location. Items that already have one are not listed here; change their quantity with an adjustment.',
-            )}
-          </DInfoNote>
-        ) : null}
-        <RecordPanel padded={false}>
-          <RecordPanelHeader title={copy('Items')} count={lines.length} />
-          <RecordPanelBody>
-            <DocumentLines
-              lines={lines}
-              items={items}
-              profiles={profiles}
-              priced={canReadCost}
-              measured={!opening}
-              onChange={setLines}
-            />
-          </RecordPanelBody>
-        </RecordPanel>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {opening ? null : (
+            <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
+          )}
+          <LocationAndDate
+            location={location}
+            date={date}
+            dateLabel={copy(opening ? 'Balance date' : 'Received on')}
+            onLocation={(id) => {
+              setLocation(id);
+              if (!initialRow) setLines([emptyLine()]);
+            }}
+            onDate={setDate}
+          />
+        </div>
+        <DocumentLines
+          lines={lines}
+          items={items}
+          profiles={profiles}
+          priced={canReadCost}
+          measured={!opening}
+          onChange={setLines}
+        />
+        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+          {copy(
+            opening
+              ? 'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.'
+              : 'Receipts are recorded manually and do not use a purchase order. Units can be chosen as agreed on the document.',
+          )}
+        </p>
         {canReadCost ? null : (
           <DInfoNote variant="info">
             {copy(
@@ -260,6 +260,7 @@ export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: ()
   const saved = useDocumentSaved();
   const [location, setLocation] = useState(screen.locationId);
   const [date, setDate] = useState(() => businessToday(businessTimezone));
+  const [direction, setDirection] = useState<'IN' | 'OUT'>('IN');
   const [reason, setReason] = useState<StockAdjustmentReason | null>(null);
   const [reasonMissing, setReasonMissing] = useState(false);
   const [note, setNote] = useState('');
@@ -282,7 +283,7 @@ export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: ()
       await ledger.createAdjustment({
         sellingLocationId: location,
         documentDate: date,
-        direction: 'OUT',
+        direction,
         reason,
         ...(note.trim() ? { note: note.trim() } : {}),
         lines: lineInputs(lines, profiles, { priced: false, measured: false }),
@@ -322,10 +323,12 @@ export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: ()
     <DDialog
       open={open}
       onClose={onClose}
-      size="lg"
-      title={<RecordDialogTitle title={copy('Adjust stock')} />}
+      size="xl"
+      title={<RecordDialogTitle title={copy('Stock adjustment')} />}
+      description={copy('Add or remove stock without a price. The value follows the current cost.')}
       footer={
         <RecordDialogFooter
+          outlineCancel
           onClose={onClose}
           onSave={() => void save()}
           saving={saving}
@@ -335,63 +338,63 @@ export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: ()
       }
     >
       <div className="space-y-4">
-        <RecordPanel>
-          <RecordSectionLabel>{copy('Document context')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <LocationAndDate
-              location={location}
-              date={date}
-              dateLabel={copy('Date')}
-              onLocation={(id) => {
-                setLocation(id);
-                setLines([emptyLine()]);
-              }}
-              onDate={setDate}
-            />
-          </div>
-        </RecordPanel>
-        <RecordPanel>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <DSelect
-              label={copy('Reason')}
-              value={reason}
-              error={reasonMissing && !reason ? copy('Choose a reason.') : undefined}
-              options={[
-                { value: 'DAMAGED', label: copy('Damaged') },
-                { value: 'LOST', label: copy('Lost') },
-                { value: 'INTERNAL_USE', label: copy('Internal use') },
-                { value: 'CORRECTION', label: copy('Correction') },
-              ]}
-              onValueChange={(value) =>
-                setReason(value === null ? null : (value as StockAdjustmentReason))
-              }
-            />
-          </div>
-          <div className="mt-3">
-            <DTextarea
-              label={copy('Note')}
-              value={note}
-              maxLength={500}
-              onChange={setNote}
-              placeholder={copy('For example: Tube leaked when opened')}
-            />
-          </div>
-        </RecordPanel>
-        <RecordPanel padded={false}>
-          <RecordPanelHeader title={copy('Items')} count={lines.length} />
-          <RecordPanelBody>
-            <DocumentLines
-              lines={lines}
-              items={stock.data?.items ?? []}
-              profiles={profiles}
-              priced={false}
-              onChange={setLines}
-            />
-          </RecordPanelBody>
-        </RecordPanel>
-        <DInfoNote variant="warning">
-          {copy('An adjustment cannot take stock below zero. Only sales may go below zero.')}
-        </DInfoNote>
+        <DTabs
+          defaultValue="IN"
+          value={direction}
+          onValueChange={(value) => setDirection(value as 'IN' | 'OUT')}
+        >
+          <DTabsList>
+            <DTabsTrigger value="IN">{copy('Add')}</DTabsTrigger>
+            <DTabsTrigger value="OUT">{copy('Reduce')}</DTabsTrigger>
+          </DTabsList>
+        </DTabs>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <DSelect
+            label={copy('Reason')}
+            value={reason}
+            searchable
+            error={reasonMissing && !reason ? copy('Choose a reason.') : undefined}
+            options={[
+              { value: 'DAMAGED', label: copy('Damaged') },
+              { value: 'LOST', label: copy('Lost') },
+              { value: 'INTERNAL_USE', label: copy('Internal use') },
+              { value: 'CORRECTION', label: copy('Correction') },
+            ]}
+            onValueChange={(value) =>
+              setReason(value === null ? null : (value as StockAdjustmentReason))
+            }
+          />
+          <LocationAndDate
+            location={location}
+            date={date}
+            dateLabel={copy('Date')}
+            onLocation={(id) => {
+              setLocation(id);
+              setLines([emptyLine()]);
+            }}
+            onDate={setDate}
+          />
+        </div>
+        <DocumentLines
+          lines={lines}
+          items={stock.data?.items ?? []}
+          profiles={profiles}
+          priced={false}
+          showStock
+          onChange={setLines}
+        />
+        <DTextarea
+          label={copy('Note')}
+          value={note}
+          maxLength={500}
+          onChange={setNote}
+          placeholder={copy('For example: Tube leaked when opened')}
+        />
+        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+          {copy(
+            'Added stock is valued at the current average cost, so the cost does not change. A reduction cannot take stock below zero.',
+          )}
+        </p>
       </div>
     </DDialog>
   );
@@ -405,13 +408,15 @@ export function StockDocumentDialog({
   documentId,
   mode,
   onClose,
+  onCompletePrice,
 }: {
   documentId: string | null;
   mode: 'complete' | 'view';
   onClose: () => void;
+  /** Offered in the read-only view of a document still waiting for price. */
+  onCompletePrice?: (() => void) | undefined;
 }) {
-  const { copy, locale, ledger, canReadCost, money, formatDateTime, formatDateOnly } =
-    useStockScreen();
+  const { copy, ledger, canReadCost, money, formatDateTime, formatDateOnly } = useStockScreen();
   const { showToast } = useToast();
   const saved = useDocumentSaved();
   const [prices, setPrices] = useState<Record<string, string>>({});
@@ -472,6 +477,27 @@ export function StockDocumentDialog({
     }
   };
 
+  const printDocument = (current: StockDocument) =>
+    printPage(
+      `${current.number} \u00b7 ${copy(DOCUMENT_LABEL[current.type])}`,
+      `<h1>${escapeHtml(`${current.number} \u00b7 ${copy(DOCUMENT_LABEL[current.type])}`)}</h1>
+       <p>${escapeHtml(`${current.sellingLocationName} \u00b7 ${current.documentDate ? formatDateOnly(current.documentDate) : ''}`)}</p>
+       ${printTable(
+         [
+           { label: copy('Item') },
+           { label: copy('Quantity'), numeric: true },
+           { label: copy('Unit of measure') },
+           ...(canReadCost ? [{ label: copy('Total'), numeric: true }] : []),
+         ],
+         (current.lines ?? []).map((line) => [
+           [line.itemName, line.variantName].filter(Boolean).join(' \u00b7 '),
+           line.quantity,
+           line.unitName,
+           ...(canReadCost ? [line.value ? money(line.value) : '\u2014'] : []),
+         ]),
+       )}`,
+    );
+
   const dateLabel =
     doc?.type === 'OPENING_BALANCE'
       ? 'Balance date'
@@ -486,17 +512,27 @@ export function StockDocumentDialog({
         size="xl"
         title={
           <RecordDialogTitle
-            title={complete ? copy('Complete price') : doc ? copy(DOCUMENT_LABEL[doc.type]) : ''}
+            title={
+              doc
+                ? `${doc.number} \u00b7 ${complete ? copy('Complete price') : copy(DOCUMENT_LABEL[doc.type])}`
+                : ''
+            }
           >
-            {doc ? (
-              <>
-                <span className="font-mono text-sm text-[var(--color-text-muted)]">
-                  {doc.number}
-                </span>
-                <DocStatus value={doc.status} />
-              </>
-            ) : null}
+            {doc ? <DocStatus value={doc.status === 'POSTED' ? 'SAVED' : doc.status} /> : null}
           </RecordDialogTitle>
+        }
+        description={
+          doc
+            ? [
+                copy('Recorded by {name}, {date}.', {
+                  name: doc.createdBy.display ?? '',
+                  date: formatDateTime(doc.createdAt),
+                }),
+                doc.status === 'WAITING_FOR_PRICE' ? copy('Price not filled in yet.') : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+            : undefined
         }
         footer={
           complete && doc ? (
@@ -509,12 +545,21 @@ export function StockDocumentDialog({
               >
                 {copy('Delete draft')}
               </DButton>
-              <DButton variant="secondary" onClick={onClose} disabled={busy}>
+              <DButton variant="outline" onClick={onClose} disabled={busy}>
                 {copy('Cancel')}
               </DButton>
               <DButton disabled={!allPriced} loading={busy} onClick={() => void post(doc)}>
                 {copy(doc.type === 'OPENING_BALANCE' ? 'Post opening balance' : 'Post receipt')}
               </DButton>
+            </div>
+          ) : doc ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <DButton variant="outline" onClick={onClose}>
+                {copy('Close')}
+              </DButton>
+              {doc.status === 'WAITING_FOR_PRICE' && onCompletePrice ? (
+                <DButton onClick={onCompletePrice}>{copy('Complete price')}</DButton>
+              ) : null}
             </div>
           ) : undefined
         }
@@ -528,57 +573,73 @@ export function StockDocumentDialog({
                 )}
               </DInfoNote>
             ) : null}
-            <RecordPanel>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4">
+              <RecordInfoTile
+                summary
+                icon={<CalendarDays className="size-4" aria-hidden="true" />}
+                label={copy(dateLabel)}
+                value={doc.documentDate ? formatDateOnly(doc.documentDate) : null}
+              />
+              {doc.type === 'RECEIPT' ? (
                 <RecordInfoTile
-                  label={copy('Recorded by')}
-                  value={doc.createdBy.display}
-                  hint={formatDateTime(doc.createdAt)}
+                  summary
+                  icon={<Building2 className="size-4" aria-hidden="true" />}
+                  label={copy('Supplier')}
+                  value={doc.supplier?.name ?? null}
                 />
-                <RecordInfoTile label={copy('Location')} value={doc.sellingLocationName} />
-                {doc.type === 'RECEIPT' ? (
-                  <RecordInfoTile label={copy('Supplier')} value={doc.supplier?.name ?? null} />
-                ) : null}
-                {doc.purchaseOrder ? (
-                  <RecordInfoTile label={copy('Purchase order')} value={doc.purchaseOrder.number} />
-                ) : null}
+              ) : null}
+              {doc.purchaseOrder ? (
                 <RecordInfoTile
-                  label={copy(dateLabel)}
-                  value={doc.documentDate ? formatDateOnly(doc.documentDate) : null}
+                  summary
+                  icon={<FileText className="size-4" aria-hidden="true" />}
+                  label={copy('Purchase order')}
+                  value={doc.purchaseOrder.number}
                 />
-              </div>
-            </RecordPanel>
-            <RecordPanel padded={false}>
-              <RecordPanelHeader title={copy('Items')} count={lines.length} />
-              <RecordPanelBody>
-                <ul className="space-y-3">
-                  {lines.map((line) => {
-                    const price = priceOf(line.id, line.unitPrice);
-                    const perBase = costPerBaseUnitPreview(price, line.quantity, line.baseQuantity);
-                    return (
-                      <li
-                        key={line.id}
-                        className={`grid grid-cols-1 items-start gap-3 rounded-xl border border-[var(--color-border)] p-3 ${canReadCost ? 'sm:grid-cols-[minmax(0,1fr)_10rem_14rem]' : 'sm:grid-cols-[minmax(0,1fr)_10rem]'}`}
-                      >
-                        <Stacked main={line.itemName} sub={line.variantName ?? undefined} />
-                        <RecordInfoTile
-                          label={copy('Quantity')}
-                          value={quantityText(line.quantity, line.unitName, locale)}
-                          hint={
-                            line.factorToBase === '1' && !line.measuredBaseQuantity
-                              ? undefined
-                              : quantityText(
-                                  line.baseQuantity,
-                                  line.baseUnit,
-                                  locale,
-                                  line.approximate && !line.measuredBaseQuantity,
-                                )
-                          }
-                        />
-                        {canReadCost ? (
+              ) : null}
+              <RecordInfoTile
+                summary
+                icon={<MapPin className="size-4" aria-hidden="true" />}
+                label={copy('Location')}
+                value={doc.sellingLocationName}
+              />
+            </div>
+            <OrderLinesTable
+              caption={copy('Items')}
+              toolbar={
+                <DButton
+                  variant="secondary"
+                  leftIcon={<Printer className="size-4" aria-hidden="true" />}
+                  onClick={() => printDocument(doc)}
+                >
+                  {copy('Print document')}
+                </DButton>
+              }
+              columns={[
+                { key: 'item', label: copy('Item') },
+                { key: 'qty', label: copy('Quantity') },
+                { key: 'unit', label: copy('Unit of measure') },
+                ...(canReadCost
+                  ? [
+                      { key: 'price', label: copy('Cost price') },
+                      { key: 'total', label: copy('Total') },
+                    ]
+                  : []),
+              ]}
+              rows={lines.map((line) => {
+                const price = priceOf(line.id, line.unitPrice);
+                const perBase = costPerBaseUnitPreview(price, line.quantity, line.baseQuantity);
+                return {
+                  key: line.id,
+                  cells: [
+                    <Stacked key="item" main={line.itemName} sub={line.variantName ?? undefined} />,
+                    line.quantity,
+                    line.unitName,
+                    ...(canReadCost
+                      ? [
                           complete ? (
                             <DCurrencyInput
-                              label={copy('Price per {unit}', { unit: line.unitName })}
+                              key="price"
+                              aria-label={copy('Price per {unit}', { unit: line.unitName })}
                               value={price}
                               onValueChange={(value) =>
                                 setPrices((current) => ({ ...current, [line.id]: value }))
@@ -590,27 +651,33 @@ export function StockDocumentDialog({
                                   : copy('Fill in the price. Example: 85000')
                               }
                             />
+                          ) : line.unitPrice ? (
+                            money(line.unitPrice)
                           ) : (
-                            <RecordInfoTile
-                              label={copy('Value')}
-                              value={line.value ? money(line.value) : null}
-                              hint={
-                                line.unitCost
-                                  ? `${money(line.unitCost)} / ${line.baseUnit}`
-                                  : undefined
-                              }
-                            />
-                          )
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {doc.note ? (
-                  <p className="mt-3 text-sm text-[var(--color-text-muted)]">{doc.note}</p>
-                ) : null}
-              </RecordPanelBody>
-            </RecordPanel>
+                            '\u2014'
+                          ),
+                          line.value ? money(line.value) : copy('Not filled in'),
+                        ]
+                      : []),
+                  ],
+                };
+              })}
+            />
+            {canReadCost ? (
+              <p className="text-right text-sm font-semibold">
+                {doc.value
+                  ? copy('Total {total}', { total: money(doc.value) })
+                  : copy('Total not calculated')}
+              </p>
+            ) : null}
+            {doc.note ? <p className="text-sm text-[var(--color-text-muted)]">{doc.note}</p> : null}
+            {doc.status === 'WAITING_FOR_PRICE' && !complete ? (
+              <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+                {copy(
+                  'Stock has increased. Value and cost are calculated once the price is filled in.',
+                )}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </DDialog>

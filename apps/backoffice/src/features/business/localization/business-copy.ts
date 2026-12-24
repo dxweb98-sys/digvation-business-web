@@ -10,7 +10,7 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   Locations: { id: 'Lokasi', en: 'Locations' },
   Tax: { id: 'Pajak', en: 'Tax' },
   Numbering: { id: 'Penomoran', en: 'Numbering' },
-  Loyalty: { id: 'Loyalty', en: 'Loyalty' },
+  Loyalty: { id: 'Poin loyalitas', en: 'Loyalty' },
   'Product commission': { id: 'Komisi produk', en: 'Product commission' },
 
   // Shared

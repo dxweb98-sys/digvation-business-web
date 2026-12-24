@@ -9,16 +9,22 @@ import type {
   StockHistoryEntry,
   StockHistoryType,
 } from '../api/stock-ledger-api';
-import { countScope } from './stock-counts-page';
+import { PrintListButton } from './print-list-button';
+import { printList } from './print-page';
 import { documentKeys, StockDocumentDialog } from './stock-document-dialogs';
 import { StockCountDialog } from './stock-count-dialog';
+import { HistorySummaryCards } from './inventory-summaries';
 import { StockShell } from './stock-shell';
-import { DOCUMENT_LABEL, DocStatus, Stacked, useStockScreen } from './stock-ui';
+import { DOCUMENT_LABEL, DocStatus, docStatusLabel, Stacked, useStockScreen } from './stock-ui';
 
-/** Riwayat status: a posted document is Tersimpan, a finished stock count is Selesai. */
+/** Riwayat status: a posted document and a finished stock count both read Selesai. */
 export function historyStatus(entry: Pick<StockHistoryEntry, 'kind' | 'status'>) {
-  if (entry.kind === 'COUNT') return 'POSTED';
+  if (entry.kind === 'COUNT') return 'SAVED';
   return entry.status === 'POSTED' ? 'SAVED' : entry.status;
+}
+
+function historyStatusLabel(entry: Pick<StockHistoryEntry, 'kind' | 'status'>) {
+  return docStatusLabel(historyStatus(entry));
 }
 
 /** Stok › Riwayat (board D1): stok awal, barang masuk, barang keluar, finished stock counts. */
@@ -31,7 +37,8 @@ export function StockDocumentsPage() {
 }
 
 function StockHistory() {
-  const { copy, ledger, can, canReadCost, money, locationId, formatDateOnly } = useStockScreen();
+  const { copy, ledger, can, canReadCost, money, locationId, formatDateOnly, formatDateWithTime } =
+    useStockScreen();
   const [countId, setCountId] = useState<string | null>(null);
   const pagination = usePaginationState({ initialPageSize: 20 });
   const [type, setType] = useState<StockHistoryType | null>(null);
@@ -53,6 +60,11 @@ function StockHistory() {
       }),
     enabled: Boolean(locationId),
   });
+  const summary = useQuery({
+    queryKey: [...documentKeys.all, 'summary', locationId],
+    queryFn: () => ledger.historySummary(locationId),
+    enabled: Boolean(locationId),
+  });
   const canComplete = can('receiveStock') && canReadCost;
   const filter =
     <T,>(set: (value: T) => void) =>
@@ -60,51 +72,43 @@ function StockHistory() {
       pagination.resetPage();
       set(value);
     };
+  /** The document date, with the time it was recorded when Runtime sends it. */
+  const documentStamp = (entry: StockHistoryEntry) =>
+    entry.recordedAt
+      ? formatDateWithTime(entry.date, entry.recordedAt)
+      : formatDateOnly(entry.date);
   const typeLabel = (entry: StockHistoryEntry) =>
     entry.type === 'STOCK_COUNT' ? copy('Stock count') : copy(DOCUMENT_LABEL[entry.type]);
-  const reference = (entry: StockHistoryEntry) =>
-    entry.kind === 'COUNT' ? countScope(entry, copy) : (entry.reference ?? entry.note ?? undefined);
 
   const columns: TableColumn<StockHistoryEntry>[] = [
     {
-      key: 'date',
-      label: copy('Date'),
-      render: (entry) => <span className="whitespace-nowrap">{formatDateOnly(entry.date)}</span>,
+      key: 'document',
+      label: copy('Document'),
+      render: (entry) => <Stacked main={entry.number} sub={documentStamp(entry)} />,
     },
     {
       key: 'type',
       label: copy('Type'),
-      render: (entry) => <Stacked main={typeLabel(entry)} sub={reference(entry)} />,
-    },
-    {
-      key: 'number',
-      label: copy('Number'),
-      render: (entry) => (
-        <span className="whitespace-nowrap font-mono text-xs text-[var(--color-text-muted)]">
-          {entry.number}
-        </span>
-      ),
+      render: (entry) => typeLabel(entry),
     },
     {
       key: 'lines',
-      label: copy('Items'),
-      align: 'right',
-      render: (entry) => <span className="tabular-nums">{entry.lineCount}</span>,
+      label: copy('Contents'),
+      render: (entry) =>
+        entry.firstItemName
+          ? entry.lineCount > 1
+            ? copy('{name} +{count} items', {
+                name: entry.firstItemName,
+                count: String(entry.lineCount - 1),
+              })
+            : entry.firstItemName
+          : copy('{count} items', { count: String(entry.lineCount) }),
     },
     {
       key: 'by',
       label: copy('Recorded by'),
       render: (entry) => (
         <span className="whitespace-nowrap">{entry.recordedBy.display ?? '—'}</span>
-      ),
-    },
-    {
-      key: 'status',
-      label: copy('Status'),
-      render: (entry) => (
-        <span className="whitespace-nowrap">
-          <DocStatus value={historyStatus(entry)} />
-        </span>
       ),
     },
     ...(canReadCost
@@ -115,7 +119,9 @@ function StockHistory() {
             align: 'right' as const,
             render: (entry: StockHistoryEntry) =>
               entry.value ? (
-                <span className="whitespace-nowrap font-medium tabular-nums">
+                <span
+                  className={`whitespace-nowrap ${String(entry.value).startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
+                >
                   {money(entry.value)}
                 </span>
               ) : (
@@ -124,10 +130,20 @@ function StockHistory() {
           },
         ]
       : []),
+    {
+      key: 'status',
+      label: copy('Status'),
+      render: (entry) => (
+        <span className="whitespace-nowrap">
+          <DocStatus value={historyStatus(entry)} />
+        </span>
+      ),
+    },
   ];
 
   return (
-    <>
+    <div className="space-y-4">
+      <HistorySummaryCards summary={summary.data} loading={summary.isLoading} />
       {history.isError ? (
         <DConnectionError
           title={copy('Could not load stock documents.')}
@@ -145,6 +161,32 @@ function StockHistory() {
           searchPlaceholder={copy('Search number or reference...')}
           searchValue={search}
           onSearchChange={filter(setSearch)}
+          headerActions={
+            <PrintListButton
+              disabled={!history.data?.items.length}
+              onPrint={() =>
+                printList(
+                  copy('Stock documents'),
+                  [
+                    { label: copy('Document') },
+                    { label: copy('Type') },
+                    { label: copy('Contents') },
+                    { label: copy('Recorded by') },
+                    ...(canReadCost ? [{ label: copy('Value'), numeric: true }] : []),
+                    { label: copy('Status') },
+                  ],
+                  (history.data?.items ?? []).map((entry) => [
+                    `${entry.number} · ${documentStamp(entry)}`,
+                    typeLabel(entry),
+                    entry.firstItemName ?? String(entry.lineCount),
+                    entry.recordedBy.display ?? '—',
+                    ...(canReadCost ? [entry.value ? money(entry.value) : '—'] : []),
+                    copy(historyStatusLabel(entry)),
+                  ]),
+                )
+              }
+            />
+          }
           filters={
             <>
               <DSelectFilter
@@ -208,8 +250,11 @@ function StockHistory() {
         documentId={open?.id ?? null}
         mode={open?.mode ?? 'view'}
         onClose={() => setOpen(null)}
+        onCompletePrice={
+          canComplete && open ? () => setOpen({ id: open.id, mode: 'complete' }) : undefined
+        }
       />
       <StockCountDialog countId={countId} onClose={() => setCountId(null)} />
-    </>
+    </div>
   );
 }

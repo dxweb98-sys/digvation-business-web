@@ -12,26 +12,21 @@ import {
   type TableColumn,
 } from '@digvation/ui';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ClipboardCheck } from 'lucide-react';
+import { CalendarDays, Layers, MapPin, Printer, Wallet } from 'lucide-react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import { isSessionExpiredError, useBackofficeAuth } from '../../../auth/backoffice-auth-context';
-import {
-  RecordDialogTitle,
-  RecordInfoTile,
-  RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
-} from '../../../shared/ui/record-dialog';
+import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
+import { RecordDialogTitle, RecordInfoTile } from '../../../shared/ui/record-dialog';
 import type { StockProfile } from '../api/inventory-api';
 import type { StockCount, StockCountLine } from '../api/stock-ledger-api';
 import { inventoryFailure } from '../model/inventory-errors';
 import { lineUnitOptions, quantityText, unitChoice } from '../model/stock-quantity';
-import { isStockDecimal } from '../model/stock-units';
+import { formatQuantity, isStockDecimal } from '../model/stock-units';
 import { profileKey } from './document-lines';
+import { escapeHtml, printPage, printTable } from './print-page';
 import { countKeys, countScope } from './stock-counts-page';
 import { stockKeys } from './stock-page';
-import { DocStatus, itemLabel, Stacked, useStockScreen } from './stock-ui';
+import { CountStatus, itemLabel, Stacked, useStockScreen } from './stock-ui';
 
 const negate = (value: string) =>
   value.startsWith('-') ? value.slice(1) : value === '0' ? value : `-${value}`;
@@ -41,55 +36,18 @@ export function countersOf(lines: readonly StockCountLine[]) {
   return [...new Set(lines.flatMap((l) => (l.countedBy?.display ? [l.countedBy.display] : [])))];
 }
 
-/** 1 Hitung stok › 2 Periksa selisih › 3 Selesaikan (decision 26). */
-function CountSteps({ step }: { step: 1 | 2 | 3 }) {
-  const { copy } = useStockScreen();
-  const steps = [copy('Count'), copy('Check the difference'), copy('Complete')];
-  return (
-    <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label={copy('Stock count')}>
-      {steps.map((label, index) => {
-        const number = index + 1;
-        const current = number === step;
-        const done = number < step;
-        return (
-          <li key={label} className="flex items-center gap-2">
-            <span
-              aria-current={current ? 'step' : undefined}
-              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 font-medium ${
-                current
-                  ? 'border-[var(--color-brand)] text-[var(--color-brand)]'
-                  : done
-                    ? 'border-[var(--color-border)] text-[var(--color-text)]'
-                    : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
-              }`}
-            >
-              <span className="tabular-nums">{number}</span>
-              {label}
-            </span>
-            {number < steps.length ? (
-              <span aria-hidden="true" className="text-[var(--color-text-muted)]">
-                ›
-              </span>
-            ) : null}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 /** Closes the count dialog; set by StockCountDialog for every step. */
 const CountClose = createContext<() => void>(() => undefined);
 
 /** The count dialog (Draft 9.2): full size over Hitung stok, steps inside, actions in the footer. */
 function CountShell({
   count,
-  step,
+  description,
   actions,
   children,
 }: {
   count: StockCount | undefined;
-  step?: 1 | 2 | 3 | undefined;
+  description?: string | undefined;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -99,27 +57,26 @@ function CountShell({
     <DDialog
       open
       onClose={onClose}
-      size="full"
+      size="xl"
       title={
-        <RecordDialogTitle title={`${copy('Stock count')} ${count?.number ?? ''}`.trim()}>
-          {count ? <DocStatus value={count.status} /> : null}
+        <RecordDialogTitle
+          title={count ? `${count.number} \u00b7 ${copy('Stock count')}` : copy('Stock count')}
+        >
+          {count ? <CountStatus count={count} /> : null}
         </RecordDialogTitle>
       }
-      description={count ? `${count.sellingLocationName} · ${countScope(count, copy)}` : undefined}
+      description={description}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           {actions ?? (
-            <DButton variant="secondary" onClick={onClose}>
+            <DButton variant="outline" onClick={onClose}>
               {copy('Close')}
             </DButton>
           )}
         </div>
       }
     >
-      <div className="space-y-4">
-        {step ? <CountSteps step={step} /> : null}
-        {children}
-      </div>
+      <div className="space-y-4">{children}</div>
     </DDialog>
   );
 }
@@ -213,18 +170,28 @@ export function StockCountDialog({
   );
 }
 
+/** The count sheet: item and an empty cell to write the counted amount on. */
+function printSheet(count: StockCount, lines: readonly StockCountLine[]) {
+  const title = `${count.number} \u00b7 Stock count`;
+  printPage(
+    title,
+    `<h1>${escapeHtml(title)}</h1>${printTable(
+      [{ label: 'Item' }, { label: 'Counted', numeric: true }, { label: 'Unit' }],
+      lines.map((l) => [itemLabel(l), '', l.baseUnit]),
+    )}`,
+  );
+}
+
 function CountDialogBody({ countId, onClose }: { countId: string; onClose: () => void }) {
   const [reviewStep, setReviewStep] = useState(false);
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { session } = useBackofficeAuth();
   const screen = useStockScreen();
   const { copy, locale, ledger, inventory, can, canReadCost, money, formatDateTime, formatDate } =
     screen;
   const [confirm, setConfirm] = useState<'post' | 'cancel' | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingSaves, setPendingSaves] = useState(0);
-  const [search, setSearch] = useState('');
   const reviewing = reviewStep && can('postStockCount');
   const count = useQuery({
     queryKey: [...countKeys.all, 'detail', countId],
@@ -340,8 +307,7 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
 
   // ---- Counting (C2): blind, system quantities never shown ----
   if ((current.status === 'COUNTING' || current.status === 'DRAFT') && !reviewing) {
-    const term = search.trim().toLowerCase();
-    const rows = term ? lines.filter((l) => itemLabel(l).toLowerCase().includes(term)) : lines;
+    const rows = lines;
     const counting = current.status === 'COUNTING' && can('countStock');
     const columns: TableColumn<StockCountLine>[] = [
       {
@@ -368,16 +334,15 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
           ),
       },
       {
-        key: 'time',
-        label: copy('Counted at'),
+        key: 'state',
+        label: copy('Status'),
         render: (l) =>
           l.countedAt ? (
-            <span className="whitespace-nowrap">{formatDateTime(l.countedAt)}</span>
+            <span>{copy('Counted')}</span>
           ) : (
-            <span className="text-[var(--color-text-muted)]">{copy('Not counted yet')}</span>
+            <span className="text-[var(--color-danger)]">{copy('Not counted yet')}</span>
           ),
       },
-      { key: 'by', label: copy('Counted by'), render: (l) => l.countedBy?.display ?? '—' },
     ];
     const finish = () => {
       showToast({
@@ -394,45 +359,66 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
     return (
       <CountShell
         count={current}
-        step={1}
+        description={copy('Counting. System quantities are hidden so the count stays honest.')}
         actions={
           <>
             {cancelAction}
+            <DButton variant="outline" onClick={onClose}>
+              {copy('Save for now')}
+            </DButton>
             {counting || (current.status === 'COUNTING' && can('postStockCount')) ? (
-              <DButton
-                disabled={pendingSaves > 0}
-                leftIcon={<ClipboardCheck className="size-4" />}
-                onClick={finish}
-              >
+              <DButton disabled={pendingSaves > 0} onClick={finish}>
                 {copy('Finish counting')}
               </DButton>
             ) : null}
           </>
         }
       >
-        <DInfoNote variant="info" title={copy('System quantities are hidden while counting')}>
-          {copy(
-            'Selling continues. Each item is compared with its balance at the time it was counted, so a sale after counting does not create a false difference.',
-          )}
-        </DInfoNote>
-        <DInfoNote variant="warning">
-          {copy('Items without opening stock are not counted. Fill in their opening stock first.')}
-        </DInfoNote>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <RecordInfoTile
+            summary
+            icon={<CalendarDays className="size-4" aria-hidden="true" />}
+            label={copy('Date')}
+            value={formatDate(current.createdAt)}
+          />
+          <RecordInfoTile
+            summary
+            icon={<Layers className="size-4" aria-hidden="true" />}
+            label={copy('Scope')}
+            value={countScope(current, copy)}
+          />
+          <RecordInfoTile
+            summary
+            icon={<MapPin className="size-4" aria-hidden="true" />}
+            label={copy('Location')}
+            value={current.sellingLocationName}
+          />
+        </div>
         <DDataTable
           columns={columns}
           data={rows}
           rowKey="id"
-          searchable
-          searchPlaceholder={copy('Search item...')}
-          searchValue={search}
-          onSearchChange={setSearch}
+          headerActions={
+            <DButton
+              variant="secondary"
+              leftIcon={<Printer className="size-4" aria-hidden="true" />}
+              onClick={() => printSheet(current, lines)}
+            >
+              {copy('Print count sheet')}
+            </DButton>
+          }
           emptyMessage={copy('No matching items found.')}
         />
-        <p className="text-xs text-[var(--color-text-muted)]">
-          {copy('{counted} of {total} items counted. Saved automatically.', {
+        <p className="text-right text-sm font-semibold">
+          {copy('{counted} of {total} items counted', {
             counted: current.countedCount,
             total: current.lineCount,
           })}
+        </p>
+        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+          {copy(
+            'Save any time and continue later. Quantities are saved as you enter them. Items without opening stock are not counted. Selling continues; each item is compared with its balance at the moment it was counted. The difference appears when you review.',
+          )}
         </p>
         {dialogs}
       </CountShell>
@@ -443,7 +429,7 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
   const shown = current.status === 'COUNTING' ? review.data : current;
   if (current.status === 'COUNTING' && !shown)
     return (
-      <CountShell count={current} step={2}>
+      <CountShell count={current}>
         {review.isError ? (
           <DConnectionError onRetry={() => void review.refetch()} isRetrying={review.isFetching} />
         ) : (
@@ -459,54 +445,45 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
     (l) =>
       l.varianceQuantity && l.varianceQuantity !== '0' && !/^-?0(\.0+)?$/.test(l.varianceQuantity),
   ).length;
-  const signed = (value: string, unit: string) => {
-    const zero = /^-?0(\.0+)?$/.test(value);
-    return `${zero ? '' : value.startsWith('-') ? '−' : '+'}${quantityText(value.replace(/^-/, ''), unit, locale)}`;
-  };
+  const signedQuantity = (value: string) =>
+    `${value.startsWith('-') ? '−' : '+'}${formatQuantity(value.replace(/^-/, ''), locale)}`;
+  const plainQuantity = (value: string | null | undefined) =>
+    value ? formatQuantity(value, locale) : '—';
   const columns: TableColumn<StockCountLine>[] = [
     {
       key: 'item',
       label: copy('Item'),
-      render: (l) => <span className="font-medium">{itemLabel(l)}</span>,
-    },
-    {
-      key: 'time',
-      label: copy('Counted at'),
-      render: (l) => (
-        <span className="whitespace-nowrap">{l.countedAt ? formatDateTime(l.countedAt) : '—'}</span>
-      ),
+      render: (l) => itemLabel(l),
     },
     {
       key: 'system',
-      label: copy('System at count time'),
-      align: 'right',
-      render: (l) => (
-        <span className="tabular-nums">
-          {l.systemQuantity ? quantityText(l.systemQuantity, l.baseUnit, locale) : '—'}
-        </span>
-      ),
+      label: copy('System'),
+      render: (l) => <span className="tabular-nums">{plainQuantity(l.systemQuantity)}</span>,
     },
     {
       key: 'counted',
-      label: copy('Counted'),
-      align: 'right',
-      render: (l) => (
-        <span className="tabular-nums">
-          {l.countedQuantity ? quantityText(l.countedQuantity, l.baseUnit, locale) : '—'}
-        </span>
-      ),
+      label: copy('Count quantity'),
+      render: (l) => <span className="tabular-nums">{plainQuantity(l.countedQuantity)}</span>,
+    },
+    {
+      key: 'unit',
+      label: copy('Unit of measure'),
+      render: (l) => l.baseUnit,
     },
     {
       key: 'variance',
       label: copy('Difference'),
-      align: 'right',
       render: (l) =>
         l.varianceQuantity ? (
-          <span
-            className={`font-semibold tabular-nums ${/^-?0(\.0+)?$/.test(l.varianceQuantity) ? '' : l.varianceQuantity.startsWith('-') ? 'text-[var(--color-danger)]' : 'text-[var(--color-success)]'}`}
-          >
-            {signed(l.varianceQuantity, l.baseUnit)}
-          </span>
+          /^-?0(\.0+)?$/.test(l.varianceQuantity) ? (
+            copy('Match')
+          ) : (
+            <span
+              className={`tabular-nums ${l.varianceQuantity.startsWith('-') ? 'text-[var(--color-danger)]' : 'text-[var(--color-success)]'}`}
+            >
+              {signedQuantity(l.varianceQuantity)}
+            </span>
+          )
         ) : (
           '—'
         ),
@@ -516,10 +493,74 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
           {
             key: 'value',
             label: copy('Difference value'),
-            align: 'right' as const,
             render: (l: StockCountLine) =>
               l.varianceValue ? (
-                <span className="tabular-nums">{money(l.varianceValue)}</span>
+                <span
+                  className={`tabular-nums ${l.varianceValue.startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
+                >
+                  {money(l.varianceValue)}
+                </span>
+              ) : (
+                '—'
+              ),
+          },
+        ]
+      : []),
+  ];
+  const usedText = 'font-medium tabular-nums text-[var(--color-danger)]';
+  const periodicColumns: TableColumn<StockCountLine>[] = [
+    {
+      key: 'item',
+      label: copy('Item'),
+      render: (l) => (
+        <Stacked
+          main={itemLabel(l)}
+          sub={
+            l.periodic?.since
+              ? copy('Last counted {date}', {
+                  date: formatDate(new Date(l.periodic.since), { dateStyle: 'medium' }),
+                })
+              : undefined
+          }
+        />
+      ),
+    },
+    {
+      key: 'opening',
+      label: copy('Opening stock'),
+      render: (l) => (l.periodic ? quantityText(l.periodic.opening, l.baseUnit, locale) : '—'),
+    },
+    {
+      key: 'received',
+      label: copy('Stock received'),
+      render: (l) => (l.periodic ? quantityText(l.periodic.received, l.baseUnit, locale) : '—'),
+    },
+    {
+      key: 'counted',
+      label: copy('Count result'),
+      render: (l) =>
+        l.countedQuantity ? quantityText(l.countedQuantity, l.baseUnit, locale) : '—',
+    },
+    {
+      key: 'used',
+      label: copy('Used'),
+      render: (l) =>
+        l.varianceQuantity ? (
+          <span className={usedText}>
+            {quantityText(negate(l.varianceQuantity), l.baseUnit, locale)}
+          </span>
+        ) : (
+          '—'
+        ),
+    },
+    ...(canReadCost
+      ? [
+          {
+            key: 'usedValue',
+            label: copy('Value used'),
+            render: (l: StockCountLine) =>
+              l.varianceValue ? (
+                <span className={usedText}>{money(negate(l.varianceValue))}</span>
               ) : (
                 '—'
               ),
@@ -531,41 +572,52 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
   return (
     <CountShell
       count={current}
-      step={posted ? 3 : current.status === 'COUNTING' ? 2 : undefined}
+      description={
+        posted
+          ? copy('Posted by {name}, {date}.', {
+              name: current.postedBy?.display ?? '',
+              date: current.postedAt ? formatDateTime(current.postedAt) : '',
+            })
+          : copy('Reviewed. Counted by {name}. {count} items differ.', {
+              name: counters,
+              count: String(differences),
+            })
+      }
       actions={
-        current.status === 'COUNTING' && can('postStockCount') ? (
-          <>
-            {can('countStock') ? (
-              <DButton variant="secondary" onClick={() => setReviewStep(false)}>
-                {copy('Back to counting')}
-              </DButton>
-            ) : null}
-            <DButton
-              leftIcon={<CheckCircle2 className="size-4" />}
-              onClick={() => setConfirm('post')}
-            >
-              {copy('Post stock count')}
-            </DButton>
-          </>
-        ) : null
+        <>
+          <DButton variant="outline" onClick={onClose}>
+            {copy('Close')}
+          </DButton>
+          {current.status === 'COUNTING' && can('postStockCount') ? (
+            <>
+              {can('countStock') ? (
+                <DButton variant="secondary" onClick={() => setReviewStep(false)}>
+                  {copy('Back to counting')}
+                </DButton>
+              ) : null}
+              <DButton onClick={() => setConfirm('post')}>{copy('Post differences')}</DButton>
+            </>
+          ) : null}
+        </>
       }
     >
-      <div
-        className={`grid grid-cols-2 gap-3 ${canReadCost ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
-      >
-        <RecordInfoTile label={copy('Counted by')} value={counters} />
+      <div className="grid gap-4 sm:grid-cols-3">
         <RecordInfoTile
-          label={posted ? copy('Posted by') : copy('Will be posted by')}
-          value={posted ? current.postedBy?.display : session?.identity.displayName}
-          hint={posted && current.postedAt ? formatDateTime(current.postedAt) : undefined}
+          summary
+          icon={<CalendarDays className="size-4" aria-hidden="true" />}
+          label={copy('Date')}
+          value={formatDate(current.createdAt)}
         />
         <RecordInfoTile
-          label={copy('Items with a difference')}
-          value={String(differences)}
-          tone={differences ? 'warning' : undefined}
+          summary
+          icon={<Layers className="size-4" aria-hidden="true" />}
+          label={copy('Scope')}
+          value={countScope(current, copy)}
         />
         {canReadCost && shown?.varianceValue !== undefined ? (
           <RecordInfoTile
+            summary
+            icon={<Wallet className="size-4" aria-hidden="true" />}
             label={copy('Total difference value')}
             value={shown.varianceValue ? money(shown.varianceValue) : null}
             tone={shown.varianceValue?.startsWith('-') ? 'danger' : undefined}
@@ -579,68 +631,47 @@ function CountDialogBody({ countId, onClose }: { countId: string; onClose: () =>
           )}
         </DInfoNote>
       ) : null}
-      <RecordPanel padded={false}>
-        <RecordPanelHeader title={copy('Per transaction items')} count={perTransaction.length} />
-        <DDataTable
-          columns={columns}
-          data={perTransaction}
-          rowKey="id"
-          emptyMessage={copy('No item counted.')}
-        />
-      </RecordPanel>
+      <DDataTable
+        columns={columns}
+        data={perTransaction}
+        rowKey="id"
+        emptyMessage={copy('No item counted.')}
+        headerActions={
+          <DButton
+            variant="secondary"
+            leftIcon={<Printer className="size-4" aria-hidden="true" />}
+            onClick={() => printSheet(current, shownLines)}
+          >
+            {copy('Print count sheet')}
+          </DButton>
+        }
+      />
+      <p className="text-right text-sm font-semibold">
+        {differences
+          ? copy('{count} items differ', { count: String(differences) })
+          : copy('No differences')}
+      </p>
       {periodic.length ? (
-        <RecordPanel padded={false}>
-          <RecordPanelHeader title={copy('Periodic items')} count={periodic.length} />
-          <RecordPanelBody className="space-y-3">
-            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-              {copy(
-                'Usage for the period = opening + received − counted. It is recorded as Periodic usage when you post.',
-              )}
-            </p>
-            {periodic.map((l) => {
-              const p = l.periodic!;
-              const usage = l.varianceQuantity ? negate(l.varianceQuantity) : null;
-              const usageValue = l.varianceValue ? negate(l.varianceValue) : null;
-              return (
-                <div
-                  key={l.id}
-                  className="grid gap-3 rounded-xl border border-[var(--color-border)] p-3 sm:grid-cols-5"
-                >
-                  <Stacked
-                    main={itemLabel(l)}
-                    sub={
-                      p.since
-                        ? copy('Since {date}', {
-                            date: formatDate(new Date(p.since), { dateStyle: 'medium' }),
-                          })
-                        : undefined
-                    }
-                  />
-                  <RecordInfoTile
-                    label={copy('Opening')}
-                    value={quantityText(p.opening, l.baseUnit, locale)}
-                  />
-                  <RecordInfoTile
-                    label={copy('Received')}
-                    value={quantityText(p.received, l.baseUnit, locale)}
-                  />
-                  <RecordInfoTile
-                    label={copy('Counted')}
-                    value={
-                      l.countedQuantity ? quantityText(l.countedQuantity, l.baseUnit, locale) : null
-                    }
-                  />
-                  <RecordInfoTile
-                    label={copy('Usage')}
-                    value={usage ? quantityText(usage, l.baseUnit, locale) : null}
-                    hint={canReadCost && usageValue ? money(usageValue) : undefined}
-                  />
-                </div>
-              );
-            })}
-          </RecordPanelBody>
-        </RecordPanel>
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">{copy('Items already used')}</h3>
+          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+            {copy(
+              'These items are not reduced each time they are used. The amount used is known from this stock count.',
+            )}
+          </p>
+          <DDataTable
+            columns={periodicColumns}
+            data={periodic}
+            rowKey="id"
+            emptyMessage={copy('No item counted.')}
+          />
+        </section>
       ) : null}
+      <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+        {copy(
+          'Posting creates an adjustment for items that differ. A posted count cannot be changed.',
+        )}
+      </p>
       {dialogs}
     </CountShell>
   );

@@ -22,7 +22,7 @@ export interface BusinessProfile {
 export interface BusinessPreferences {
   defaultLocale: 'id-ID' | 'en-US';
   timezone: string;
-  dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD';
+  dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | 'D MMM YYYY';
   timeFormat: 'HH:mm' | 'hh:mm a';
   version: number;
   createdAt: string | null;

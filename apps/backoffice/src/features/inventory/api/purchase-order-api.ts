@@ -16,6 +16,9 @@ import type {
 export type PurchaseOrderStatus =
   'DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED';
 
+export type PurchaseOrderCancelReason =
+  'WRONG_ENTRY' | 'NOT_BUYING' | 'SUPPLIER_UNAVAILABLE' | 'OTHER';
+
 export interface PurchaseOrderLine extends StockItemView {
   id: string;
   position: number;
@@ -43,6 +46,13 @@ export interface PurchaseOrder {
   orderedAt: string | null;
   /** Set when a partly received order was closed with goods still missing. */
   closedShortAt: string | null;
+  /** Set only on a cancelled order: why, who and when. */
+  cancellation: {
+    reason: PurchaseOrderCancelReason;
+    note: string | null;
+    at: string;
+    by: ActorView;
+  } | null;
   note: string | null;
   createdBy: ActorView;
   createdAt: string;
@@ -65,20 +75,41 @@ export interface PurchaseOrderInput {
   lines: (DocumentLineInput & { unitPrice: string })[];
 }
 
+/** Cards above Pesanan pembelian; the values come only with the cost permission. */
+export interface PurchaseOrderSummary {
+  draft: number;
+  waiting: number;
+  partiallyReceived: number;
+  receivedThisMonth: number;
+  outstandingValue?: string;
+  receivedThisMonthValue?: string | null;
+}
+
 const BASE = '/api/v1/inventory/purchase-orders';
 
 export class PurchaseOrderApi {
   constructor(private readonly client: ApiClient) {}
 
-  list(query: { status?: PurchaseOrderStatus; search?: string; limit: number; offset: number }) {
+  list(query: {
+    status?: PurchaseOrderStatus;
+    supplierId?: string;
+    search?: string;
+    limit: number;
+    offset: number;
+  }) {
     return this.client.get<PurchaseOrderPage>(
       `${BASE}?${buildQueryString({
         ...(query.status ? { status: query.status } : {}),
+        ...(query.supplierId ? { supplierId: query.supplierId } : {}),
         ...(query.search ? { search: query.search } : {}),
         limit: query.limit,
         offset: query.offset,
       })}`,
     );
+  }
+
+  summary() {
+    return this.client.get<PurchaseOrderSummary>(`${BASE}/summary`);
   }
 
   get(id: string) {
@@ -104,8 +135,14 @@ export class PurchaseOrderApi {
     return this.transition(order, 'order');
   }
 
-  cancel(order: Pick<PurchaseOrder, 'id' | 'version'>) {
-    return this.transition(order, 'cancel');
+  cancel(
+    order: Pick<PurchaseOrder, 'id' | 'version'>,
+    input: { reason: PurchaseOrderCancelReason; note?: string },
+  ) {
+    return this.client.post<PurchaseOrder>(`${BASE}/${order.id}/cancel`, {
+      expectedVersion: order.version,
+      ...input,
+    });
   }
 
   close(order: Pick<PurchaseOrder, 'id' | 'version'>) {

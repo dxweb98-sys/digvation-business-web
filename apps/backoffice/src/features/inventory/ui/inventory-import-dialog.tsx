@@ -333,6 +333,7 @@ export function InventoryImportDialog({
                 {copy('Download template')}
               </DButton>
               <RecordDialogFooter
+                outlineCancel
                 onClose={onClose}
                 onSave={() => void run(false)}
                 disabled={

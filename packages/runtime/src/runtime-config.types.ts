@@ -27,7 +27,7 @@ export type BusinessFoundation =
   | 'WORKFORCE'
   | 'CUSTOMER_IDENTITY';
 export type BusinessLocale = 'id-ID' | 'en-US';
-export type BusinessDateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD';
+export type BusinessDateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | 'D MMM YYYY';
 export type BusinessTimeFormat = 'HH:mm' | 'hh:mm a';
 
 export interface BrandingConfig {

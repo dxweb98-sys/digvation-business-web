@@ -8,12 +8,16 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Eye, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { BackofficePage, BackofficePageHeader } from '../../../app/layout/backoffice-page';
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
 import type { PurchaseOrder, PurchaseOrderStatus } from '../api/purchase-order-api';
 import { PurchaseOrderDetailDialog } from './purchase-order-detail-dialog';
 import { PurchaseOrderFormDialog } from './purchase-order-form-dialog';
+import { PurchaseOrderSummaryCards } from './inventory-summaries';
+import { PrintListButton } from './print-list-button';
+import { printPurchaseOrderList } from './purchase-order-print';
 import {
   PURCHASE_ORDER_STATUSES,
   purchaseOrderKeys,
@@ -30,7 +34,11 @@ export function PurchaseOrdersPage() {
   const [status, setStatus] = useState<PurchaseOrderStatus | null>(null);
   const [search, setSearch] = useState('');
   const [viewing, setViewing] = useState<string | null>(null);
-  const [editing, setEditing] = useState<PurchaseOrder | 'new' | null>(null);
+  const [params, setParams] = useSearchParams();
+  const presetSupplier = params.get('supplier') ?? undefined;
+  const [editing, setEditing] = useState<PurchaseOrder | 'new' | null>(
+    presetSupplier && can('editPurchaseOrders') ? 'new' : null,
+  );
   const { limit, offset } = pagination.request;
   const q = search.trim();
   const orders = useQuery({
@@ -42,6 +50,10 @@ export function PurchaseOrdersPage() {
         limit,
         offset,
       }),
+  });
+  const summary = useQuery({
+    queryKey: [...purchaseOrderKeys.all, 'summary'],
+    queryFn: () => api.summary(),
   });
   const canCreate = can('editPurchaseOrders');
 
@@ -59,6 +71,7 @@ export function PurchaseOrdersPage() {
     {
       key: 'items',
       label: copy('Items'),
+      align: 'right',
       render: (order) => copy('{count} items', { count: String(order.lines.length) }),
     },
     ...(canReadCost
@@ -66,6 +79,7 @@ export function PurchaseOrdersPage() {
           {
             key: 'total',
             label: copy('Total'),
+            align: 'right' as const,
             render: (order: PurchaseOrder) => (
               <span className="whitespace-nowrap">{order.total ? money(order.total) : '—'}</span>
             ),
@@ -98,6 +112,7 @@ export function PurchaseOrdersPage() {
         }
       />
       <div className="mt-6 space-y-4">
+        <PurchaseOrderSummaryCards summary={summary.data} loading={summary.isLoading} />
         {orders.isError ? (
           <DConnectionError
             title={copy('Could not load purchase orders.')}
@@ -118,6 +133,20 @@ export function PurchaseOrdersPage() {
               pagination.resetPage();
               setSearch(value);
             }}
+            headerActions={
+              <PrintListButton
+                disabled={!orders.data?.items.length}
+                onPrint={() =>
+                  printPurchaseOrderList({
+                    orders: orders.data?.items ?? [],
+                    copy,
+                    money,
+                    formatDate: formatDateOnly,
+                    priced: canReadCost,
+                  })
+                }
+              />
+            }
             filters={
               <DSelectFilter
                 label={copy('Status')}
@@ -169,7 +198,11 @@ export function PurchaseOrdersPage() {
         <PurchaseOrderFormDialog
           key={editing === 'new' ? 'new' : editing.id}
           order={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
+          supplierId={editing === 'new' ? presetSupplier : undefined}
+          onClose={() => {
+            setEditing(null);
+            if (presetSupplier) setParams({}, { replace: true });
+          }}
         />
       ) : null}
     </BackofficePage>

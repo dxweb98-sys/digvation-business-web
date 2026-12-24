@@ -358,7 +358,6 @@ export function CatalogItemDialog({
       ariaLabel={fresh ? copy('Add item') : copy('Edit item')}
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
           <span>{fresh ? copy('Add item') : copy('Edit item')}</span>
           {!fresh && item ? (
             <>

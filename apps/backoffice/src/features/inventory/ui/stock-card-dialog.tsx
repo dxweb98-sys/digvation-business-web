@@ -12,12 +12,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
-import { RecordDialogTitle, RecordInfoTile } from '../../../shared/ui/record-dialog';
+import { RecordDialogTitle } from '../../../shared/ui/record-dialog';
 import type { StockMovement } from '../api/stock-ledger-api';
-import { formatQuantity } from '../model/stock-units';
 import { quantityText } from '../model/stock-quantity';
 import { stockKeys } from './stock-page';
-import { itemLabel, MOVEMENT_LABEL, REASON_LABEL, Stacked, useStockScreen } from './stock-ui';
+import { PrintListButton } from './print-list-button';
+import { printList } from './print-page';
+import { DocStatus, itemLabel, MOVEMENT_LABEL, Stacked, useStockScreen } from './stock-ui';
 
 /**
  * Riwayat barang (board L2, Draft 9.2): a full-size dialog over the page that opened it, with
@@ -34,10 +35,10 @@ export function StockCardDialog({
 }
 
 function StockCard({ profileId, onClose }: { profileId: string; onClose: () => void }) {
-  const { copy, locale, ledger, canReadCost, money, locationId, locationName, formatDateTime } =
-    useStockScreen();
+  const { copy, locale, ledger, canReadCost, locationId, formatDate } = useStockScreen();
   const pagination = usePaginationState({ initialPageSize: 20 });
   const [movementType, setMovementType] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const stock = useQuery({
     queryKey: stockKeys.list(locationId),
     queryFn: () => ledger.listStock(locationId),
@@ -60,90 +61,74 @@ function StockCard({ profileId, onClose }: { profileId: string; onClose: () => v
   const base = card.data?.baseUnit ?? row?.baseUnit ?? '';
   const firstBelowZero = card.data?.firstBelowZero ?? null;
   const below = Boolean(row?.quantity.startsWith('-'));
+  const query = search.trim().toLowerCase();
   const movements = (card.data?.items ?? []).filter(
-    (movement) => !movementType || movement.type === movementType,
+    (movement) =>
+      (!movementType || movement.type === movementType) &&
+      (!query || movement.sourceNumber.toLowerCase().includes(query)),
   );
-  const signed = (value: string) =>
-    `${value.startsWith('-') ? '−' : '+'}${formatQuantity(value.replace(/^-/, ''), locale)} ${base}`;
+  /** A receipt whose price is still empty has moved stock but is not valued yet. */
+  const statusOf = (movement: StockMovement) =>
+    canReadCost && movement.type === 'RECEIPT' && !movement.unitCost
+      ? 'WAITING_FOR_PRICE'
+      : 'SAVED';
 
+  const quantityCell = (value: string | null) =>
+    value === null ? (
+      '—'
+    ) : (
+      <span className="whitespace-nowrap tabular-nums">{quantityText(value, base, locale)}</span>
+    );
   const columns: TableColumn<StockMovement>[] = [
     {
-      key: 'time',
-      label: copy('Time'),
-      render: (m) => <span className="whitespace-nowrap">{formatDateTime(m.occurredAt)}</span>,
+      key: 'document',
+      label: copy('Document'),
+      render: (m) => <Stacked main={m.sourceNumber} sub={formatDate(m.occurredAt)} />,
     },
     {
       key: 'type',
-      label: copy('Movement'),
+      label: copy('Type'),
       render: (m) => (
         <span className="whitespace-nowrap">{copy(MOVEMENT_LABEL[m.type] ?? m.type)}</span>
       ),
     },
     {
-      key: 'source',
-      label: copy('Source'),
-      render: (m) => (
-        <Stacked
-          main={<span className="font-mono text-xs">{m.sourceNumber}</span>}
-          sub={
-            [m.reason ? copy(REASON_LABEL[m.reason] ?? m.reason) : null, m.note]
-              .filter(Boolean)
-              .join(' · ') || undefined
-          }
-        />
-      ),
+      key: 'in',
+      label: copy('In'),
+      render: (m) => quantityCell(m.quantity.startsWith('-') ? null : m.quantity),
     },
     {
-      key: 'actor',
-      label: copy('Recorded by'),
-      render: (m) => <span className="whitespace-nowrap">{m.actor.display ?? '—'}</span>,
-    },
-    {
-      key: 'change',
-      label: copy('In / out'),
-      align: 'right',
-      render: (m) => (
-        <span
-          className={`font-semibold tabular-nums whitespace-nowrap ${m.quantity.startsWith('-') ? 'text-[var(--color-danger)]' : 'text-[var(--color-success)]'}`}
-        >
-          {signed(m.quantity)}
-        </span>
-      ),
+      key: 'out',
+      label: copy('Out'),
+      render: (m) => quantityCell(m.quantity.startsWith('-') ? m.quantity.slice(1) : null),
     },
     {
       key: 'balance',
       label: copy('Balance'),
-      align: 'right',
       render: (m) => (
-        <span className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+          <span
+            className={`tabular-nums ${m.quantityAfter.startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
+          >
+            {quantityText(m.quantityAfter, base, locale)}
+          </span>
           {m.id === firstBelowZero?.id ? (
             <DBadge variant="danger" className="whitespace-nowrap">
               {copy('Went below zero')}
             </DBadge>
           ) : null}
-          <span
-            className={`font-semibold tabular-nums ${m.quantityAfter.startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
-          >
-            {quantityText(m.quantityAfter, base, locale)}
-          </span>
         </span>
       ),
     },
-    ...(canReadCost
-      ? [
-          {
-            key: 'cost',
-            label: copy('Cost per unit'),
-            align: 'right' as const,
-            render: (m: StockMovement) =>
-              m.unitCost === undefined ? (
-                '—'
-              ) : (
-                <span className="whitespace-nowrap tabular-nums">{`${money(m.unitCost)}/${base}`}</span>
-              ),
-          },
-        ]
-      : []),
+    {
+      key: 'status',
+      label: copy('Status'),
+      render: (m) => (
+        <span className="whitespace-nowrap">
+          <DocStatus value={statusOf(m)} />
+        </span>
+      ),
+    },
   ];
 
   const title = row ? itemLabel(row) : '';
@@ -151,15 +136,12 @@ function StockCard({ profileId, onClose }: { profileId: string; onClose: () => v
     <DDialog
       open
       onClose={onClose}
-      size="full"
-      title={<RecordDialogTitle title={`${copy('Stock card')}: ${title}`} />}
-      description={copy(
-        'Every movement of this item at {location}, oldest first, with the running balance.',
-        { location: locationName(locationId) },
-      )}
+      size="xl"
+      title={<RecordDialogTitle title={copy('Stock card')} />}
+      description={copy('{item}. Oldest first, in {unit}.', { item: title, unit: base })}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <DButton variant="secondary" onClick={onClose}>
+          <DButton variant="outline" onClick={onClose}>
             {copy('Close')}
           </DButton>
         </div>
@@ -175,43 +157,6 @@ function StockCard({ profileId, onClose }: { profileId: string; onClose: () => v
           />
         ) : (
           <>
-            {row ? (
-              <div className={`grid gap-3 ${canReadCost ? 'grid-cols-4' : 'grid-cols-2'}`}>
-                <RecordInfoTile
-                  label={copy('Current stock')}
-                  value={quantityText(row.quantity, row.baseUnit, locale)}
-                  tone={below ? 'danger' : undefined}
-                  hint={
-                    below && firstBelowZero
-                      ? copy('Below zero since {time}', {
-                          time: formatDateTime(firstBelowZero.occurredAt),
-                        })
-                      : undefined
-                  }
-                />
-                <RecordInfoTile
-                  label={copy('Minimum stock')}
-                  value={
-                    row.minimumStock === null
-                      ? null
-                      : quantityText(row.minimumStock, row.baseUnit, locale)
-                  }
-                />
-                {canReadCost && row.averageCost !== undefined ? (
-                  <RecordInfoTile
-                    label={copy('Average cost')}
-                    value={`${money(row.averageCost)} / ${row.baseUnit}`}
-                  />
-                ) : null}
-                {canReadCost && row.value !== undefined ? (
-                  <RecordInfoTile
-                    label={copy('Stock value')}
-                    value={money(row.value)}
-                    tone={below ? 'danger' : undefined}
-                  />
-                ) : null}
-              </div>
-            ) : null}
             {below ? (
               <DInfoNote variant="danger" title={copy('Stock is below zero')}>
                 {copy(
@@ -224,6 +169,38 @@ function StockCard({ profileId, onClose }: { profileId: string; onClose: () => v
               data={movements}
               loading={card.isLoading}
               rowKey="id"
+              searchable
+              searchPlaceholder={copy('Search document number...')}
+              searchValue={search}
+              onSearchChange={setSearch}
+              headerActions={
+                <PrintListButton
+                  disabled={!movements.length}
+                  onPrint={() =>
+                    printList(
+                      copy('Stock card'),
+                      [
+                        { label: copy('Document') },
+                        { label: copy('Type') },
+                        { label: copy('In'), numeric: true },
+                        { label: copy('Out'), numeric: true },
+                        { label: copy('Balance'), numeric: true },
+                        { label: copy('Status') },
+                      ],
+                      movements.map((m) => [
+                        `${m.sourceNumber} · ${formatDate(m.occurredAt)}`,
+                        copy(MOVEMENT_LABEL[m.type] ?? m.type),
+                        m.quantity.startsWith('-') ? '—' : quantityText(m.quantity, base, locale),
+                        m.quantity.startsWith('-')
+                          ? quantityText(m.quantity.slice(1), base, locale)
+                          : '—',
+                        quantityText(m.quantityAfter, base, locale),
+                        copy(statusOf(m) === 'SAVED' ? 'Saved' : 'Waiting for price'),
+                      ]),
+                    )
+                  }
+                />
+              }
               filters={
                 <DSelectFilter
                   label={copy('Movement')}

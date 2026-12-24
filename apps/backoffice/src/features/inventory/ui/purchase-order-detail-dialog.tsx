@@ -1,40 +1,38 @@
 import { DButton, DConfirmDialog, DDialog, DInfoNote } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
+import { Building2, CalendarDays, Printer } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-  RecordDialogTitle,
-  RecordInfoTile,
-  RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
-} from '../../../shared/ui/record-dialog';
-import type { PurchaseOrder, PurchaseOrderLine } from '../api/purchase-order-api';
+import { RecordDialogTitle, RecordInfoTile } from '../../../shared/ui/record-dialog';
+import type {
+  PurchaseOrder,
+  PurchaseOrderCancelReason,
+  PurchaseOrderLine,
+} from '../api/purchase-order-api';
 import { receivedInLineUnit } from '../model/purchase-order-draft';
 import { quantityText } from '../model/stock-quantity';
+import { OrderLinesTable } from './order-lines-table';
+import { CANCEL_REASON_LABEL, PurchaseOrderCancelDialog } from './purchase-order-cancel-dialog';
 import { PurchaseOrderFormDialog } from './purchase-order-form-dialog';
 import { PurchaseOrderReceiveDialog } from './purchase-order-receive-dialog';
+import { printPurchaseOrder } from './purchase-order-print';
 import {
-  purchaseOrderKeys,
   PurchaseOrderStatusBadge,
+  purchaseOrderKeys,
+  purchaseOrderSummary,
   usePurchaseOrderScreen,
 } from './purchase-order-shared';
 import { Stacked } from './stock-ui';
 
-type Step = 'order' | 'cancel' | 'close' | 'delete';
+type Step = 'order' | 'close' | 'delete';
 
 const CONFIRM: Record<Step, { title: string; message: string; label: string; danger: boolean }> = {
   order: {
-    title: 'Send this order to the supplier?',
-    message: 'The order moves to Ordered. Its items and prices can no longer be changed.',
-    label: 'Send order',
+    title: 'Mark this order as ordered?',
+    message:
+      'Do this once you have placed the order with the supplier. Items and prices can no longer be changed.',
+    label: 'Mark as ordered',
     danger: false,
-  },
-  cancel: {
-    title: 'Cancel this order?',
-    message: 'Nothing was received yet. A cancelled order cannot be used again.',
-    label: 'Cancel order',
-    danger: true,
   },
   close: {
     title: 'Close this order?',
@@ -64,10 +62,11 @@ export function PurchaseOrderDetailDialog({
   onClose: () => void;
 }) {
   const screen = usePurchaseOrderScreen();
-  const { copy, locale, api, can, canReadCost, money, formatDateOnly } = screen;
+  const { copy, locale, api, can, canReadCost, money, formatDateOnly, formatDateTime } = screen;
   const [step, setStep] = useState<Step | null>(null);
   const [editing, setEditing] = useState(false);
   const [receiving, setReceiving] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
   const query = useQuery({
     queryKey: [...purchaseOrderKeys.all, 'detail', orderId],
@@ -76,16 +75,21 @@ export function PurchaseOrderDetailDialog({
   const order: PurchaseOrder | undefined = query.data;
   const manage = can('managePurchaseOrders');
 
-  const run = async (current: PurchaseOrder, action: Step) => {
+  const run = async (
+    current: PurchaseOrder,
+    action: Step | 'cancel',
+    cancelInput?: { reason: PurchaseOrderCancelReason; note?: string },
+  ) => {
     setBusy(true);
     try {
       if (action === 'delete') await api.remove(current);
-      else await api[action](current);
+      else if (action === 'cancel' && cancelInput) await api.cancel(current, cancelInput);
+      else if (action !== 'cancel') await api[action](current);
       screen.showToast({
         variant: 'success',
         title: copy(
           {
-            order: 'Order sent.',
+            order: 'Order marked as ordered.',
             cancel: 'Order cancelled.',
             close: 'Order closed.',
             delete: 'Draft deleted.',
@@ -94,10 +98,12 @@ export function PurchaseOrderDetailDialog({
       });
       screen.refresh();
       setStep(null);
+      setCancelling(false);
       if (action === 'delete') onClose();
       else void query.refetch();
     } catch (error) {
       setStep(null);
+      setCancelling(false);
       if (screen.fail(error)) void query.refetch();
     } finally {
       setBusy(false);
@@ -136,17 +142,13 @@ export function PurchaseOrderDetailDialog({
         onClose={onClose}
         size="xl"
         title={
-          <RecordDialogTitle title={copy('Purchase order')}>
-            {order ? (
-              <>
-                <span className="font-mono text-sm text-[var(--color-text-muted)]">
-                  {order.number}
-                </span>
-                <PurchaseOrderStatusBadge status={order.status} />
-              </>
-            ) : null}
+          <RecordDialogTitle
+            title={order ? `${order.number} · ${copy('Purchase order')}` : copy('Purchase order')}
+          >
+            {order ? <PurchaseOrderStatusBadge status={order.status} /> : null}
           </RecordDialogTitle>
         }
+        description={order ? purchaseOrderSummary(order, copy, formatDateOnly) : undefined}
         footer={
           order ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -160,7 +162,7 @@ export function PurchaseOrderDetailDialog({
                   {copy('Delete draft')}
                 </DButton>
               ) : null}
-              <DButton variant="secondary" onClick={onClose} disabled={busy}>
+              <DButton variant="outline" onClick={onClose} disabled={busy}>
                 {copy('Back')}
               </DButton>
               {order.status === 'PARTIALLY_RECEIVED' && manage ? (
@@ -169,7 +171,7 @@ export function PurchaseOrderDetailDialog({
                 </DButton>
               ) : null}
               {order.status === 'ORDERED' && manage ? (
-                <DButton variant="outline" disabled={busy} onClick={() => setStep('cancel')}>
+                <DButton variant="outline" disabled={busy} onClick={() => setCancelling(true)}>
                   {copy('Cancel order')}
                 </DButton>
               ) : null}
@@ -185,7 +187,7 @@ export function PurchaseOrderDetailDialog({
               ) : null}
               {draft && manage ? (
                 <DButton loading={busy} onClick={() => setStep('order')}>
-                  {copy('Send order')}
+                  {copy('Mark as ordered')}
                 </DButton>
               ) : null}
             </div>
@@ -194,65 +196,97 @@ export function PurchaseOrderDetailDialog({
       >
         {order ? (
           <div className="space-y-4">
+            {order.cancellation ? (
+              <DInfoNote variant="warning">
+                {copy('Cancelled {date} by {name}. Reason: {reason}.', {
+                  date: formatDateTime(order.cancellation.at),
+                  name: order.cancellation.by.display ?? '—',
+                  reason: copy(CANCEL_REASON_LABEL[order.cancellation.reason]),
+                })}
+                {order.cancellation.note ? ` ${order.cancellation.note}` : ''}
+              </DInfoNote>
+            ) : null}
             {order.closedShortAt ? (
               <DInfoNote variant="warning">
                 {copy('This order was closed with goods still missing.')}
               </DInfoNote>
             ) : null}
-            <RecordPanel>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                <RecordInfoTile label={copy('Supplier')} value={order.supplier.name} />
-                <RecordInfoTile
-                  label={copy('Order date')}
-                  value={formatDateOnly(order.orderDate)}
-                />
-                <RecordInfoTile label={copy('Location')} value={order.sellingLocationName} />
-                <RecordInfoTile label={copy('Recorded by')} value={order.createdBy.display} />
-              </div>
-            </RecordPanel>
-            <RecordPanel padded={false}>
-              <RecordPanelHeader title={copy('Items')} count={order.lines.length} />
-              <RecordPanelBody>
-                <ul className="space-y-3">
-                  {order.lines.map((line) => (
-                    <li
-                      key={line.id}
-                      className={`grid grid-cols-1 items-start gap-3 rounded-xl border border-[var(--color-border)] p-3 ${canReadCost ? 'sm:grid-cols-[minmax(0,1fr)_8rem_8rem_10rem_10rem]' : 'sm:grid-cols-[minmax(0,1fr)_8rem_8rem]'}`}
-                    >
-                      <Stacked main={line.itemName} sub={line.variantName ?? undefined} />
-                      <RecordInfoTile
-                        label={copy('Ordered')}
-                        value={quantityText(line.quantity, line.unitName, locale)}
-                      />
-                      <RecordInfoTile label={copy('Received')} value={receivedText(line, locale)} />
-                      {canReadCost ? (
-                        <>
-                          <RecordInfoTile
-                            label={copy('Cost price')}
-                            value={line.unitPrice ? money(line.unitPrice) : null}
-                          />
-                          <RecordInfoTile
-                            label={copy('Subtotal')}
-                            value={line.total ? money(line.total) : null}
-                          />
-                        </>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-                {order.total ? (
-                  <p className="mt-3 text-right text-sm font-semibold">
-                    {copy('Total {amount}', { amount: money(order.total) })}
-                  </p>
-                ) : null}
-                {order.note ? (
-                  <p className="mt-3 text-sm text-[var(--color-text-muted)]">{order.note}</p>
-                ) : null}
-              </RecordPanelBody>
-            </RecordPanel>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <RecordInfoTile
+                summary
+                icon={<CalendarDays className="size-4" aria-hidden="true" />}
+                label={copy('Order date')}
+                value={formatDateOnly(order.orderDate)}
+              />
+              <RecordInfoTile
+                summary
+                icon={<Building2 className="size-4" aria-hidden="true" />}
+                label={copy('Supplier')}
+                value={order.supplier.name}
+              />
+            </div>
+            <OrderLinesTable
+              caption={copy('Items')}
+              toolbar={
+                <DButton
+                  variant="secondary"
+                  leftIcon={<Printer aria-hidden="true" className="size-4" />}
+                  onClick={() =>
+                    printPurchaseOrder({ order, copy, money, formatDate: formatDateOnly, locale })
+                  }
+                >
+                  {copy('Print order')}
+                </DButton>
+              }
+              columns={[
+                { key: 'item', label: copy('Item') },
+                { key: 'ordered', label: copy('Ordered') },
+                { key: 'received', label: copy('Received') },
+                ...(canReadCost
+                  ? [
+                      { key: 'price', label: copy('Cost price') },
+                      { key: 'subtotal', label: copy('Subtotal') },
+                    ]
+                  : []),
+              ]}
+              rows={order.lines.map((line) => ({
+                key: line.id,
+                cells: [
+                  <Stacked key="item" main={line.itemName} sub={line.variantName ?? undefined} />,
+                  quantityText(line.quantity, line.unitName, locale),
+                  receivedText(line, locale),
+                  ...(canReadCost
+                    ? [
+                        line.unitPrice ? money(line.unitPrice) : '—',
+                        line.total ? money(line.total) : '—',
+                      ]
+                    : []),
+                ],
+              }))}
+            />
+            {order.total ? (
+              <p className="text-right text-sm font-semibold">
+                {copy('Total {amount}', { amount: money(order.total) })}
+              </p>
+            ) : null}
+            {order.note ? (
+              <p className="text-sm text-[var(--color-text-muted)]">{order.note}</p>
+            ) : null}
+            {order.status === 'DRAFT' || order.status === 'CANCELLED' ? null : (
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {copy('Goods that arrive are recorded as goods received and linked to this order.')}
+              </p>
+            )}
           </div>
         ) : null}
       </DDialog>
+      {cancelling && order ? (
+        <PurchaseOrderCancelDialog
+          busy={busy}
+          onClose={() => setCancelling(false)}
+          onConfirm={(input) => void run(order, 'cancel', input)}
+        />
+      ) : null}
       <DConfirmDialog
         open={Boolean(step)}
         onClose={() => setStep(null)}

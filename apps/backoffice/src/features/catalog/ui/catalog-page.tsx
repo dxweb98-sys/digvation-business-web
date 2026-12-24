@@ -430,7 +430,7 @@ export function CatalogPage() {
       </DTabs>
 
       <CatalogItemDialog
-        key={item?.id ?? (item === null ? 'new' : 'closed')}
+        key={`item-${item?.id ?? (item === null ? 'new' : 'closed')}`}
         item={item}
         initialTab={initialEditorTab}
         pricingOnly={editorPricingOnly}
@@ -459,7 +459,7 @@ export function CatalogPage() {
         onSaved={refreshItems}
       />
       <CatalogItemDetailDialog
-        key={detailItem?.id ?? 'closed'}
+        key={`detail-${detailItem?.id ?? 'closed'}`}
         item={detailItem}
         categories={allCategories}
         defaultPrice={detailItem ? defaultPriceByItemId.get(detailItem.id) : undefined}

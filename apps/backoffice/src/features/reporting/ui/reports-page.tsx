@@ -17,6 +17,13 @@ import { ReportRecords } from './report-records';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The default period is the last 30 days, so a report opens with figures instead of zeros. */
+function daysBefore(day: string, days: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
+
 /** Dashboard links open a report with `type`, period, and location in the URL. */
 function initialState(today: string): ReportControlState {
   const search =
@@ -28,7 +35,7 @@ function initialState(today: string): ReportControlState {
   const type = search.get('type');
   return {
     type: isCatalogReport(type) ? type : 'business-performance',
-    dateFrom: from && DATE_KEY.test(from) ? from : today,
+    dateFrom: from && DATE_KEY.test(from) ? from : daysBefore(today, 29),
     dateTo: to && DATE_KEY.test(to) ? to : today,
     locationId: search.get('sellingLocationId') ?? '',
     search: '',

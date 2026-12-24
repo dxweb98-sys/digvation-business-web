@@ -314,7 +314,6 @@ export function CatalogItemDetailDialog({
       ariaLabel={copy('Item details')}
       title={
         <span className="flex items-center gap-2">
-          <span className="size-2 rounded-full bg-[var(--color-brand)]" aria-hidden="true" />
           <span>{copy('Item details')}</span>
         </span>
       }

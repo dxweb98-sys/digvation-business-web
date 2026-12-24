@@ -1,6 +1,7 @@
 import { DAutocomplete, DButton, DCurrencyInput, DDecimalInput, DSelect } from '@digvation/ui';
 import { useQueries } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 
 import type { InventoryApi, StockProfile } from '../api/inventory-api';
 import type { DocumentLineInput, StockRow } from '../api/stock-ledger-api';
@@ -12,6 +13,7 @@ import {
   unitChoice,
   type LineUnitOption,
 } from '../model/stock-quantity';
+import { orderTotal } from '../model/purchase-order-draft';
 import { isPositiveStockDecimal } from '../model/stock-units';
 import { useStockScreen } from './stock-ui';
 
@@ -99,11 +101,16 @@ export function lineInputs(
   });
 }
 
+const lineComplete = (line: LineDraft, priced: boolean) =>
+  Boolean(line.stockProfileId) &&
+  isPositiveStockDecimal(line.quantity) &&
+  (!priced || isPositiveStockDecimal(line.price));
+
 /**
- * Stock document lines in the two-row layout (decision 21): item and variant, then quantity,
- * unit, and (with cost access, when priced) the price. The unit shows its base equivalent and the
- * price its cost per base unit (decision 7); an approximate unit reads "≈" and offers the measured
- * amount on receipts (D3).
+ * Stock document lines as a table (board line editor): Item, Quantity, Unit and (when priced)
+ * Price per unit and Total. A finished row reads as text with edit and delete; a row being filled
+ * in shows its fields with confirm and cancel. The unit shows its base equivalent and the price
+ * its cost per base unit (decision 7); an approximate unit offers the measured amount (D3).
  */
 export function DocumentLines({
   lines,
@@ -111,6 +118,7 @@ export function DocumentLines({
   profiles,
   priced,
   measured = false,
+  showStock = false,
   onChange,
 }: {
   lines: LineDraft[];
@@ -119,13 +127,21 @@ export function DocumentLines({
   profiles: ReadonlyMap<string, StockProfile>;
   priced: boolean;
   measured?: boolean;
+  /** Show the current stock under the item (adjustments). */
+  showStock?: boolean;
   onChange: (lines: LineDraft[]) => void;
 }) {
   const { copy, locale, money } = useStockScreen();
+  // Rows the user has confirmed (or that arrived complete) read as text; the rest are edited.
+  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(
+    () => new Set(lines.filter((line) => lineComplete(line, priced)).map((line) => line.key)),
+  );
+  const [snapshots, setSnapshots] = useState<Record<string, LineDraft>>({});
   const catalogItems = [...new Map(items.map((row) => [row.catalogItemId, row])).values()];
   const variantsOf = (catalogItemId: string | null) =>
     items.filter((row) => row.catalogItemId === catalogItemId && row.catalogVariantId);
-  const hasVariants = lines.some((line) => variantsOf(line.catalogItemId).length > 0);
+  const rowOf = (line: LineDraft) =>
+    items.find((row) => row.stockProfileId === line.stockProfileId);
   const update = (key: string, change: Partial<LineDraft>) =>
     onChange(
       lines.map((line) => (line.key === key ? { ...line, ...change, error: undefined } : line)),
@@ -140,41 +156,161 @@ export function DocumentLines({
     });
   };
   const used = new Set(lines.map((line) => line.stockProfileId));
+  const columns = priced ? 6 : 4;
+
+  const edit = (line: LineDraft) => {
+    setSnapshots((current) => ({ ...current, [line.key]: line }));
+    setConfirmed((current) => {
+      const next = new Set(current);
+      next.delete(line.key);
+      return next;
+    });
+  };
+  const confirm = (line: LineDraft) => setConfirmed((current) => new Set(current).add(line.key));
+  const cancel = (line: LineDraft) => {
+    const before = snapshots[line.key];
+    if (before) {
+      onChange(lines.map((l) => (l.key === line.key ? before : l)));
+      confirm(line);
+      return;
+    }
+    remove(line);
+  };
+  const remove = (line: LineDraft) => {
+    const rest = lines.filter((l) => l.key !== line.key);
+    onChange(rest.length ? rest : [emptyLine()]);
+  };
+  const itemText = (line: LineDraft) => {
+    const row = rowOf(line);
+    if (!row) return null;
+    const details = [row.itemCode, row.variantName].filter(Boolean).join(' \u00b7 ');
+    return (
+      <>
+        <span className="block">{row.itemName}</span>
+        <span className="block text-xs text-[var(--color-text-muted)]">
+          {[
+            details,
+            showStock
+              ? copy('Stock {quantity}', {
+                  quantity: quantityText(row.quantity, row.baseUnit, locale),
+                })
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' \u00b7 ')}
+        </span>
+      </>
+    );
+  };
 
   return (
-    <div className="space-y-3">
-      <ul className="space-y-3">
-        {lines.map((line) => {
-          const variants = variantsOf(line.catalogItemId);
-          const { options, option, baseUnit } = unitOptionOf(line, profiles);
-          const base = baseQuantityPreview(line.quantity, option);
-          const perBase = costPerBaseUnitPreview(line.price, line.quantity, base);
-          const showMeasured = measured && option?.approximate;
-          return (
-            <li
-              key={line.key}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
-            >
-              <div
-                className={`grid items-start gap-3 ${hasVariants ? 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_8rem_auto]' : 'grid-cols-[minmax(0,1fr)_auto]'}`}
-              >
-                <DAutocomplete
-                  label={copy('Item')}
-                  value={line.catalogItemId}
-                  options={catalogItems
-                    .filter(
-                      (row) =>
-                        row.catalogItemId === line.catalogItemId ||
-                        variantsOf(row.catalogItemId).some((v) => !used.has(v.stockProfileId)) ||
-                        (!row.catalogVariantId && !used.has(row.stockProfileId)),
-                    )
-                    .map((row) => ({ value: row.catalogItemId, label: row.itemName }))}
-                  onChange={(value) => chooseItem(line, value === null ? null : String(value))}
-                />
-                {hasVariants ? (
-                  variants.length ? (
+    <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+      <div className="flex justify-end p-3">
+        <DButton
+          size="sm"
+          leftIcon={<Plus className="size-4" aria-hidden="true" />}
+          onClick={() => onChange([...lines, emptyLine()])}
+        >
+          {copy('Add item')}
+        </DButton>
+      </div>
+      <table className="w-full table-fixed border-collapse text-left text-sm">
+        <thead className="bg-[var(--color-surface-muted)] text-xs font-medium text-[var(--color-text-muted)]">
+          <tr>
+            <th scope="col" className="w-[34%] px-4 py-3 font-medium">
+              {copy('Item')}
+            </th>
+            <th scope="col" className="px-2 py-3 font-medium">
+              {copy('Quantity')}
+            </th>
+            <th scope="col" className="px-2 py-3 font-medium">
+              {copy('Unit of measure')}
+            </th>
+            {priced ? (
+              <>
+                <th scope="col" className="px-2 py-3 font-medium">
+                  {copy('Price per unit')}
+                </th>
+                <th scope="col" className="px-2 py-3 font-medium">
+                  {copy('Total')}
+                </th>
+              </>
+            ) : null}
+            <th scope="col" className="w-24 px-2 py-3">
+              <span className="sr-only">{copy('Actions')}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--color-border)]">
+          {lines.flatMap((line) => {
+            const { options, option, baseUnit } = unitOptionOf(line, profiles);
+            const done = confirmed.has(line.key);
+            const total = priced && lineComplete(line, true) ? money(orderTotal([line])) : '\u2014';
+            if (done) {
+              return [
+                <tr key={line.key} className="align-top">
+                  <td className="px-4 py-3">{itemText(line)}</td>
+                  <td className="px-2 py-3 tabular-nums">{line.quantity}</td>
+                  <td className="px-2 py-3">{option?.label ?? baseUnit}</td>
+                  {priced ? (
+                    <>
+                      <td className="px-2 py-3 tabular-nums">
+                        {isPositiveStockDecimal(line.price) ? money(line.price) : '\u2014'}
+                      </td>
+                      <td className="px-2 py-3 tabular-nums">{total}</td>
+                    </>
+                  ) : null}
+                  <td className="px-2 py-2">
+                    <div className="flex justify-end gap-1">
+                      <DButton
+                        variant="ghost"
+                        size="sm"
+                        aria-label={copy('Edit item')}
+                        leftIcon={<Pencil className="size-4" aria-hidden="true" />}
+                        onClick={() => edit(line)}
+                      />
+                      <DButton
+                        variant="ghost"
+                        size="sm"
+                        aria-label={copy('Remove item')}
+                        leftIcon={
+                          <Trash2
+                            className="size-4 text-[var(--color-danger)]"
+                            aria-hidden="true"
+                          />
+                        }
+                        onClick={() => remove(line)}
+                      />
+                    </div>
+                  </td>
+                </tr>,
+              ];
+            }
+            const variants = variantsOf(line.catalogItemId);
+            const base = baseQuantityPreview(line.quantity, option);
+            const perBase = costPerBaseUnitPreview(line.price, line.quantity, base);
+            const showMeasured = measured && option?.approximate;
+            const rows = [
+              <tr key={line.key} className="bg-[var(--color-brand)]/5 align-top">
+                <td className="space-y-2 px-4 py-3">
+                  <DAutocomplete
+                    ariaLabel={copy('Item')}
+                    placeholder={copy('Search item')}
+                    value={line.catalogItemId}
+                    options={catalogItems
+                      .filter(
+                        (row) =>
+                          row.catalogItemId === line.catalogItemId ||
+                          variantsOf(row.catalogItemId).some((v) => !used.has(v.stockProfileId)) ||
+                          (!row.catalogVariantId && !used.has(row.stockProfileId)),
+                      )
+                      .map((row) => ({ value: row.catalogItemId, label: row.itemName }))}
+                    onChange={(value) => chooseItem(line, value === null ? null : String(value))}
+                  />
+                  {variants.length ? (
                     <DSelect
-                      label={copy('Variant')}
+                      aria-label={copy('Variant')}
+                      placeholder={copy('Variant')}
                       value={line.stockProfileId}
                       options={variants
                         .filter(
@@ -190,83 +326,104 @@ export function DocumentLines({
                         })
                       }
                     />
-                  ) : (
-                    <div aria-hidden="true" className="hidden sm:block" />
-                  )
-                ) : null}
-                <DButton
-                  variant="ghost"
-                  size="sm"
-                  aria-label={copy('Remove item')}
-                  className="mt-6 justify-self-end"
-                  disabled={lines.length === 1}
-                  leftIcon={<Trash2 className="size-4" aria-hidden="true" />}
-                  onClick={() => onChange(lines.filter((l) => l.key !== line.key))}
-                />
-              </div>
-              <div
-                className={`mt-3 grid items-start gap-3 ${priced ? 'grid-cols-1 sm:grid-cols-[8rem_9rem_14rem]' : 'grid-cols-[8rem_9rem]'}`}
-              >
-                <DDecimalInput
-                  label={copy('Quantity')}
-                  value={line.quantity}
-                  scale={4}
-                  error={line.error}
-                  onValueChange={(quantity) => update(line.key, { quantity })}
-                />
-                <DSelect
-                  label={copy('Unit of measure')}
-                  clearable={false}
-                  value={option?.value ?? null}
-                  disabled={!options.length}
-                  options={options.map((o: LineUnitOption) => ({ value: o.value, label: o.label }))}
-                  hint={
-                    base && option && option.factorToBase !== '1'
-                      ? `${option.approximate ? '' : '= '}${quantityText(base, baseUnit, locale, option.approximate)}`
-                      : undefined
-                  }
-                  onValueChange={(value) =>
-                    value === null ? undefined : update(line.key, { unit: String(value) })
-                  }
-                />
-                {priced ? (
-                  <DCurrencyInput
-                    label={copy('Price per {unit}', { unit: option?.label ?? baseUnit })}
-                    value={line.price}
-                    onValueChange={(price) => update(line.key, { price })}
-                    hint={perBase ? `= ${money(perBase)} / ${baseUnit}` : undefined}
-                  />
-                ) : null}
-              </div>
-              {showMeasured ? (
-                <div className="mt-3 grid grid-cols-1 items-end gap-3 border-t border-[var(--color-border)] pt-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+                  ) : null}
+                </td>
+                <td className="px-2 py-3">
                   <DDecimalInput
-                    label={copy('Measured amount (optional)')}
-                    value={line.measured}
+                    aria-label={copy('Quantity')}
+                    value={line.quantity}
                     scale={4}
-                    suffix={baseUnit}
-                    onValueChange={(value) => update(line.key, { measured: value })}
+                    error={line.error}
+                    onValueChange={(quantity) => update(line.key, { quantity })}
                   />
-                  <p className="pb-2 text-xs leading-5 text-[var(--color-text-muted)]">
-                    {copy(
-                      '{unit} is an approximate unit. Enter the weighed amount to replace the estimate.',
-                      { unit: option.label },
-                    )}
-                  </p>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      <DButton
-        variant="outline"
-        size="sm"
-        leftIcon={<Plus className="size-4" aria-hidden="true" />}
-        onClick={() => onChange([...lines, emptyLine()])}
-      >
-        {copy('Add item')}
-      </DButton>
+                </td>
+                <td className="px-2 py-3">
+                  <DSelect
+                    aria-label={copy('Unit of measure')}
+                    clearable={false}
+                    value={option?.value ?? null}
+                    disabled={!options.length}
+                    options={options.map((o: LineUnitOption) => ({
+                      value: o.value,
+                      label: o.label,
+                    }))}
+                    hint={
+                      base && option && option.factorToBase !== '1'
+                        ? `${option.approximate ? '' : '= '}${quantityText(base, baseUnit, locale, option.approximate)}`
+                        : undefined
+                    }
+                    onValueChange={(value) =>
+                      value === null ? undefined : update(line.key, { unit: String(value) })
+                    }
+                  />
+                </td>
+                {priced ? (
+                  <>
+                    <td className="px-2 py-3">
+                      <DCurrencyInput
+                        aria-label={copy('Price per unit')}
+                        value={line.price}
+                        onValueChange={(price) => update(line.key, { price })}
+                        hint={perBase ? `= ${money(perBase)} / ${baseUnit}` : undefined}
+                      />
+                    </td>
+                    <td className="px-2 py-3 tabular-nums">{total}</td>
+                  </>
+                ) : null}
+                <td className="px-2 py-3">
+                  <div className="flex justify-end gap-1">
+                    <DButton
+                      variant="ghost"
+                      size="sm"
+                      aria-label={copy('Confirm item')}
+                      disabled={!lineComplete(line, priced)}
+                      leftIcon={
+                        <Check className="size-4 text-[var(--color-success)]" aria-hidden="true" />
+                      }
+                      onClick={() => confirm(line)}
+                    />
+                    <DButton
+                      variant="ghost"
+                      size="sm"
+                      aria-label={copy('Cancel')}
+                      leftIcon={<X className="size-4" aria-hidden="true" />}
+                      onClick={() => cancel(line)}
+                    />
+                  </div>
+                </td>
+              </tr>,
+            ];
+            if (showMeasured)
+              rows.push(
+                <tr key={`${line.key}-measured`} className="bg-[var(--color-brand)]/5">
+                  <td colSpan={columns} className="px-4 pb-3">
+                    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+                      <DDecimalInput
+                        label={copy('Measured amount (optional)')}
+                        value={line.measured}
+                        scale={4}
+                        suffix={baseUnit}
+                        onValueChange={(value) => update(line.key, { measured: value })}
+                      />
+                      <p className="pb-2 text-xs leading-5 text-[var(--color-text-muted)]">
+                        {copy(
+                          '{unit} is an approximate unit. Enter the weighed amount to replace the estimate.',
+                          { unit: option.label },
+                        )}
+                      </p>
+                    </div>
+                  </td>
+                </tr>,
+              );
+            return rows;
+          })}
+        </tbody>
+      </table>
+      {priced ? (
+        <p className="border-t border-[var(--color-border)] px-4 py-3 text-right text-sm font-semibold">
+          {copy('Total of filled rows {total}', { total: money(orderTotal(lines)) })}
+        </p>
+      ) : null}
     </div>
   );
 }

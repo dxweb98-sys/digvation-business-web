@@ -9,10 +9,11 @@ import {
   DSelectFilter,
   DTextarea,
   useToast,
+  type TableAction,
   type TableColumn,
 } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleOff, Pencil, Plus, RotateCcw } from 'lucide-react';
+import { CircleOff, Eye, Pencil, Plus, RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useRuntime } from '@digvation/business-runtime';
 
@@ -28,6 +29,9 @@ import {
 } from '../api/inventory-supplier-api';
 import { inventoryFailure } from '../model/inventory-errors';
 import { useInventoryLocalization } from '../localization/use-inventory-localization';
+import { PrintListButton } from './print-list-button';
+import { SupplierDetailDialog } from './supplier-detail-dialog';
+import { printList } from './print-page';
 import { Stacked } from './stock-ui';
 
 export const supplierKeys = { all: ['inventory', 'suppliers'] as const };
@@ -52,6 +56,7 @@ export function InventorySuppliersPage() {
   const [active, setActive] = useState<boolean | null>(null);
   const [editing, setEditing] = useState<InventorySupplier | 'new' | null>(null);
   const [toggling, setToggling] = useState<InventorySupplier | null>(null);
+  const [viewing, setViewing] = useState<InventorySupplier | null>(null);
   const { limit, offset } = pagination.request;
   const q = search.trim();
   const suppliers = useQuery({
@@ -65,6 +70,15 @@ export function InventorySuppliersPage() {
       }),
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: supplierKeys.all });
+  const items = suppliers.data?.items ?? [];
+  // shortcut: counts only when the whole unfiltered list is on one page, upgrade when Runtime sends a summary.
+  const activeSummary =
+    !q && active === null && items.length > 0 && items.length === suppliers.data?.total
+      ? copy('{active} active of {total} suppliers.', {
+          active: String(items.filter((supplier) => supplier.active).length),
+          total: String(items.length),
+        })
+      : '';
 
   const fail = (error: unknown) => {
     if (isSessionExpiredError(error)) return;
@@ -88,6 +102,34 @@ export function InventorySuppliersPage() {
       fail(error);
     }
   };
+
+  const viewAction: TableAction<InventorySupplier> = {
+    label: copy('View supplier'),
+    icon: <Eye aria-hidden="true" className="size-4" />,
+    onClick: (supplier) => setViewing(supplier),
+  };
+  const manageActions: TableAction<InventorySupplier>[] = canManage
+    ? [
+        {
+          label: copy('Edit supplier'),
+          icon: <Pencil aria-hidden="true" className="size-4" />,
+          onClick: (supplier) => setEditing(supplier),
+        },
+        {
+          label: copy('Deactivate supplier'),
+          icon: <CircleOff aria-hidden="true" className="size-4" />,
+          onClick: (supplier) => setToggling(supplier),
+          show: (supplier) => supplier.active,
+        },
+        {
+          label: copy('Reactivate supplier'),
+          icon: <RotateCcw aria-hidden="true" className="size-4" />,
+          onClick: (supplier) => setToggling(supplier),
+          show: (supplier) => !supplier.active,
+        },
+      ]
+    : [];
+  const rowActions = [viewAction, ...manageActions];
 
   const columns: TableColumn<InventorySupplier>[] = [
     {
@@ -116,7 +158,12 @@ export function InventorySuppliersPage() {
       <BackofficePageHeader
         eyebrow={copy('Master data')}
         title={copy('Suppliers')}
-        description={copy('Suppliers you buy stock from. Pick one when you receive goods.')}
+        description={[
+          copy('Suppliers you buy stock from. Pick one when you receive goods.'),
+          activeSummary,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         actions={
           canManage ? (
             <DButton
@@ -150,6 +197,26 @@ export function InventorySuppliersPage() {
               pagination.resetPage();
               setSearch(value);
             }}
+            headerActions={
+              <PrintListButton
+                disabled={!suppliers.data?.items.length}
+                onPrint={() =>
+                  printList(
+                    copy('Suppliers'),
+                    [
+                      { label: copy('Supplier') },
+                      { label: copy('Phone') },
+                      { label: copy('Status') },
+                    ],
+                    (suppliers.data?.items ?? []).map((supplier) => [
+                      supplier.name,
+                      supplier.phone ?? '—',
+                      copy(supplier.active ? 'Active' : 'Inactive'),
+                    ]),
+                  )
+                }
+              />
+            }
             filters={
               <DSelectFilter
                 label={copy('Status')}
@@ -166,29 +233,8 @@ export function InventorySuppliersPage() {
                 ]}
               />
             }
-            actions={
-              canManage
-                ? [
-                    {
-                      label: copy('Edit supplier'),
-                      icon: <Pencil aria-hidden="true" className="size-4" />,
-                      onClick: (supplier) => setEditing(supplier),
-                    },
-                    {
-                      label: copy('Deactivate supplier'),
-                      icon: <CircleOff aria-hidden="true" className="size-4" />,
-                      onClick: (supplier) => setToggling(supplier),
-                      show: (supplier) => supplier.active,
-                    },
-                    {
-                      label: copy('Reactivate supplier'),
-                      icon: <RotateCcw aria-hidden="true" className="size-4" />,
-                      onClick: (supplier) => setToggling(supplier),
-                      show: (supplier) => !supplier.active,
-                    },
-                  ]
-                : []
-            }
+            onRowClick={setViewing}
+            actions={rowActions}
             pagination={{
               page: pagination.page,
               pageSize: pagination.pageSize,
@@ -204,6 +250,17 @@ export function InventorySuppliersPage() {
           />
         )}
       </div>
+      {viewing ? (
+        <SupplierDetailDialog
+          supplier={viewing}
+          canEdit={canManage}
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
       {editing ? (
         <SupplierDialog
           key={editing === 'new' ? 'new' : editing.id}
@@ -290,9 +347,10 @@ export function SupplierDialog({
       onClose={saving ? () => undefined : onClose}
       size="md"
       title={<RecordDialogTitle title={copy(supplier ? 'Edit supplier' : 'Add supplier')} />}
-      description={copy('Save the supplier to pick it when you receive goods.')}
+      description={copy('Save the supplier details to pick them when you record goods received.')}
       footer={
         <RecordDialogFooter
+          outlineCancel
           onClose={onClose}
           onSave={() => void save()}
           saving={saving}
@@ -301,7 +359,7 @@ export function SupplierDialog({
       }
     >
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <DInput
             label={copy('Supplier name')}
             value={name}
@@ -328,6 +386,9 @@ export function SupplierDialog({
           onChange={setAddress}
           placeholder={copy('For example: Jl. Braga 12, Bandung')}
         />
+        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+          {copy('The supplier can be left empty when you record goods received.')}
+        </p>
       </div>
     </DDialog>
   );

@@ -42,7 +42,7 @@ export function AnalyticsLineChart({
           <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{subtitle}</p>
         </div>
         {hasActivity ? (
-          <span className="rounded-full bg-[var(--color-accent-sky)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-brand)]">
+          <span className="rounded-full bg-[var(--color-accent-sky)] px-2.5 py-1 text-xs font-medium text-[var(--color-brand)]">
             {data.length} {pointsLabel}
           </span>
         ) : null}
@@ -101,7 +101,7 @@ export function AnalyticsLineChart({
               </circle>
             ))}
           </svg>
-          <div className="flex justify-between text-[11px] font-medium text-[var(--color-text-muted)]">
+          <div className="flex justify-between text-xs font-medium text-[var(--color-text-muted)]">
             <span>{data[0]?.label}</span>
             <span>{data.at(-1)?.label}</span>
           </div>
@@ -179,8 +179,8 @@ export function AnalyticsDonutChart({
               ))}
             </svg>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <strong className="text-base tabular-nums">{formatValue(total)}</strong>
-              <span className="text-[10px] text-[var(--color-text-muted)]">{totalLabel}</span>
+              <strong className="text-xs tabular-nums">{formatValue(total)}</strong>
+              <span className="text-xs text-[var(--color-text-muted)]">{totalLabel}</span>
             </div>
           </div>
           <div className="space-y-2.5">

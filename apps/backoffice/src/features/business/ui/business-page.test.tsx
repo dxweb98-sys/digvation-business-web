@@ -187,7 +187,7 @@ describe('Business configuration tabs', () => {
       'Lokasi',
       'Pajak',
       'Penomoran',
-      'Loyalty',
+      'Poin loyalitas',
       'Komisi produk',
     ]);
     expect(screen.queryByRole('tab', { name: /Bahasa/ })).toBeNull();

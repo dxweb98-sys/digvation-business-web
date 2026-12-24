@@ -51,6 +51,21 @@ const eventLabels: Record<string, LocalizedLabel> = {
     id: 'Pengaturan penomoran diperbarui',
     en: 'Numbering settings updated',
   },
+  STOCK_DOCUMENT_POSTED: { id: 'Dokumen stok diposting', en: 'Stock document posted' },
+  STOCK_DOCUMENT_DELETED: { id: 'Dokumen stok dihapus', en: 'Stock document deleted' },
+  STOCK_COUNT_POSTED: { id: 'Hitung stok diposting', en: 'Stock count posted' },
+  STOCK_COUNT_CANCELLED: { id: 'Hitung stok dibatalkan', en: 'Stock count cancelled' },
+  STOCK_PROFILE_CREATED: { id: 'Profil stok dibuat', en: 'Stock profile created' },
+  STOCK_PROFILE_UPDATED: { id: 'Profil stok diperbarui', en: 'Stock profile updated' },
+  PURCHASE_ORDER_CREATED: { id: 'Pesanan pembelian dibuat', en: 'Purchase order created' },
+  PURCHASE_ORDER_UPDATED: { id: 'Pesanan pembelian diperbarui', en: 'Purchase order updated' },
+  PURCHASE_ORDER_DELETED: { id: 'Pesanan pembelian dihapus', en: 'Purchase order deleted' },
+  INVENTORY_SUPPLIER_CREATED: { id: 'Pemasok ditambah', en: 'Supplier added' },
+  INVENTORY_SUPPLIER_UPDATED: { id: 'Pemasok diperbarui', en: 'Supplier updated' },
+  INVENTORY_SETTINGS_UPDATED: {
+    id: 'Pengaturan persediaan diperbarui',
+    en: 'Inventory settings updated',
+  },
   EXPENSE_APPROVED: { id: 'Pengeluaran disetujui', en: 'Expense approved' },
   EXPENSE_REJECTED: { id: 'Pengeluaran ditolak', en: 'Expense rejected' },
   EXPENSE_CREATED: { id: 'Pengeluaran dibuat', en: 'Expense created' },
@@ -159,6 +174,7 @@ const eventLabels: Record<string, LocalizedLabel> = {
 
 const activityCategoryLabels: Record<string, LocalizedLabel> = {
   SECURITY: { id: 'Keamanan', en: 'Security' },
+  INVENTORY: { id: 'Persediaan', en: 'Inventory' },
   CONFIGURATION: { id: 'Konfigurasi', en: 'Configuration' },
   FINANCE: { id: 'Keuangan', en: 'Finance' },
   CATALOG: { id: 'Katalog', en: 'Catalog' },
@@ -172,6 +188,12 @@ const activityCategoryLabels: Record<string, LocalizedLabel> = {
 
 const activityTargetLabels: Record<string, LocalizedLabel> = {
   EXPENSE: { id: 'Pengeluaran', en: 'Expense' },
+  STOCK_DOCUMENT: { id: 'Dokumen stok', en: 'Stock document' },
+  STOCK_COUNT: { id: 'Hitung stok', en: 'Stock count' },
+  STOCK_PROFILE: { id: 'Profil stok', en: 'Stock profile' },
+  PURCHASE_ORDER: { id: 'Pesanan pembelian', en: 'Purchase order' },
+  INVENTORY_SUPPLIER: { id: 'Pemasok', en: 'Supplier' },
+  INVENTORY_SETTINGS: { id: 'Pengaturan persediaan', en: 'Inventory settings' },
   INVITATION: { id: 'Undangan pengguna', en: 'User invitation' },
   NUMBERING_PREFERENCE: { id: 'Penomoran', en: 'Numbering' },
   BUSINESS_PREFERENCES: { id: 'Pengaturan bisnis', en: 'Business settings' },

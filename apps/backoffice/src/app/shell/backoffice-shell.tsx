@@ -27,6 +27,8 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileClock,
+  PanelLeftClose,
+  PanelLeftOpen,
   PackageCheck,
   Truck,
 } from 'lucide-react';
@@ -185,6 +187,19 @@ const navigationSections: ReadonlyArray<{
   },
 ];
 
+const SIDEBAR_STORAGE_KEY = 'digvation.backoffice.sidebar-collapsed';
+
+/** The saved choice; without one, tablets start with the compact menu (board "Menu samping ringkas"). */
+function readSidebarCollapsed() {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (saved !== null) return saved === 'true';
+  } catch {
+    // Fall through to the width default.
+  }
+  return window.matchMedia('(max-width: 1023px)').matches;
+}
+
 export function BackofficeShell() {
   const bootstrap = useDeploymentBootstrap();
   const { t, formatDate } = useBackofficeLocalization();
@@ -203,6 +218,16 @@ export function BackofficeShell() {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeBranchSelectorOpen, setActiveBranchSelectorOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readSidebarCollapsed);
+  const toggleSidebar = () =>
+    setCollapsed((current) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!current));
+      } catch {
+        // The preference is only a convenience; ignore blocked storage.
+      }
+      return !current;
+    });
 
   const [previousLocationKey, setPreviousLocationKey] = useState(location.key);
   if (previousLocationKey !== location.key) {
@@ -226,8 +251,12 @@ export function BackofficeShell() {
   return (
     <LiveUpdatesProvider apiBaseUrl={runtime.apiBaseUrl} issueTicket={issueLiveTicket}>
       <div className="backoffice-shell flex h-screen w-full min-w-0 overflow-hidden bg-(--color-background)">
-        <aside className="backoffice-shell__sidebar hidden min-h-0 shrink-0 flex-col border-r border-(--color-border) bg-(--color-surface) shadow-[1px_0_0_var(--color-border)] md:flex md:w-58 lg:w-70">
-          <div className="flex min-h-16 items-center gap-3 border-b border-(--color-border) px-5 py-3">
+        <aside
+          className={`backoffice-shell__sidebar${collapsed ? ' backoffice-shell__sidebar--collapsed' : ''} hidden min-h-0 shrink-0 flex-col border-r border-(--color-border) bg-(--color-surface) shadow-[1px_0_0_var(--color-border)] md:flex md:w-58 lg:w-70`}
+        >
+          <div
+            className={`flex min-h-16 items-center gap-3 border-b border-(--color-border) py-3 ${collapsed ? 'justify-center px-2' : 'px-5'}`}
+          >
             <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-(--radius-control) bg-(--color-brand)/10 text-(--color-brand)">
               {bootstrap.branding.logoUrl ? (
                 <img
@@ -239,7 +268,7 @@ export function BackofficeShell() {
                 <Building2 className="size-4.5" strokeWidth={2.2} />
               )}
             </div>
-            <div className="min-w-0">
+            <div className={collapsed ? 'sr-only' : 'min-w-0'}>
               <p className="truncate text-sm font-semibold leading-5 text-(--color-text)">
                 {bootstrap.branding.productName}
               </p>
@@ -249,12 +278,15 @@ export function BackofficeShell() {
             </div>
           </div>
 
-          <nav className="px-3 py-3">
-            <NavigationGroups session={session} />
+          <nav
+            aria-label={t('navigation')}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
+          >
+            <NavigationGroups session={session} collapsed={collapsed} />
           </nav>
 
-          <div className="mt-auto hidden border-t border-(--color-border) md:block">
-            <div className="px-4 py-3">
+          <div className="mt-auto hidden shrink-0 border-t border-(--color-border) md:block">
+            <div className={collapsed ? 'flex justify-center px-2 py-3' : 'px-4 py-3'}>
               <div className="flex min-w-0 items-center gap-3">
                 <DAvatar
                   alt=""
@@ -263,7 +295,7 @@ export function BackofficeShell() {
                   size="sm"
                   className="shrink-0 bg-(--color-brand)/10 text-xs font-bold text-(--color-brand)"
                 />
-                <span className="min-w-0">
+                <span className={collapsed ? 'sr-only' : 'min-w-0'}>
                   <span className="block truncate text-sm font-medium leading-5 text-(--color-text)">
                     {session.identity.displayName}
                   </span>
@@ -279,9 +311,11 @@ export function BackofficeShell() {
                 type="button"
                 leftIcon={<LogOut className="size-4 shrink-0" />}
                 onClick={() => void logout()}
-                className="flex h-9 w-full items-center justify-start gap-2.5 px-3 text-(--color-text-muted) hover:bg-(--color-surface-muted) hover:text-(--color-text)"
+                aria-label={t('logout')}
+                title={collapsed ? t('logout') : undefined}
+                className={`flex h-9 w-full items-center gap-2.5 text-(--color-text-muted) hover:bg-(--color-surface-muted) hover:text-(--color-text) ${collapsed ? 'justify-center px-0' : 'justify-start px-3'}`}
               >
-                {t('logout')}
+                {collapsed ? null : t('logout')}
               </DButton>
             </div>
           </div>
@@ -290,6 +324,20 @@ export function BackofficeShell() {
         <main className="backoffice-shell__main flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
           <header className="flex h-16 w-full shrink-0 items-center justify-between gap-4 border-b border-(--color-border) bg-(--color-surface) px-5 shadow-[0_1px_0_var(--color-border)] md:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
+              <DButton
+                variant="ghost"
+                size="icon"
+                className="hidden md:inline-flex"
+                aria-label={t(collapsed ? 'expandNavigation' : 'collapseNavigation')}
+                aria-expanded={!collapsed}
+                onClick={toggleSidebar}
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="size-4.5" />
+                ) : (
+                  <PanelLeftClose className="size-4.5" />
+                )}
+              </DButton>
               <div className="backoffice-shell__mobile-navigation md:hidden">
                 <DDropdown
                   open={mobileNavigationOpen}
@@ -413,49 +461,68 @@ export function BackofficeShell() {
   );
 }
 
-function NavigationGroups({ session }: { session: AuthSession }) {
+function NavigationGroups({
+  session,
+  collapsed = false,
+}: {
+  session: AuthSession;
+  collapsed?: boolean;
+}) {
   const { t } = useBackofficeLocalization();
   return (
     <>
       <div className="mb-3">
-        <NavigationLink item={dashboardItem} />
+        <NavigationLink item={dashboardItem} collapsed={collapsed} />
       </div>
       {navigationSections.map((section) => {
         const items = section.items.filter((item) => canAccessBackoffice(session, item.capability));
         if (!items.length) return null;
         return (
-          <div key={section.label} className="mt-3">
-            <p className="px-3 pb-1 text-[12px] font-semibold text-(--color-text-muted)">
-              {t(section.label)}
-            </p>
-            <div className="space-y-0.5 pl-3">
+          <div
+            key={section.label}
+            className={collapsed ? 'mt-2 border-t border-(--color-border) pt-2' : 'mt-3'}
+          >
+            {collapsed ? null : (
+              <p className="px-3 pb-1 text-[12px] font-semibold text-(--color-text-muted)">
+                {t(section.label)}
+              </p>
+            )}
+            <div className={collapsed ? 'space-y-0.5' : 'space-y-0.5 pl-3'}>
               {items.map((item) => (
-                <NavigationLink key={item.to} item={item} nested />
+                <NavigationLink key={item.to} item={item} collapsed={collapsed} />
               ))}
             </div>
           </div>
         );
       })}
       {canAccessBackoffice(session, 'activity') ? (
-        <div className="mt-3">
-          <NavigationLink item={activityItem} />
+        <div className={collapsed ? 'mt-2 border-t border-(--color-border) pt-2' : 'mt-3'}>
+          <NavigationLink item={activityItem} collapsed={collapsed} />
         </div>
       ) : null}
     </>
   );
 }
 
-function NavigationLink({ item, nested = false }: { item: NavigationItem; nested?: boolean }) {
+function NavigationLink({
+  item,
+  collapsed = false,
+}: {
+  item: NavigationItem;
+  collapsed?: boolean;
+}) {
   const { t, locale } = useBackofficeLocalization();
   const Icon = item.icon;
   const label = item.localizedLabel?.[locale] ?? t(item.label);
   return (
     <NavLink
       to={item.to}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       className={({ isActive }) =>
         [
-          'flex h-9 items-center justify-start gap-2 rounded-(--radius-control) text-sm font-medium transition-colors duration-150',
-          nested ? 'px-3' : 'px-3',
+          'flex h-9 items-center gap-2 rounded-(--radius-control) text-sm font-medium transition-colors duration-150',
+          collapsed ? 'justify-center px-0' : 'justify-start px-3',
           isActive
             ? 'bg-(--color-brand)/10 text-(--color-brand)'
             : 'text-(--color-text-muted) hover:bg-(--color-surface-muted) hover:text-(--color-text)',
@@ -463,7 +530,7 @@ function NavigationLink({ item, nested = false }: { item: NavigationItem; nested
       }
     >
       <Icon className="size-4.5 shrink-0" />
-      {label}
+      {collapsed ? null : label}
     </NavLink>
   );
 }
