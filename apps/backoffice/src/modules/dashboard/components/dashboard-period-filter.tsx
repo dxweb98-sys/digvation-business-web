@@ -1,6 +1,14 @@
-import { DButton, DDropdown, DRangeDatePicker, DSelectFilter } from '@digvation/ui';
-import { ChevronDown, ListFilter, RotateCcw, X } from 'lucide-react';
-import { useState } from 'react';
+import {
+  DButton,
+  DDropdown,
+  DFilterButton,
+  DFilterChip,
+  DPillGroup,
+  DRangeDatePicker,
+  DSelect,
+} from '@digvation/ui';
+import { RotateCcw, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 import { PRESET_COPY, useDashboardI18n, type DashboardCopyKey } from '../dashboard-i18n';
 import {
@@ -38,13 +46,6 @@ export function usePeriodFormat() {
   };
 }
 
-const pillClass = (active: boolean) =>
-  `rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand) ${
-    active
-      ? 'border-(--color-brand) bg-(--color-accent-sky) text-(--color-brand)'
-      : 'border-(--color-border) bg-(--color-surface) text-(--color-text) hover:bg-(--color-surface-muted)'
-  }`;
-
 export function DashboardPeriodFilter({
   period,
   onChange,
@@ -53,11 +54,16 @@ export function DashboardPeriodFilter({
   onChange(period: DashboardPeriod): void;
 }) {
   const { text } = useDashboardI18n();
+  const format = usePeriodFormat();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(period);
   const changed = !isDefaultPeriod(period);
+  // The select menu and the calendar are drawn outside the panel, so a click on them reaches the
+  // dropdown as a click outside. React still routes it through the panel, which marks it as inside.
+  const insidePanel = useRef(false);
 
   const openPanel = (next: boolean) => {
+    if (!next && insidePanel.current) return;
     if (next) setDraft(period);
     setOpen(next);
   };
@@ -65,6 +71,15 @@ export function DashboardPeriodFilter({
     onChange(next);
     setOpen(false);
   };
+  const compareOptions = (Object.keys(COMPARE_COPY) as RevenueTrendCompare[]).map((value) => {
+    const range = comparisonRange({ ...draft, compare: value });
+    return {
+      value,
+      label: range
+        ? `${text(COMPARE_COPY[value])} · ${format.range(range)}`
+        : text(COMPARE_COPY[value]),
+    };
+  });
 
   return (
     <DDropdown
@@ -76,64 +91,57 @@ export function DashboardPeriodFilter({
       contentPadding={false}
       contentClassName="w-[min(400px,calc(100vw-2rem))]"
       trigger={() => (
-        <button
-          type="button"
+        <DFilterButton
           aria-label={text('filterOpen')}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className="flex h-10 items-stretch rounded-lg border border-(--color-border) bg-(--color-surface) text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand)"
-        >
-          <span className="flex w-[38px] items-center justify-center">
-            <ListFilter
-              aria-hidden="true"
-              className={`size-4 ${changed ? 'text-(--color-brand)' : 'text-(--color-text-muted)'}`}
-            />
-          </span>
-          <span aria-hidden="true" className="my-[11px] w-px bg-(--color-border)" />
-          <span
-            className={`flex items-center px-3.5 ${changed ? 'font-semibold text-(--color-brand)' : 'text-(--color-text)'}`}
-          >
-            {text(PRESET_COPY[period.preset])}
-          </span>
-          <span aria-hidden="true" className="my-[11px] w-px bg-(--color-border)" />
-          <span className="flex w-9 items-center justify-center">
-            <ChevronDown aria-hidden="true" className="size-3.5 text-(--color-text-muted)" />
-          </span>
-        </button>
+          label={text(PRESET_COPY[period.preset])}
+          active={changed}
+        />
       )}
     >
-      <div role="group" aria-label={text('filterTitle')} className="grid gap-4 p-4">
+      <div
+        role="group"
+        aria-label={text('filterTitle')}
+        className="grid gap-4 p-4"
+        onMouseDownCapture={() => {
+          insidePanel.current = true;
+          window.setTimeout(() => {
+            insidePanel.current = false;
+          }, 0);
+        }}
+      >
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-(--color-text)">{text('filterTitle')}</p>
+          <p className="m-0 text-base font-semibold text-(--color-text)">{text('filterTitle')}</p>
           <button
             type="button"
             aria-label={text('filterClose')}
             onClick={() => setOpen(false)}
-            className="rounded-md p-1 text-(--color-text-muted) hover:bg-(--color-surface-muted)"
+            className="cursor-pointer rounded-md border-0 bg-transparent p-1 text-(--color-text-muted) transition-colors hover:bg-(--color-surface-muted)"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
         </div>
 
         <div className="grid gap-2">
-          <p className="text-xs font-medium text-(--color-text-muted)">{text('periodLabel')}</p>
-          <div className="flex flex-wrap gap-2">
-            {PERIOD_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                aria-pressed={draft.preset === preset}
-                className={pillClass(draft.preset === preset)}
-                onClick={() => setDraft({ ...draft, preset, ...presetRange(preset) })}
-              >
-                {text(PRESET_COPY[preset])}
-              </button>
-            ))}
-          </div>
+          <p className="m-0 text-sm text-(--color-text)">{text('periodLabel')}</p>
+          <DPillGroup
+            aria-label={text('periodLabel')}
+            options={PERIOD_PRESETS.map((preset) => ({
+              value: preset,
+              label: text(PRESET_COPY[preset]),
+            }))}
+            value={draft.preset}
+            onChange={(preset) =>
+              preset !== 'custom' && setDraft({ ...draft, preset, ...presetRange(preset) })
+            }
+          />
         </div>
 
         <DRangeDatePicker
           label={text('dateRange')}
+          // The DS trigger is fixed at 330px; stretch it to the panel width like the other fields.
+          containerClassName="[&>div]:w-full [&_button[class*='w-82.5']]:w-full!"
           value={{ start: draft.from, end: draft.to }}
           maxDate={defaultPeriod().to}
           onChange={(range) => {
@@ -147,13 +155,10 @@ export function DashboardPeriodFilter({
           }}
         />
 
-        <DSelectFilter
+        <DSelect
           label={text('compareWith')}
+          options={compareOptions}
           value={draft.compare}
-          options={(Object.keys(COMPARE_COPY) as RevenueTrendCompare[]).map((value) => ({
-            value,
-            label: text(COMPARE_COPY[value]),
-          }))}
           onChange={(value) =>
             value && setDraft({ ...draft, compare: value as RevenueTrendCompare })
           }
@@ -193,32 +198,19 @@ export function DashboardActiveFilters({
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-(--color-accent-sky) px-3 py-1.5">
-        <span className="text-(--color-text-muted)">{text('periodLabel')}</span>
-        <span className="font-semibold text-(--color-brand)">
-          {text(PRESET_COPY[period.preset])}
-        </span>
-      </span>
+      <DFilterChip label={text('periodLabel')} value={text(PRESET_COPY[period.preset])} />
       {period.compare !== base.compare ? (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-(--color-accent-sky) py-1.5 pl-3 pr-1.5">
-          <span className="text-(--color-text-muted)">{text('compareLabel')}</span>
-          <span className="font-semibold text-(--color-brand)">
-            {text(COMPARE_COPY[period.compare])}
-          </span>
-          <button
-            type="button"
-            aria-label={`${text('removeFilter')}: ${text('compareLabel')}`}
-            onClick={() => onChange({ ...period, compare: base.compare })}
-            className="rounded-full p-0.5 text-(--color-brand) hover:bg-white/70"
-          >
-            <X aria-hidden="true" className="size-3.5" />
-          </button>
-        </span>
+        <DFilterChip
+          label={text('compareLabel')}
+          value={text(COMPARE_COPY[period.compare])}
+          onRemove={() => onChange({ ...period, compare: base.compare })}
+          removeLabel={`${text('removeFilter')}: ${text('compareLabel')}`}
+        />
       ) : null}
       <button
         type="button"
         onClick={() => onChange(defaultPeriod())}
-        className="px-1 font-semibold text-(--color-brand) hover:underline"
+        className="cursor-pointer border-0 bg-transparent px-1 text-xs font-medium text-(--color-brand) hover:underline"
       >
         {text('resetFilter')}
       </button>

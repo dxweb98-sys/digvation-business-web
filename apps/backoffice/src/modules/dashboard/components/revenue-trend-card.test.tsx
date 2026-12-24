@@ -4,13 +4,14 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@digvation/ui', () => ({
-  DCard: ({ children }: { children: ReactNode }) => <section>{children}</section>,
   DChartFrame: ({
     title,
     period,
     action,
     error,
     empty,
+    summary,
+    footer,
     children,
   }: {
     title: ReactNode;
@@ -18,15 +19,89 @@ vi.mock('@digvation/ui', () => ({
     action?: ReactNode;
     error?: ReactNode;
     empty?: ReactNode;
+    summary?: ReactNode;
+    footer?: ReactNode;
     children?: ReactNode;
   }) => (
     <div>
       <h2>{title}</h2>
       <p>{period}</p>
       {action}
-      {error ?? empty ?? children}
+      {error ?? empty ?? (
+        <>
+          {summary}
+          {children}
+          {footer}
+        </>
+      )}
     </div>
   ),
+  DCardLink: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
+    <button type="button" onClick={onClick}>
+      {children}
+    </button>
+  ),
+  DNumberTicker: ({ value, format }: { value: number; format?: (n: number) => string }) => (
+    <span>{format ? format(value) : value}</span>
+  ),
+  DDialog: ({
+    open,
+    title,
+    footer,
+    children,
+  }: {
+    open: boolean;
+    title: ReactNode;
+    footer?: ReactNode;
+    children: ReactNode;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label={String(title)}>
+        {children}
+        {footer}
+      </div>
+    ) : null,
+  DButton: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
+    <button type="button" onClick={onClick}>
+      {children}
+    </button>
+  ),
+  DChartDataTable: ({
+    columns,
+    rows,
+  }: {
+    columns: Array<{ id: string; label: ReactNode }>;
+    rows: Array<{ id: string; cells: Record<string, unknown> }>;
+  }) => (
+    <table>
+      <thead>
+        <tr>
+          {columns.map((column) => (
+            <th key={column.id}>{column.label}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id}>
+            {columns.map((column) => {
+              const cell = row.cells[column.id] as { text?: ReactNode } | ReactNode;
+              return (
+                <td key={column.id}>
+                  {typeof cell === 'object' && cell !== null && 'text' in cell
+                    ? cell.text
+                    : (cell as ReactNode)}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ),
+  DChartKey: () => null,
+  DChartCompare: () => null,
+  CHART_COMPARE_OPTIONS: ['none', 'previous_period', 'previous_year'],
   DLineChart: ({ series }: { series: Array<{ id: string }> }) => (
     <div data-testid="chart">{series.map((line) => line.id).join(',')}</div>
   ),
@@ -46,7 +121,7 @@ vi.mock('../dashboard-i18n', () => ({
         averagePerDay: 'Rata-rata per hari',
         bestDay: 'Hari terbaik',
         showData: 'Lihat data per hari',
-        hideData: 'Sembunyikan data',
+        closeData: 'Tutup',
         revenue: 'Pemasukan',
         dateColumn: 'Tanggal',
         differenceColumn: 'Selisih',
@@ -68,6 +143,7 @@ const trend: RevenueTrend = {
 };
 
 const props = {
+  range: { from: '2026-12-01', to: '2026-12-03' },
   loading: false,
   failed: false,
   granularity: 'day' as const,
@@ -91,38 +167,41 @@ describe('RevenueTrendCard', () => {
     renderCard({ seeAllHref: '/reports?type=business-performance' });
     expect(screen.getByTestId('chart').textContent).toBe('current,previous');
     expect(screen.getByText('1 Des – 2 Des 2026')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Lihat semua' }).getAttribute('href')).toBe(
-      '/reports?type=business-performance',
-    );
+    expect(screen.getByRole('button', { name: 'Lihat semua' })).toBeTruthy();
   });
 
   it('draws one line without comparison and hides the link without report access', () => {
     renderCard({ compare: 'none' });
     expect(screen.getByTestId('chart').textContent).toBe('current');
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Lihat semua' })).toBeNull();
   });
 
-  it('shows the empty and error messages', () => {
+  it('keeps drawing the chart without sales or while loading, and only fails on a server error', () => {
     renderCard({ trend: undefined });
-    expect(screen.getByText('Belum ada aktivitas.')).toBeTruthy();
+    expect(screen.getByTestId('chart')).toBeTruthy();
+    expect(screen.queryByText('Belum ada aktivitas.')).toBeNull();
+    cleanup();
+    renderCard({ trend: undefined, loading: true });
+    expect(screen.getByTestId('chart')).toBeTruthy();
     cleanup();
     renderCard({ failed: true });
     expect(screen.getByText('Tren pendapatan tidak dapat dimuat.')).toBeTruthy();
   });
 
-  it('shows average per day, best day and a data table that opens on request', () => {
+  it('shows average per day, best day and a data table in a dialog that opens on request', () => {
     renderCard({});
     expect(screen.getByText('Rata-rata per hari')).toBeTruthy();
     expect(screen.getByText('Hari terbaik')).toBeTruthy();
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Lihat data/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByRole('table')).toBeTruthy();
-    expect(screen.getByText('▲ 150%')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Sembunyikan data/ }));
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByText('150%')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Tutup/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows five rows first and every row on request', () => {
+  it('lists every row in the dialog table', () => {
     const points = Array.from({ length: 8 }, (_, index) => ({
       start: `2026-12-0${index + 1}`,
       end: `2026-12-0${index + 1}`,
@@ -131,8 +210,6 @@ describe('RevenueTrendCard', () => {
     }));
     renderCard({ trend: { ...trend, points } });
     fireEvent.click(screen.getByRole('button', { name: /Lihat data/ }));
-    expect(screen.getAllByRole('row')).toHaveLength(6);
-    fireEvent.click(screen.getByRole('button', { name: /Lihat semua 8/ }));
     expect(screen.getAllByRole('row')).toHaveLength(9);
   });
 

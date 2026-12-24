@@ -1,12 +1,12 @@
-import { DCard } from '@digvation/ui';
+import { DCardList, DChartFrame, DListRow, DNumberTicker } from '@digvation/ui';
 
-import { DashboardCardHeader } from './dashboard-card-header';
+import { CardEmpty } from './card-empty';
+import { useSeeAllLink } from './dashboard-card-header';
 
 export interface RankingCardItem {
   label: string;
   secondary?: string;
-  value: string;
-  delta?: number | null;
+  amount: number;
 }
 
 export function RankingCard({
@@ -14,76 +14,44 @@ export function RankingCard({
   subtitle,
   items,
   emptyMessage,
+  formatAmount,
   seeAllHref,
+  loading = false,
 }: {
   title: string;
   subtitle?: string | undefined;
   items: readonly RankingCardItem[];
   emptyMessage: string;
+  formatAmount(value: number): string;
   seeAllHref?: string | undefined;
+  loading?: boolean;
 }) {
-  return (
-    <DCard
-      variant="elevated"
-      className="h-full rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-5 shadow-[0_16px_40px_-34px_var(--color-text)]"
-    >
-      <DashboardCardHeader title={title} subtitle={subtitle} actionHref={seeAllHref} />
+  const seeAll = useSeeAllLink(seeAllHref);
 
-      <div className="mt-3 space-y-0.5">
-        {items.length ? (
-          items.map((item, index) => (
-            <div
+  return (
+    <DChartFrame
+      className="h-full"
+      title={title}
+      period={subtitle}
+      action={seeAll}
+      loading={loading}
+      skeleton="list"
+    >
+      {items.length === 0 ? (
+        <CardEmpty>{emptyMessage}</CardEmpty>
+      ) : (
+        <DCardList aria-label={title} maxHeight={216}>
+          {items.map((item, index) => (
+            <DListRow
               key={`${item.label}:${index}`}
-              className="flex items-start gap-3 border-b border-(--color-border) py-3 last:border-b-0"
-            >
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--color-surface-muted) text-[11px] font-semibold text-(--color-brand)">
-                {String(index + 1).padStart(2, '0')}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p
-                  className="line-clamp-2 text-sm font-semibold leading-5 text-(--color-text)"
-                  title={item.label}
-                >
-                  {item.label}
-                </p>
-                {item.secondary ? (
-                  <p
-                    className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-(--color-text-muted)"
-                    title={item.secondary}
-                  >
-                    {item.secondary}
-                  </p>
-                ) : null}
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-(--color-text)">
-                  {item.value}
-                </p>
-                {item.delta != null ? (
-                  <span
-                    className={[
-                      'mt-0.5 inline-block text-[10px] font-semibold tabular-nums',
-                      Math.abs(item.delta) < 0.05
-                        ? 'text-(--color-text-muted)'
-                        : item.delta > 0
-                          ? 'text-emerald-600'
-                          : 'text-red-600',
-                    ].join(' ')}
-                  >
-                    {Math.abs(item.delta) < 0.05
-                      ? '0.0%'
-                      : `${item.delta > 0 ? '+' : '-'}${Math.abs(item.delta).toFixed(1)}%`}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="flex min-h-44 items-center justify-center text-center text-xs text-(--color-text-muted)">
-            {emptyMessage}
-          </div>
-        )}
-      </div>
-    </DCard>
+              rank={String(index + 1).padStart(2, '0')}
+              title={item.label}
+              detail={item.secondary}
+              value={<DNumberTicker value={item.amount} format={formatAmount} />}
+            />
+          ))}
+        </DCardList>
+      )}
+    </DChartFrame>
   );
 }

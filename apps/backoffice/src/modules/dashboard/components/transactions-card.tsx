@@ -1,10 +1,18 @@
-import { DBadge, DCard, type BadgeVariant } from '@digvation/ui';
+import {
+  DBadge,
+  DCardList,
+  DChartFrame,
+  DListRow,
+  DNumberTicker,
+  type BadgeVariant,
+} from '@digvation/ui';
 import { ReceiptText } from 'lucide-react';
 
 import { useBackofficeLocalization } from '../../../app/localization/backoffice-localization';
 import { useDashboardI18n } from '../dashboard-i18n';
 import type { DashboardRow } from '../dashboard.types';
-import { DashboardCardHeader } from './dashboard-card-header';
+import { CardEmpty } from './card-empty';
+import { useSeeAllLink } from './dashboard-card-header';
 
 /**
  * The dashboard names a Sale's lifecycle in one plain word: open, completed or cancelled. A
@@ -28,6 +36,7 @@ export function TransactionsCard({
   formatDateTime,
   formatMoney,
   seeAllHref,
+  loading = false,
 }: {
   title: string;
   periodLabel: string;
@@ -37,68 +46,59 @@ export function TransactionsCard({
   formatDateTime(value: DashboardRow[string] | undefined): string;
   formatMoney(value: DashboardRow[string] | undefined): string;
   seeAllHref?: string | undefined;
+  loading?: boolean;
 }) {
   const { copy } = useBackofficeLocalization();
   const { locale, text } = useDashboardI18n();
   const integer = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-US');
+  const seeAll = useSeeAllLink(seeAllHref);
 
   return (
-    <DCard
-      variant="elevated"
-      className="h-full rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-5 shadow-[0_16px_40px_-34px_var(--color-text)]"
+    <DChartFrame
+      className="h-full"
+      title={title}
+      period={`${integer.format(total)} ${text('transactions').toLowerCase()} · ${periodLabel}`}
+      action={seeAll}
+      loading={loading}
+      skeleton="list"
     >
-      <DashboardCardHeader
-        title={title}
-        subtitle={`${integer.format(total)} ${text('transactions').toLowerCase()} · ${periodLabel}`}
-        actionHref={seeAllHref}
-      />
-
-      <div className="mt-3 space-y-0.5">
-        {transactions.length ? (
-          transactions.map((transaction, index) => {
-            const transactionNumber = String(
-              transaction.saleNumber ?? transaction.invoiceNumber ?? '—',
-            );
-            const occurredAt = formatDateTime(transaction.occurredAt);
+      {transactions.length === 0 ? (
+        <CardEmpty>{emptyMessage}</CardEmpty>
+      ) : (
+        <DCardList aria-label={title} maxHeight={316}>
+          {transactions.map((transaction, index) => {
+            const number = String(transaction.saleNumber ?? transaction.invoiceNumber ?? '—');
             const status = saleStatusBadge(transaction);
             return (
-              <div
+              <DListRow
                 key={String(transaction.saleNumber ?? transaction.invoiceNumber ?? index)}
-                className="flex items-center gap-3 border-b border-(--color-border) py-3 last:border-b-0"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                  <ReceiptText aria-hidden="true" className="size-3.5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <p
-                      className="truncate text-sm font-semibold text-(--color-text)"
-                      title={transactionNumber}
-                    >
-                      {transactionNumber}
-                    </p>
+                className={`ds-row-in [--i:${index}]`}
+                icon={<ReceiptText />}
+                title={number}
+                detail={formatDateTime(transaction.occurredAt)}
+                value={
+                  <span className="flex flex-col items-end gap-1">
                     {status ? (
-                      <DBadge variant={status.variant} className="shrink-0">
+                      <DBadge
+                        variant={status.variant}
+                        tone="soft"
+                        dot
+                        className="px-1.5 py-0 text-[10px] leading-4"
+                      >
                         {copy(status.key)}
                       </DBadge>
                     ) : null}
-                  </div>
-                  <p className="mt-0.5 text-[10px] text-(--color-text-muted)" title={occurredAt}>
-                    {occurredAt}
-                  </p>
-                </div>
-                <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-(--color-text)">
-                  {formatMoney(transaction.total)}
-                </p>
-              </div>
+                    <DNumberTicker
+                      value={Number(transaction.total) || 0}
+                      format={(amount) => formatMoney(amount)}
+                    />
+                  </span>
+                }
+              />
             );
-          })
-        ) : (
-          <div className="flex min-h-44 items-center justify-center text-center text-xs text-(--color-text-muted)">
-            {emptyMessage}
-          </div>
-        )}
-      </div>
-    </DCard>
+          })}
+        </DCardList>
+      )}
+    </DChartFrame>
   );
 }

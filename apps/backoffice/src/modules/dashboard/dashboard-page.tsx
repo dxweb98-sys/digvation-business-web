@@ -107,7 +107,10 @@ export function DashboardPage() {
   const showBusinessInsight = canShowDashboardWidget(session, 'BUSINESS_INSIGHT');
 
   const range: DateRange = { from: period.from, to: period.to };
-  const compared = comparisonRange(period);
+  // KPI cards always show a change; the baseline is the previous period unless another was chosen.
+  const baseline = comparisonRange(
+    period.compare === 'none' ? { ...period, compare: 'previous_period' } : period,
+  );
   const todayExpenseFilters: DashboardFilterState = {
     from: defaultPeriod().to,
     to: defaultPeriod().to,
@@ -115,8 +118,8 @@ export function DashboardPage() {
     status: 'APPROVED',
   };
   const periodFilters: DashboardFilterState = { ...range, locationId };
-  const comparedFilters: DashboardFilterState | undefined = compared
-    ? { ...compared, locationId }
+  const comparedFilters: DashboardFilterState | undefined = baseline
+    ? { ...baseline, locationId }
     : undefined;
   const reportEnabled = Boolean(session && canReadSales && locationReady);
 
@@ -147,6 +150,21 @@ export function DashboardPage() {
       }),
     enabled: reportEnabled,
   });
+  const expenseFilters = (range: DateRange): DashboardFilterState => ({
+    ...range,
+    locationId,
+    status: 'APPROVED',
+  });
+  const periodExpenses = useQuery({
+    queryKey: ['dashboard', 'expenses', 'period', expenseFilters(range)],
+    queryFn: () => api.report('expenses', expenseFilters(range)),
+    enabled: Boolean(reportEnabled && canReadExpenses),
+  });
+  const comparedExpenses = useQuery({
+    queryKey: ['dashboard', 'expenses', 'compared', baseline && expenseFilters(baseline)],
+    queryFn: () => api.report('expenses', expenseFilters(baseline!)),
+    enabled: Boolean(reportEnabled && canReadExpenses && baseline),
+  });
   const todayExpenses = useQuery({
     queryKey: ['dashboard', 'expenses', 'today', todayExpenseFilters],
     queryFn: () => api.report('expenses', todayExpenseFilters),
@@ -154,12 +172,12 @@ export function DashboardPage() {
   });
   const catalogPerformance = useQuery({
     queryKey: ['dashboard', 'catalog-performance', periodFilters],
-    queryFn: () => api.report('catalog-performance', periodFilters, 5),
+    queryFn: () => api.report('catalog-performance', periodFilters, 10),
     enabled: Boolean(session && canReadCatalog && locationReady && showTopItems),
   });
   const employeePerformance = useQuery({
     queryKey: ['dashboard', 'employee-performance', periodFilters],
-    queryFn: () => api.report('employee-performance', periodFilters, 5),
+    queryFn: () => api.report('employee-performance', periodFilters, 10),
     enabled: Boolean(session && canReadEmployees && locationReady && showTopEmployees),
   });
 
@@ -186,9 +204,34 @@ export function DashboardPage() {
     period.preset === '7d' || period.preset === '30d'
       ? `${period.preset === '7d' ? 7 : 30} ${text('daysUnit')}`
       : text(PRESET_COPY[period.preset]);
+  /** The mini trend always draws: a single day or no data becomes a flat line instead of a missing one. */
+  const sparkline = (values: number[]) =>
+    values.length >= 2 ? values : values.length === 1 ? [values[0]!, values[0]!] : [0, 0];
   const dailySeries = (data: DashboardDataset | undefined, field: 'value' | 'count') => {
     const values = (data?.analytics.trend ?? []).map((point) => Number(point[field] ?? 0));
-    return values.length > 1 ? values : undefined;
+    return sparkline(values);
+  };
+  const seriesByLabel = (data: DashboardDataset | undefined) =>
+    new Map((data?.analytics.trend ?? []).map((point) => [point.label, Number(point.value ?? 0)]));
+  /** Approved expenses per day on the revenue day axis; the expenses report skips days without any. */
+  const expenseSeries = (
+    revenue: DashboardDataset | undefined,
+    expenses: DashboardDataset | undefined,
+  ) => {
+    const spent = seriesByLabel(expenses);
+    const values = (revenue?.analytics.trend ?? []).map((point) => spent.get(point.label) ?? 0);
+    return sparkline(values);
+  };
+  /** Net revenue per day: revenue minus approved expenses on the same day. */
+  const netSeries = (
+    revenue: DashboardDataset | undefined,
+    expenses: DashboardDataset | undefined,
+  ) => {
+    const spent = seriesByLabel(expenses);
+    const values = (revenue?.analytics.trend ?? []).map(
+      (point) => Number(point.value ?? 0) - (spent.get(point.label) ?? 0),
+    );
+    return sparkline(values);
   };
   /** Props of one metric card: value for the period, change against the compared period. */
   const metric = (
@@ -205,20 +248,27 @@ export function DashboardPage() {
   ) => {
     const { format = moneyNumber, compact = compactMoney, costLike = false } = options;
     const value = numberValue(current);
-    const base = compared && previous !== undefined ? numberValue(previous) : undefined;
+    const base = baseline && previous !== undefined ? numberValue(previous) : undefined;
     const change = base === undefined ? null : percentChange(value, base);
+    // No baseline value to divide by: a first-ever amount reads as new, nothing at all reads as flat.
+    const isNew = change === null && value > 0 && base !== undefined;
     const direction =
-      change === null || Math.abs(change) < 0.05 ? 'flat' : change > 0 ? 'up' : 'down';
+      isNew || (change !== null && change > 0.05)
+        ? 'up'
+        : change !== null && change < -0.05
+          ? 'down'
+          : 'flat';
     return {
       label: `${label} · ${periodShort}`,
-      value: format(value),
+      value,
+      formatValue: format,
       note: base === undefined ? periodText : `${text('fromPrevious')} ${compact(base)}`,
-      ...(change === null
+      ...(base === undefined
         ? {}
         : {
             delta: {
               direction,
-              text: `${Math.abs(change).toFixed(0)}%`,
+              text: change === null ? text('newAmount') : `${Math.abs(change).toFixed(0)}%`,
               sentiment:
                 direction === 'flat'
                   ? 'neutral'
@@ -228,7 +278,7 @@ export function DashboardPage() {
             } as const,
           }),
       ...(options.trend ? { trend: options.trend } : {}),
-      ...(options.trend && compared && options.trendCompare
+      ...(options.trend && baseline && options.trendCompare
         ? { trendCompare: options.trendCompare }
         : {}),
     };
@@ -246,16 +296,16 @@ export function DashboardPage() {
   const paymentMix =
     periodData?.analytics.breakdowns?.paymentMethod ?? periodData?.analytics.breakdown ?? [];
   const recentTransactions = periodTransactions.data?.items ?? [];
-  const topItems = (catalogPerformance.data?.items ?? []).slice(0, 5).map((row, index) => ({
+  const topItems = (catalogPerformance.data?.items ?? []).slice(0, 10).map((row, index) => ({
     id: `${index}:${String(row.itemName ?? '')}`,
     label: String(row.itemName ?? '—'),
     value: numberValue(row.finalRevenue),
     secondaryLabel: `${formatInteger(numberValue(row.transactionCount))} ${text('txShort')}`,
   }));
-  const topEmployees = (employeePerformance.data?.items ?? []).slice(0, 5).map((row) => ({
+  const topEmployees = (employeePerformance.data?.items ?? []).slice(0, 10).map((row) => ({
     label: String(row.employeeName ?? '—'),
     secondary: `${formatInteger(numberValue(row.contributedTransactions))} ${text('txShort')} · ${String(row.topCatalogItem ?? '—')}`,
-    value: money(row.contributionRevenue),
+    amount: numberValue(row.contributionRevenue),
   }));
 
   const firstName =
@@ -280,206 +330,229 @@ export function DashboardPage() {
 
   return (
     <BackofficePage>
-      <section className="pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-[var(--color-text-muted)]">{welcome.greeting}</p>
-            <h1 className="mt-1 text-[clamp(1.65rem,2vw,2.15rem)] font-semibold tracking-[-0.035em] text-[var(--color-text)]">
-              {welcome.title}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
-              {welcome.description}
-            </p>
+      {/* The dashboard is dense: it reads at 80% of the shared scale, like a browser zoom. */}
+      <div style={{ zoom: 0.8 }}>
+        <section className="pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-[var(--color-text-muted)]">
+                {welcome.greeting}
+              </p>
+              <h1 className="mt-1 text-[clamp(1.65rem,2vw,2.15rem)] font-semibold tracking-[-0.035em] text-[var(--color-text)]">
+                {welcome.title}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
+                {welcome.description}
+              </p>
+            </div>
+            {canReadSales && locationReady ? (
+              <DashboardPeriodFilter period={period} onChange={setPeriod} />
+            ) : null}
           </div>
           {canReadSales && locationReady ? (
-            <DashboardPeriodFilter period={period} onChange={setPeriod} />
+            <DashboardActiveFilters period={period} onChange={setPeriod} />
           ) : null}
-        </div>
-        {canReadSales && locationReady ? (
-          <DashboardActiveFilters period={period} onChange={setPeriod} />
+        </section>
+
+        {!canReadSales && !canReadExpenses ? (
+          <DCard
+            variant="elevated"
+            className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+          >
+            <p className="text-sm font-semibold">{text('salesUnavailable')}</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+              {text('salesUnavailableDescription')}
+            </p>
+          </DCard>
         ) : null}
-      </section>
 
-      {!canReadSales && !canReadExpenses ? (
-        <DCard
-          variant="elevated"
-          className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-        >
-          <p className="text-sm font-semibold">{text('salesUnavailable')}</p>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-            {text('salesUnavailableDescription')}
-          </p>
-        </DCard>
-      ) : null}
+        {(canReadSales || canReadExpenses) && !locationReady ? (
+          <DCard
+            variant="elevated"
+            className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+          >
+            <p className="text-sm font-semibold">{text('selectLocation')}</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+              {locationDenied
+                ? text('salesUnavailableDescription')
+                : text('selectLocationDescription')}
+            </p>
+          </DCard>
+        ) : null}
 
-      {(canReadSales || canReadExpenses) && !locationReady ? (
-        <DCard
-          variant="elevated"
-          className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-        >
-          <p className="text-sm font-semibold">{text('selectLocation')}</p>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-            {locationDenied
-              ? text('salesUnavailableDescription')
-              : text('selectLocationDescription')}
-          </p>
-        </DCard>
-      ) : null}
-
-      {canReadExpenses && !canReadSales && locationReady ? (
-        <DStatCardGroup className="mt-5">
-          <DStatCard
-            label={`${text('expensesToday')}`}
-            value={moneyNumber(approvedTodayExpenses)}
-            note={text('today')}
-          />
-        </DStatCardGroup>
-      ) : null}
-
-      {canReadSales && locationReady ? (
-        <>
-          {periodPerformance.isPending ? (
-            <DCard
-              variant="elevated"
-              className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-            >
-              <p className="text-sm text-[var(--color-text-muted)]">{text('summaryLoading')}</p>
-            </DCard>
-          ) : periodPerformance.isError || !summary ? (
-            <DCard
-              variant="elevated"
-              className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-            >
-              <p className="text-sm font-semibold">{text('summaryError')}</p>
-            </DCard>
-          ) : (
-            <DStatCardGroup className="mt-5">
-              <DStatCard
-                tone="emphasis"
-                {...metric(text('revenue'), summary.finalRevenue, comparedSummary?.finalRevenue, {
-                  trend: dailySeries(periodData, 'value'),
-                  trendCompare: dailySeries(comparedPerformance.data, 'value'),
-                })}
-              />
-              {financeAvailable ? (
-                <>
-                  <DStatCard
-                    {...metric(
-                      text('expenses'),
-                      summary.approvedExpenses,
-                      comparedSummary?.approvedExpenses,
-                      {
-                        costLike: true,
-                      },
-                    )}
-                  />
-                  <DStatCard
-                    {...metric(text('netRevenue'), summary.netRevenue, comparedSummary?.netRevenue)}
-                  />
-                </>
-              ) : null}
-              <DStatCard
-                {...metric(
-                  text('transactions'),
-                  summary.transactionCount,
-                  comparedSummary?.transactionCount,
-                  {
-                    format: formatInteger,
-                    compact: formatInteger,
-                    trend: dailySeries(periodData, 'count'),
-                    trendCompare: dailySeries(comparedPerformance.data, 'count'),
-                  },
-                )}
-              />
-            </DStatCardGroup>
-          )}
-
-          <section className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(280px,0.72fr)]">
-            <RevenueTrendCard
-              trend={revenueTrendQuery.data}
-              loading={revenueTrendQuery.isLoading}
-              failed={revenueTrendQuery.isError}
-              granularity={trendGranularity}
-              onGranularityChange={setTrendGranularity}
-              compare={period.compare}
-              onCompareChange={(compare) => setPeriod({ ...period, compare })}
-              formatMoney={moneyNumber}
-              seeAllHref={performanceReportHref}
+        {canReadExpenses && !canReadSales && locationReady ? (
+          <DStatCardGroup className="mt-5">
+            <DStatCard
+              label={`${text('expensesToday')}`}
+              value={moneyNumber(approvedTodayExpenses)}
+              note={text('today')}
             />
-            {transactionSummary ? (
-              <TransactionCompletionCard
-                finalized={numberValue(transactionSummary.finalizedCount)}
-                total={numberValue(transactionSummary.transactionCount)}
-                voided={numberValue(transactionSummary.voidedCount)}
-                subtitle={periodText}
-                seeAllHref={transactionReportHref}
-              />
-            ) : null}
-          </section>
+          </DStatCardGroup>
+        ) : null}
 
-          {showTopItems || showPaymentMix || showRecentTransactions ? (
-            <section className="mt-4 grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-3">
-              {showTopItems ? (
-                <TopItemsCard
-                  title={text('topItems')}
-                  subtitle={periodText}
-                  items={topItems}
-                  emptyMessage={text('noSummary')}
-                  highlightLabel={text('bestSeller')}
-                  formatCompact={compactMoney}
-                  seeAllHref={catalogReportHref}
+        {canReadSales && locationReady ? (
+          <>
+            {periodPerformance.isPending ? (
+              <DStatCardGroup className="mt-5 [&>*]:min-h-[216px]">
+                {[0, 1, 2, 3].map((index) => (
+                  <DStatCard key={index} loading label={text('summaryLoading')} value="" />
+                ))}
+              </DStatCardGroup>
+            ) : periodPerformance.isError || !summary ? (
+              <DCard
+                variant="elevated"
+                className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+              >
+                <p className="text-sm font-semibold">{text('summaryError')}</p>
+              </DCard>
+            ) : (
+              <DStatCardGroup animate className="mt-5 [&>*]:min-h-[216px]">
+                <DStatCard
+                  tone="emphasis"
+                  {...metric(text('revenue'), summary.finalRevenue, comparedSummary?.finalRevenue, {
+                    trend: dailySeries(periodData, 'value'),
+                    trendCompare: dailySeries(comparedPerformance.data, 'value'),
+                  })}
                 />
-              ) : null}
-              {showPaymentMix ? (
-                <PaymentMixCard
-                  title={text('paymentMix')}
-                  subtitle={periodText}
-                  points={paymentMix}
-                  emptyMessage={text('noSummary')}
-                  formatValue={moneyNumber}
-                  formatCompact={compactMoney}
-                  seeAllHref={paymentReportHref}
+                {financeAvailable ? (
+                  <>
+                    <DStatCard
+                      {...metric(
+                        text('expenses'),
+                        summary.approvedExpenses,
+                        comparedSummary?.approvedExpenses,
+                        {
+                          costLike: true,
+                          trend: expenseSeries(periodData, periodExpenses.data),
+                          trendCompare: expenseSeries(
+                            comparedPerformance.data,
+                            comparedExpenses.data,
+                          ),
+                        },
+                      )}
+                    />
+                    <DStatCard
+                      {...metric(
+                        text('netRevenue'),
+                        summary.netRevenue,
+                        comparedSummary?.netRevenue,
+                        {
+                          trend: netSeries(periodData, periodExpenses.data),
+                          trendCompare: netSeries(comparedPerformance.data, comparedExpenses.data),
+                        },
+                      )}
+                    />
+                  </>
+                ) : null}
+                <DStatCard
+                  {...metric(
+                    text('transactions'),
+                    summary.transactionCount,
+                    comparedSummary?.transactionCount,
+                    {
+                      format: formatInteger,
+                      compact: formatInteger,
+                      trend: dailySeries(periodData, 'count'),
+                      trendCompare: dailySeries(comparedPerformance.data, 'count'),
+                    },
+                  )}
                 />
-              ) : null}
-              {showRecentTransactions ? (
-                <TransactionsCard
-                  title={text('lastTransactions')}
-                  periodLabel={periodText}
-                  total={periodTransactions.data?.total ?? 0}
-                  transactions={recentTransactions}
-                  emptyMessage={text('noRecentTransactions')}
-                  formatDateTime={formatDateTime}
-                  formatMoney={money}
+              </DStatCardGroup>
+            )}
+
+            <section className="mt-4 grid auto-rows-[minmax(548px,auto)] items-stretch gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.85fr)]">
+              <RevenueTrendCard
+                trend={revenueTrendQuery.data}
+                range={{ from: period.from, to: period.to }}
+                loading={revenueTrendQuery.isLoading}
+                failed={revenueTrendQuery.isError}
+                granularity={trendGranularity}
+                onGranularityChange={setTrendGranularity}
+                compare={period.compare}
+                onCompareChange={(compare) => setPeriod({ ...period, compare })}
+                formatMoney={moneyNumber}
+                seeAllHref={performanceReportHref}
+              />
+              {transactionSummary || periodTransactions.isPending ? (
+                <TransactionCompletionCard
+                  loading={periodTransactions.isPending}
+                  finalized={numberValue(transactionSummary?.finalizedCount)}
+                  total={numberValue(transactionSummary?.transactionCount)}
+                  voided={numberValue(transactionSummary?.voidedCount)}
+                  subtitle={periodText}
                   seeAllHref={transactionReportHref}
                 />
               ) : null}
             </section>
-          ) : null}
 
-          {showTopEmployees || showBusinessInsight ? (
-            <section className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
-              {showTopEmployees ? (
-                <RankingCard
-                  title={text('topEmployees')}
-                  subtitle={periodText}
-                  items={topEmployees}
-                  emptyMessage={text('noSummary')}
-                  seeAllHref={employeeReportHref}
-                />
-              ) : null}
-              {showBusinessInsight ? (
-                <BusinessInsightWidget
-                  current={periodData}
-                  previous={comparedPerformance.data}
-                  currency={runtime.currency}
-                  formatMoney={formatMoney}
-                  seeAllHref={performanceReportHref}
-                />
-              ) : null}
-            </section>
-          ) : null}
-        </>
-      ) : null}
+            {showTopItems || showPaymentMix || showRecentTransactions ? (
+              <section className="mt-4 grid auto-rows-[27rem] gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                {showTopItems ? (
+                  <TopItemsCard
+                    loading={catalogPerformance.isPending}
+                    title={text('topItems')}
+                    subtitle={periodText}
+                    items={topItems}
+                    highlightLabel={text('bestSeller')}
+                    formatCompact={compactMoney}
+                    seeAllHref={catalogReportHref}
+                  />
+                ) : null}
+                {showPaymentMix ? (
+                  <PaymentMixCard
+                    loading={periodPerformance.isPending}
+                    title={text('paymentMix')}
+                    subtitle={periodText}
+                    points={paymentMix}
+                    formatValue={moneyNumber}
+                    formatCompact={compactMoney}
+                    seeAllHref={paymentReportHref}
+                  />
+                ) : null}
+                {showRecentTransactions ? (
+                  <TransactionsCard
+                    loading={periodTransactions.isPending}
+                    title={text('lastTransactions')}
+                    periodLabel={periodText}
+                    total={periodTransactions.data?.total ?? 0}
+                    transactions={recentTransactions}
+                    emptyMessage={text('noRecentTransactions')}
+                    formatDateTime={formatDateTime}
+                    formatMoney={money}
+                    seeAllHref={transactionReportHref}
+                  />
+                ) : null}
+              </section>
+            ) : null}
+
+            {showTopEmployees || showBusinessInsight ? (
+              <section className="mt-4 grid auto-rows-[minmax(311px,auto)] items-stretch gap-4 lg:grid-cols-2">
+                {showTopEmployees ? (
+                  <RankingCard
+                    loading={employeePerformance.isPending}
+                    title={text('topEmployees')}
+                    subtitle={periodText}
+                    items={topEmployees}
+                    formatAmount={moneyNumber}
+                    emptyMessage={text('noSummary')}
+                    seeAllHref={employeeReportHref}
+                  />
+                ) : null}
+                {showBusinessInsight ? (
+                  <BusinessInsightWidget
+                    loading={periodPerformance.isPending}
+                    current={periodData}
+                    previous={comparedPerformance.data}
+                    currency={runtime.currency}
+                    formatMoney={formatMoney}
+                    seeAllHref={performanceReportHref}
+                  />
+                ) : null}
+              </section>
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </BackofficePage>
   );
 }

@@ -1,20 +1,34 @@
 import {
-  DCard,
+  CHART_COMPARE_OPTIONS,
+  DButton,
+  DChartCompare,
+  DChartDataTable,
   DChartFrame,
+  DChartKey,
+  DDialog,
   DLineChart,
+  DNumberTicker,
   type ChartCompare,
+  type ChartDataRow,
   type ChartGranularity,
 } from '@digvation/ui';
-import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 
 import { useDashboardI18n } from '../dashboard-i18n';
 import type { RevenueTrend } from '../dashboard.types';
-import { trendHasRevenue, trendRows, trendSeries, trendSummary } from '../revenue-trend';
+import {
+  emptyTrend,
+  trendHasRevenue,
+  trendRows,
+  trendSeries,
+  trendSummary,
+} from '../revenue-trend';
+import { useSeeAllLink } from './dashboard-card-header';
 
 export function RevenueTrendCard({
-  trend,
+  trend: loadedTrend,
+  range,
   loading,
   failed,
   granularity,
@@ -25,6 +39,7 @@ export function RevenueTrendCard({
   seeAllHref,
 }: {
   trend: RevenueTrend | undefined;
+  range: { from: string; to: string };
   loading: boolean;
   failed: boolean;
   granularity: ChartGranularity;
@@ -35,17 +50,16 @@ export function RevenueTrendCard({
   seeAllHref?: string | undefined;
 }) {
   const { locale, text } = useDashboardI18n();
+  // The chart never gives way to a message: while loading or without sales it draws a flat zero line.
+  const trend = loadedTrend ?? emptyTrend(range, granularity, compare);
   const intl = locale === 'id' ? 'id-ID' : 'en-US';
   const day = (value: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(intl, { timeZone: 'UTC', ...options }).format(
       new Date(`${value}T00:00:00Z`),
     );
-  const period = trend
-    ? `${day(trend.period.dateFrom, { day: 'numeric', month: 'short' })} – ${day(trend.period.dateTo, { day: 'numeric', month: 'short', year: 'numeric' })}`
-    : undefined;
+  const period = `${day(trend.period.dateFrom, { day: 'numeric', month: 'short' })} – ${day(trend.period.dateTo, { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const compact = new Intl.NumberFormat(intl, { notation: 'compact', maximumFractionDigits: 1 });
   const [showData, setShowData] = useState(false);
-  const [allRows, setAllRows] = useState(false);
   const summary = trendSummary(trend);
   const rows = trendRows(trend);
   const compared = compare !== 'none';
@@ -55,201 +69,176 @@ export function RevenueTrendCard({
       : granularity === 'week'
         ? `${day(start, { day: 'numeric', month: 'short' })} – ${day(end, { day: 'numeric', month: 'short' })}`
         : day(start, { weekday: 'long', day: 'numeric', month: 'short' });
-  const canShowData = trendHasRevenue(trend) && !failed;
-  const unitKey =
-    granularity === 'month' ? 'monthsUnit' : granularity === 'week' ? 'weeksUnit' : 'daysUnit';
+  // Loaded but without sales: keep the axes, draw no line and show no value.
+  const noSales = !loading && !trendHasRevenue(loadedTrend);
+  const canShowData = trendHasRevenue(loadedTrend) && !loading && !failed;
   const dataTitleKey =
     granularity === 'month'
       ? 'dataPerMonth'
       : granularity === 'week'
         ? 'dataPerWeek'
         : 'dataPerDay';
-  const comparedPeriod = trend?.comparisonPeriod
+  const comparedPeriod = trend.comparisonPeriod
     ? `${day(trend.comparisonPeriod.dateFrom, { day: 'numeric', month: 'short' })} – ${day(trend.comparisonPeriod.dateTo, { day: 'numeric', month: 'short' })}`
     : undefined;
-  const shownRows = allRows ? rows : rows.slice(0, 5);
+  const seeAll = useSeeAllLink(seeAllHref);
   const bestKey =
     granularity === 'month' ? 'bestMonth' : granularity === 'week' ? 'bestWeek' : 'bestDay';
 
-  if (showData && canShowData) {
-    return (
-      <DCard
-        variant="elevated"
-        className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[0_16px_40px_-34px_var(--color-text)]"
-      >
-        <div className="-mx-5 flex items-start gap-3 border-b border-(--color-border) px-5 pb-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold leading-5 tracking-tight text-(--color-text)">
-              {text(dataTitleKey)}
-            </h2>
-            <p className="mt-1 text-xs leading-4 text-(--color-text-muted)">
-              {period}
-              {compared && comparedPeriod ? ` · ${text('comparedWith')} ${comparedPeriod}` : ''}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-expanded={true}
-            onClick={() => {
-              setShowData(false);
-              setAllRows(false);
-            }}
-            className="shrink-0 text-xs font-semibold text-(--color-brand) hover:underline"
-          >
-            {text('hideData')}
-          </button>
-        </div>
-        <div className="mt-1 max-h-96 overflow-auto">
-          <table className="w-full text-left text-xs tabular-nums">
-            <thead className="sticky top-0 bg-(--color-surface) text-(--color-text-muted)">
-              <tr>
-                <th scope="col" className="py-3 pr-3 font-medium">
-                  {text('dateColumn')}
-                </th>
-                <th scope="col" className="px-3 py-3 text-right font-medium">
-                  {text('revenue')}
-                </th>
-                {compared ? (
-                  <>
-                    <th scope="col" className="px-3 py-3 text-right font-medium">
-                      {text('previousPeriod')}
-                    </th>
-                    <th scope="col" className="py-3 pl-3 text-right font-medium">
-                      {text('differenceColumn')}
-                    </th>
-                  </>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {shownRows.map((row) => (
-                <tr key={row.start} className="border-t border-(--color-border)">
-                  <th scope="row" className="py-3 pr-3 font-semibold text-(--color-text)">
-                    {bucketLabel(row.start, row.end)}
-                  </th>
-                  <td className="px-3 py-3 text-right text-(--color-text)">
-                    {formatMoney(row.current)}
-                  </td>
-                  {compared ? (
-                    <>
-                      <td className="px-3 py-3 text-right text-(--color-text-muted)">
-                        {row.previous === null ? '—' : formatMoney(row.previous)}
-                      </td>
-                      <td
-                        className={`py-3 pl-3 text-right font-semibold ${
-                          row.change === null || row.change === 0
-                            ? 'text-(--color-text-muted)'
-                            : row.change > 0
-                              ? 'text-emerald-600'
-                              : 'text-red-600'
-                        }`}
-                      >
-                        {row.change === null
-                          ? '—'
-                          : `${row.change > 0 ? '▲' : row.change < 0 ? '▼' : ''} ${Math.abs(row.change).toFixed(0)}%`}
-                      </td>
-                    </>
-                  ) : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {rows.length > 5 ? (
-          <div className="mt-2 border-t border-(--color-border) pt-3">
-            <button
-              type="button"
-              onClick={() => setAllRows((open) => !open)}
-              className="text-xs font-semibold text-(--color-brand) hover:underline"
-            >
-              {allRows ? text('showLess') : `${text('seeAll')} ${rows.length} ${text(unitKey)}`}
-            </button>
-          </div>
-        ) : null}
-      </DCard>
-    );
-  }
+  const tableRows: ChartDataRow[] = rows.map((row) => ({
+    id: row.start,
+    cells: {
+      date: bucketLabel(row.start, row.end),
+      revenue: formatMoney(row.current),
+      ...(compared
+        ? {
+            previous: {
+              text: row.previous === null ? '—' : formatMoney(row.previous),
+              tone: 'muted' as const,
+            },
+            difference:
+              row.change === null
+                ? { text: '—', tone: 'muted' as const }
+                : {
+                    text: `${Math.abs(row.change).toFixed(0)}%`,
+                    tone:
+                      row.change > 0.05
+                        ? ('positive' as const)
+                        : row.change < -0.05
+                          ? ('negative' as const)
+                          : ('muted' as const),
+                  },
+          }
+        : {}),
+    },
+  }));
+
+  const stat = (label: string, value: number | null, note?: string) => (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs leading-[15px] text-(--color-text-muted)">{label}</span>
+      {loading ? (
+        <span
+          aria-hidden="true"
+          className="h-6 w-24 animate-pulse rounded-md bg-(--color-surface-muted)"
+        />
+      ) : (
+        <span className="text-xl font-semibold leading-6 text-(--color-text)">
+          {value === null ? '—' : <DNumberTicker value={value} format={formatMoney} />}
+        </span>
+      )}
+      {note ? (
+        <span className="text-xs leading-[15px] text-(--color-text-muted)">{note}</span>
+      ) : null}
+    </div>
+  );
 
   return (
-    <DCard
-      variant="elevated"
-      className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[0_16px_40px_-34px_var(--color-text)]"
-    >
-      <DChartFrame
-        title={text('revenueTrend')}
-        period={period}
-        granularity={granularity}
-        onGranularityChange={onGranularityChange}
-        loading={loading}
-        skeleton="trend"
-        error={failed ? text('revenueTrendError') : undefined}
-        empty={trendHasRevenue(trend) ? undefined : text('noActivity')}
-        action={
-          seeAllHref ? (
-            <Link
-              to={seeAllHref}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-(--color-brand) transition-colors hover:bg-(--color-accent-sky)"
-            >
-              {text('seeAll')}
-              <ArrowUpRight aria-hidden="true" className="size-3" />
-            </Link>
-          ) : undefined
-        }
-      >
-        <div className="mb-4 grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-6 rounded-[10px] bg-(--color-surface-muted) px-5 py-3.5">
-          <div>
-            <p className="text-xs text-(--color-text-muted)">{text('averagePerDay')}</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-(--color-text)">
-              {formatMoney(summary.averagePerDay)}
-            </p>
-          </div>
+    <DChartFrame
+      className="h-full"
+      title={text('revenueTrend')}
+      period={period}
+      action={seeAll}
+      granularity={granularity}
+      onGranularityChange={onGranularityChange}
+      aria-busy={loading || undefined}
+      error={
+        failed ? (
+          <span className="flex min-h-[390px] items-center">{text('revenueTrendError')}</span>
+        ) : undefined
+      }
+      footerDivider={false}
+      summary={
+        <div className="inline-flex max-w-full flex-wrap items-center gap-6 self-start rounded-[10px] bg-[color-mix(in_srgb,var(--color-surface-muted)_55%,var(--color-surface))] px-5 py-3.5">
+          {stat(text('averagePerDay'), noSales ? null : Number(summary.averagePerDay))}
           <span aria-hidden="true" className="h-11 w-px bg-(--color-border)" />
-          <div>
-            <p className="text-xs text-(--color-text-muted)">{text(bestKey)}</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-(--color-text)">
-              {summary.best ? formatMoney(summary.best.value) : '—'}
-            </p>
-            {summary.best ? (
-              <p className="text-xs text-(--color-text-muted)">
-                {bucketLabel(
+          {stat(
+            text(bestKey),
+            noSales ? null : summary.best ? Number(summary.best.value) : 0,
+            loading || !summary.best
+              ? undefined
+              : bucketLabel(
                   summary.best.start,
-                  trend?.points.find((point) => point.start === summary.best?.start)?.end ??
+                  trend.points.find((point) => point.start === summary.best?.start)?.end ??
                     summary.best.start,
-                )}
-              </p>
-            ) : null}
-          </div>
+                ),
+          )}
         </div>
-        <DLineChart
-          aria-label={text('revenueTrend')}
-          series={trendSeries(trend, compare, {
-            current: text('thisPeriod'),
-            previous: text('previousPeriod'),
-          })}
-          compare={compare}
-          onCompareChange={onCompareChange}
-          formatValue={(value) => compact.format(value)}
-          formatTooltipValue={formatMoney}
-          formatLabel={(label) =>
-            granularity === 'month'
-              ? day(label, { month: 'short', year: '2-digit' })
-              : day(label, { day: 'numeric', month: 'short' })
-          }
-        />
-      </DChartFrame>
-      {canShowData ? (
-        <div className="mt-3 border-t border-(--color-border) pt-3">
+      }
+      legend={
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <DChartKey items={[{ label: text('thisPeriod') }]} />
+          <DChartCompare
+            labelled
+            placement="bottom"
+            value={compare}
+            options={CHART_COMPARE_OPTIONS}
+            onChange={onCompareChange}
+          />
+        </div>
+      }
+      footer={
+        canShowData ? (
           <button
             type="button"
-            aria-expanded={false}
             onClick={() => setShowData(true)}
-            className="flex w-full items-center justify-between text-xs font-semibold text-(--color-brand) hover:underline"
+            className="flex w-full cursor-pointer items-center justify-between border-0 bg-transparent p-0 text-xs font-medium text-(--color-brand)"
           >
-            {text('showData')}
+            {text(dataTitleKey === 'dataPerDay' ? 'showData' : dataTitleKey)}
             <ChevronDown aria-hidden="true" className="size-3.5" />
           </button>
-        </div>
-      ) : null}
-    </DCard>
+        ) : undefined
+      }
+    >
+      <DDialog
+        open={showData && canShowData}
+        onClose={() => setShowData(false)}
+        size="lg"
+        title={text(dataTitleKey)}
+        description={`${period ?? ''}${compared && comparedPeriod ? ` · ${text('comparedWith')} ${comparedPeriod}` : ''}`}
+        footer={
+          <div className="flex justify-end">
+            <DButton variant="outline" onClick={() => setShowData(false)}>
+              {text('closeData')}
+            </DButton>
+          </div>
+        }
+      >
+        <DChartDataTable
+          aria-label={text(dataTitleKey)}
+          columns={[
+            { id: 'date', label: text('dateColumn') },
+            { id: 'revenue', label: text('revenue'), align: 'right' },
+            ...(compared
+              ? [
+                  { id: 'previous', label: text('previousPeriod'), align: 'right' as const },
+                  { id: 'difference', label: text('differenceColumn'), align: 'right' as const },
+                ]
+              : []),
+          ]}
+          rows={tableRows}
+        />
+      </DDialog>
+      <DLineChart
+        animate
+        loading={loading}
+        className={noSales ? '[&_svg_path]:hidden' : ''}
+        showPoints={noSales ? 'none' : 'hover'}
+        tooltip={noSales ? 'none' : 'attached'}
+        aria-label={text('revenueTrend')}
+        series={trendSeries(trend, compare, {
+          current: text('thisPeriod'),
+          previous: text('previousPeriod'),
+        })}
+        compare={compare}
+        hideLegend
+        formatValue={(value) => compact.format(value)}
+        formatTooltipValue={formatMoney}
+        formatLabel={(label) =>
+          granularity === 'month'
+            ? day(label, { month: 'short', year: '2-digit' })
+            : day(label, { day: 'numeric', month: 'short' })
+        }
+      />
+    </DChartFrame>
   );
 }

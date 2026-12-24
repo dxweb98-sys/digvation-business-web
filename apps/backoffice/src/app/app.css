@@ -1,4 +1,10 @@
 @import 'tailwindcss';
+
+/* Tailwind's default theme would replace the Design System font with the system stack. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+}
 /* Shared runtime presentation (startup splash) is composed by this app. */
 @source '../../../../packages/runtime/src';
 @source '../../../../packages/payment-correction-ui/src';

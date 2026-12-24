@@ -60,3 +60,52 @@ export function trendRows(trend: RevenueTrend | undefined) {
     };
   });
 }
+
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** A flat zero trend over the period, so the chart keeps its axes while data loads or the period had no sales. */
+export function emptyTrend(
+  range: { from: string; to: string },
+  granularity: RevenueTrend['granularity'],
+  compare: RevenueTrendCompare,
+): RevenueTrend {
+  const from = Date.parse(`${range.from}T00:00:00Z`);
+  const to = Date.parse(`${range.to}T00:00:00Z`);
+  const points: RevenueTrend['points'] = [];
+  if (granularity === 'month') {
+    const end = new Date(to);
+    for (
+      let cursor = new Date(
+        Date.UTC(new Date(from).getUTCFullYear(), new Date(from).getUTCMonth(), 1),
+      );
+      cursor <= end;
+      cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1))
+    ) {
+      const last = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0));
+      points.push({
+        start: isoDay(+cursor),
+        end: isoDay(Math.min(+last, to)),
+        current: '0',
+        previous: null,
+      });
+    }
+  } else {
+    const step = (granularity === 'week' ? 7 : 1) * DAY_MS;
+    for (let start = from; start <= to; start += step)
+      points.push({
+        start: isoDay(start),
+        end: isoDay(Math.min(start + step - DAY_MS, to)),
+        current: '0',
+        previous: null,
+      });
+  }
+  return {
+    granularity,
+    compare,
+    period: { dateFrom: range.from, dateTo: range.to },
+    comparisonPeriod: null,
+    points,
+    totals: { current: '0', previous: null, difference: null, percentage: null },
+    currency: '',
+  };
+}

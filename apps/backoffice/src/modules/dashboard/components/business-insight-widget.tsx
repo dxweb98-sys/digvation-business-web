@@ -1,9 +1,10 @@
-import { DCard } from '@digvation/ui';
+import { DChartFrame, DFindingList, type FindingItem } from '@digvation/ui';
 
 import { useBackofficeLocalization } from '../../../app/localization/backoffice-localization';
 import { useDashboardI18n } from '../dashboard-i18n';
 import type { DashboardDataset } from '../dashboard.types';
-import { DashboardCardHeader } from './dashboard-card-header';
+import { CardEmpty } from './card-empty';
+import { useSeeAllLink } from './dashboard-card-header';
 
 function numeric(value: string | number | null | undefined): number {
   const parsed = Number(value ?? 0);
@@ -21,14 +22,17 @@ export function BusinessInsightWidget({
   currency = 'IDR',
   formatMoney,
   seeAllHref,
+  loading = false,
 }: {
   current: DashboardDataset | undefined;
   previous: DashboardDataset | undefined;
   currency?: string;
   formatMoney(value: string, currency: string): string;
   seeAllHref?: string | undefined;
+  loading?: boolean;
 }) {
   const { copy } = useBackofficeLocalization();
+  const seeAll = useSeeAllLink(seeAllHref);
   const { locale, text } = useDashboardI18n();
   const revenue = numeric(current?.summary.finalRevenue);
   const transactions = numeric(current?.summary.transactionCount);
@@ -71,40 +75,49 @@ export function BusinessInsightWidget({
         : text('noTransactionsMonth')
       : `${transactionChange >= 0 ? text('transactionHigher') : text('transactionLower')} ${Math.abs(transactionChange).toFixed(1)}% ${text('previousMonthSuffix')}`;
 
-  const insights = [
-    revenueInsight,
-    transactionInsight,
-    transactions > 0
-      ? `${text('averageTransactionValue')} ${locale === 'id' ? 'adalah' : 'is'} ${formatMoney(String(average), currency)}.`
-      : null,
-    dominantPayment ? `${copy(dominantPayment.label)} ${text('leadingPayment')}` : null,
-  ].filter((value): value is string => Boolean(value));
+  const tone = (value: number | null): 'positive' | 'negative' | 'neutral' =>
+    value === null || Math.abs(value) < 0.05 ? 'neutral' : value > 0 ? 'positive' : 'negative';
+
+  const insights: FindingItem[] = [
+    { id: 'revenue', text: revenueInsight, tone: tone(revenueChange) },
+    { id: 'transactions', text: transactionInsight, tone: tone(transactionChange) },
+    ...(transactions > 0
+      ? [
+          {
+            id: 'average',
+            text: `${text('averageTransactionValue')} ${locale === 'id' ? 'adalah' : 'is'} ${formatMoney(String(average), currency)}.`,
+            tone: 'neutral' as const,
+          },
+        ]
+      : []),
+    ...(dominantPayment
+      ? [
+          {
+            id: 'payment',
+            text: `${copy(dominantPayment.label)} ${text('leadingPayment')}`,
+            tone: 'neutral' as const,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <DCard
-      variant="elevated"
-      className="h-full rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-5 shadow-[0_16px_40px_-34px_var(--color-text)]"
+    <DChartFrame
+      className="h-full"
+      title={text('businessInsight')}
+      period={hasBase ? text('insightComparison') : undefined}
+      action={seeAll}
+      loading={loading}
+      skeleton="insight"
     >
-      <DashboardCardHeader
-        title={text('businessInsight')}
-        subtitle={hasBase ? text('insightComparison') : undefined}
-        actionHref={seeAllHref}
-      />
-
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {insights.map((insight) => (
-          <div
-            key={insight}
-            className="rounded-xl bg-(--color-surface-muted) px-3 py-3 text-xs leading-5 text-(--color-text-muted)"
-          >
-            {insight}
-          </div>
-        ))}
-      </div>
-
-      <p className="mt-4 text-[10px] leading-4 text-(--color-text-muted)">
-        {text('insightSource')}
-      </p>
-    </DCard>
+      {revenue === 0 && transactions === 0 ? (
+        <CardEmpty>{text('noSummary')}</CardEmpty>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <DFindingList aria-label={text('businessInsight')} items={insights} />
+          <p className="m-0 text-xs text-(--color-text-muted)">{text('insightSource')}</p>
+        </div>
+      )}
+    </DChartFrame>
   );
 }
