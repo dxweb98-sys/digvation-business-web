@@ -47,17 +47,20 @@ export interface DashboardFilterState {
   status?: 'APPROVED';
 }
 
-export interface DashboardDailySummary {
-  date: string;
-  currency: string;
-  income: string;
-  expenses?: string;
-  netRevenue?: string;
-  totalTransactions: number;
-  financeAvailable: boolean;
-  transactionCompletion: {
-    total: number;
-    finalized: number;
-    voided: number;
+export type RevenueTrendGranularity = 'day' | 'week' | 'month';
+export type RevenueTrendCompare = 'none' | 'previous_period' | 'previous_year';
+
+export interface RevenueTrend {
+  granularity: RevenueTrendGranularity;
+  compare: RevenueTrendCompare;
+  period: { dateFrom: string; dateTo: string };
+  comparisonPeriod: { dateFrom: string; dateTo: string } | null;
+  points: Array<{ start: string; end: string; current: string; previous: string | null }>;
+  totals: {
+    current: string;
+    previous: string | null;
+    difference: string | null;
+    percentage: number | null;
   };
+  currency: string;
 }
