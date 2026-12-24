@@ -89,8 +89,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/system-states
       '@digvation/ui':
-        specifier: 2.0.0
-        version: 2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 2.1.0
+        version: 2.1.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tanstack/react-query':
         specifier: 5.102.8
         version: 5.102.8(react@19.2.8)
@@ -162,8 +162,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/system-states
       '@digvation/ui':
-        specifier: 2.0.0
-        version: 2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 2.1.0
+        version: 2.1.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tanstack/react-query':
         specifier: 5.102.8
         version: 5.102.8(react@19.2.8)
@@ -428,10 +428,10 @@ packages:
       react: '>=18.2.0'
       react-dom: '>=18.2.0'
 
-  '@digvation/ui@2.0.0':
+  '@digvation/ui@2.1.0':
     resolution:
       {
-        integrity: sha512-yIuP94oMGWKG/gPgVRyCoAALv4Kv6zvonM7r6qQU/tKRdpv3p+Obl+wc9YyMBhISdoCPktIozhVj1oxtIaUHFg==,
+        integrity: sha512-/G/RsitQR1rJmYyaCxsJ9ASfwJDoqBNLziSsYeR9kEjCZttuH247VyWycfydNYoZdbgEzmP5rJs9ZEEF4NXpAg==,
       }
     engines: { node: '>=20' }
     peerDependencies:
@@ -2176,6 +2176,18 @@ packages:
     peerDependencies:
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
+  lucide-react@1.96.0:
+    resolution:
+      {
+        integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==,
+      }
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   lz-string@1.5.0:
     resolution:
       {
@@ -3128,12 +3140,15 @@ snapshots:
       react-dom: 19.2.8(react@19.2.8)
       tailwind-merge: 3.6.0
 
-  '@digvation/ui@2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@digvation/ui@2.1.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       clsx: 2.1.1
+      lucide-react: 1.96.0(@types/react@19.2.18)(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
       tailwind-merge: 3.6.0
+    transitivePeerDependencies:
+      - '@types/react'
 
   '@eslint-community/eslint-utils@4.10.1(eslint@10.9.1(jiti@2.7.0))':
     dependencies:
@@ -4064,6 +4079,12 @@ snapshots:
   lucide-react@1.37.0(react@19.2.8):
     dependencies:
       react: 19.2.8
+
+  lucide-react@1.96.0(@types/react@19.2.18)(react@19.2.8):
+    dependencies:
+      react: 19.2.8
+    optionalDependencies:
+      '@types/react': 19.2.18
 
   lz-string@1.5.0: {}
 

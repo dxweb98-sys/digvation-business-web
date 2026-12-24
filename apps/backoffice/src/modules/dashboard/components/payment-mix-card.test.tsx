@@ -1,9 +1,23 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@digvation/ui', () => ({
   DCard: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  DDonutChart: ({
+    segments,
+    total,
+  }: {
+    segments: Array<{ id: string; label: string; valueLabel?: string }>;
+    total?: { label: string; value: string };
+  }) => (
+    <div data-testid="donut">
+      <span>{`${total?.label} ${total?.value}`}</span>
+      {segments.map((segment) => (
+        <span key={segment.id}>{`${segment.label} ${segment.valueLabel}`}</span>
+      ))}
+    </div>
+  ),
 }));
 
 vi.mock('../../../app/localization/backoffice-localization', () => ({
@@ -11,7 +25,7 @@ vi.mock('../../../app/localization/backoffice-localization', () => ({
 }));
 
 vi.mock('../dashboard-i18n', () => ({
-  useDashboardI18n: () => ({ text: (key: string) => (key === 'totalValue' ? 'total nilai' : key) }),
+  useDashboardI18n: () => ({ text: (key: string) => (key === 'total' ? 'Total' : key) }),
 }));
 
 vi.mock('./dashboard-card-header', () => ({
@@ -20,26 +34,35 @@ vi.mock('./dashboard-card-header', () => ({
 
 import { PaymentMixCard } from './payment-mix-card';
 
+afterEach(cleanup);
+
+const props = {
+  title: 'Komposisi pembayaran',
+  emptyMessage: 'Tidak ada data',
+  formatValue: (value: number) => `Rp ${value}`,
+  formatCompact: (value: number) => `c${value}`,
+};
+
 describe('PaymentMixCard', () => {
-  it('centers the existing donut and keeps payment breakdown below it', () => {
-    const { container } = render(
+  it('draws every payment method largest first with the total in the ring', () => {
+    render(
       <PaymentMixCard
-        title="Komposisi pembayaran"
+        {...props}
         points={[
-          { label: 'Tunai', value: '84600.0000' },
           { label: 'Transfer bank', value: '15400.0000' },
+          { label: 'Tunai', value: '84600.0000' },
         ]}
-        emptyMessage="Tidak ada data"
-        formatValue={(value) => `Rp ${value}`}
       />,
     );
 
-    expect(container.querySelector('.flex.flex-col.items-center')).toBeTruthy();
-    expect(container.querySelector('.w-full.space-y-3')).toBeTruthy();
-    expect(screen.getByText('Tunai')).toBeTruthy();
-    expect(screen.getByText('84.6%')).toBeTruthy();
-    expect(screen.getByText('Transfer bank')).toBeTruthy();
-    expect(screen.getByText('15.4%')).toBeTruthy();
-    expect(screen.getByText('Rp 100000')).toBeTruthy();
+    const spans = Array.from(screen.getByTestId('donut').querySelectorAll('span')).map(
+      (span) => span.textContent,
+    );
+    expect(spans).toEqual(['Total c100000', 'Tunai c84600', 'Transfer bank c15400']);
+  });
+
+  it('shows the empty message when nothing was paid', () => {
+    render(<PaymentMixCard {...props} points={[]} />);
+    expect(screen.getByText('Tidak ada data')).toBeTruthy();
   });
 });

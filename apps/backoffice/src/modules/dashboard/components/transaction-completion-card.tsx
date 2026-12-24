@@ -1,5 +1,4 @@
 import { DCard } from '@digvation/ui';
-import { CircleCheckBig } from 'lucide-react';
 
 import { useDashboardI18n } from '../dashboard-i18n';
 import { DashboardCardHeader } from './dashboard-card-header';
@@ -13,10 +12,14 @@ export function TransactionCompletionCard({
   finalized,
   total,
   voided,
+  subtitle,
+  seeAllHref,
 }: {
   finalized: number;
   total: number;
   voided: number;
+  subtitle: string;
+  seeAllHref?: string | undefined;
 }) {
   const { locale, text } = useDashboardI18n();
   const rate = percentage(finalized, total);
@@ -31,8 +34,8 @@ export function TransactionCompletionCard({
     >
       <DashboardCardHeader
         title={text('transactionCompletion')}
-        subtitle={text('finalizedSalesToday')}
-        icon={<CircleCheckBig aria-hidden="true" className="size-4" />}
+        subtitle={subtitle}
+        actionHref={seeAllHref}
       />
 
       <div className="mt-3 flex justify-center">

@@ -1,5 +1,4 @@
 import { DCard } from '@digvation/ui';
-import { Package, Users } from 'lucide-react';
 
 import { DashboardCardHeader } from './dashboard-card-header';
 
@@ -15,30 +14,20 @@ export function RankingCard({
   subtitle,
   items,
   emptyMessage,
-  kind,
   seeAllHref,
 }: {
   title: string;
   subtitle?: string | undefined;
   items: readonly RankingCardItem[];
   emptyMessage: string;
-  kind: 'items' | 'employees';
   seeAllHref?: string | undefined;
 }) {
-  const Icon = kind === 'items' ? Package : Users;
-
   return (
     <DCard
       variant="elevated"
       className="h-full rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-5 shadow-[0_16px_40px_-34px_var(--color-text)]"
     >
-      <DashboardCardHeader
-        title={title}
-        subtitle={subtitle}
-        icon={<Icon aria-hidden="true" className="size-4" />}
-        actionHref={seeAllHref}
-        tone={kind === 'items' ? 'violet' : 'warm'}
-      />
+      <DashboardCardHeader title={title} subtitle={subtitle} actionHref={seeAllHref} />
 
       <div className="mt-3 space-y-0.5">
         {items.length ? (
