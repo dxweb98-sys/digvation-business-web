@@ -1,7 +1,6 @@
 import { useRuntime } from '@digvation/business-runtime';
-import { DCard } from '@digvation/ui';
+import { DCard, DStatCard, DStatCardGroup, formatCompactCurrency } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
-import { CircleDollarSign, ReceiptText, TrendingUp, WalletCards } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { BackofficePage } from '../../app/layout/backoffice-page';
@@ -14,65 +13,31 @@ import {
   isReportAvailable,
 } from '../../features/reporting';
 import { BusinessInsightWidget } from './components/business-insight-widget';
-import { BusinessPerformanceCard } from './components/business-performance-card';
-import { DashboardKpiCard } from './components/dashboard-kpi-card';
+import {
+  DashboardActiveFilters,
+  DashboardPeriodFilter,
+  usePeriodFormat,
+} from './components/dashboard-period-filter';
 import { PaymentMixCard } from './components/payment-mix-card';
 import { RankingCard } from './components/ranking-card';
+import { TopItemsCard } from './components/top-items-card';
+import { RevenueTrendCard } from './components/revenue-trend-card';
 import { TransactionCompletionCard } from './components/transaction-completion-card';
 import { TransactionsCard } from './components/transactions-card';
 import { DashboardApi } from './dashboard-api';
-import { useDashboardI18n } from './dashboard-i18n';
-import type { DashboardFilterState, DashboardRow } from './dashboard.types';
-
-const DAY_MS = 86_400_000;
-type ActivityPeriod = 'today' | '7d' | 'month' | 'year';
-type DateRange = { from: string; to: string };
-
-function localDateKey(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function periodRange(period: ActivityPeriod, date = new Date()): DateRange {
-  const to = localDateKey(date);
-  if (period === 'today') return { from: to, to };
-  if (period === '7d') {
-    const from = new Date(date);
-    from.setDate(from.getDate() - 6);
-    return { from: localDateKey(from), to };
-  }
-  if (period === 'month') {
-    return {
-      from: localDateKey(new Date(date.getFullYear(), date.getMonth(), 1)),
-      to,
-    };
-  }
-  return {
-    from: localDateKey(new Date(date.getFullYear(), 0, 1)),
-    to,
-  };
-}
-
-function recentRange(days: number, date = new Date()): DateRange {
-  const to = localDateKey(date);
-  const from = new Date(date);
-  from.setDate(from.getDate() - Math.max(0, days - 1));
-  return { from: localDateKey(from), to };
-}
-
-function previousRange(from: string, to: string): Pick<DashboardFilterState, 'from' | 'to'> {
-  const start = Date.parse(`${from}T00:00:00Z`);
-  const end = Date.parse(`${to}T00:00:00Z`);
-  const spanDays = Math.max(1, Math.round((end - start) / DAY_MS) + 1);
-  const previousEnd = new Date(start - DAY_MS);
-  const previousStart = new Date(previousEnd.getTime() - (spanDays - 1) * DAY_MS);
-  return {
-    from: previousStart.toISOString().slice(0, 10),
-    to: previousEnd.toISOString().slice(0, 10),
-  };
-}
+import { PRESET_COPY, useDashboardI18n } from './dashboard-i18n';
+import {
+  comparisonRange,
+  defaultPeriod,
+  percentChange,
+  type DateRange,
+} from './dashboard-period.model';
+import type {
+  DashboardDataset,
+  DashboardFilterState,
+  DashboardRow,
+  RevenueTrendGranularity,
+} from './dashboard.types';
 
 function reportHref(type: string, locationId: string, range: DateRange): string {
   const params = new URLSearchParams({
@@ -126,7 +91,9 @@ export function DashboardPage() {
     isReady: locationReady,
     isDenied: locationDenied,
   } = useBusinessLocation();
-  const [activityPeriod, setActivityPeriod] = useState<ActivityPeriod>('month');
+  const [trendGranularity, setTrendGranularity] = useState<RevenueTrendGranularity>('day');
+  const [period, setPeriod] = useState(() => defaultPeriod());
+  const periodFormat = usePeriodFormat();
   const api = useMemo(
     () => new DashboardApi(createApiClient(runtime.apiBaseUrl)),
     [createApiClient, runtime.apiBaseUrl],
@@ -144,42 +111,45 @@ export function DashboardPage() {
   const showTopEmployees = canShowDashboardWidget(session, 'TOP_EMPLOYEES');
   const showBusinessInsight = canShowDashboardWidget(session, 'BUSINESS_INSIGHT');
 
-  const activity = periodRange(activityPeriod);
-  const previousActivity = previousRange(activity.from, activity.to);
-  const month = periodRange('month');
-  const previousMonth = previousRange(month.from, month.to);
-  const recent = recentRange(30);
-
-  const activityFilters: DashboardFilterState = { ...activity, locationId };
-  const previousActivityFilters: DashboardFilterState = { ...previousActivity, locationId };
-  const expenseActivityFilters: DashboardFilterState = { ...activityFilters, status: 'APPROVED' };
+  const range: DateRange = { from: period.from, to: period.to };
+  const compared = comparisonRange(period);
   const todayExpenseFilters: DashboardFilterState = {
-    ...periodRange('today'),
+    from: defaultPeriod().to,
+    to: defaultPeriod().to,
     locationId,
     status: 'APPROVED',
   };
-  const previousExpenseActivityFilters: DashboardFilterState = {
-    ...previousActivityFilters,
-    status: 'APPROVED',
-  };
-  const monthFilters: DashboardFilterState = { ...month, locationId };
-  const previousMonthFilters: DashboardFilterState = { ...previousMonth, locationId };
-  const recentFilters: DashboardFilterState = { ...recent, locationId };
+  const periodFilters: DashboardFilterState = { ...range, locationId };
+  const comparedFilters: DashboardFilterState | undefined = compared
+    ? { ...compared, locationId }
+    : undefined;
   const reportEnabled = Boolean(session && canReadSales && locationReady);
 
-  const dailySummary = useQuery({
-    queryKey: ['dashboard', 'daily-summary', locationId],
-    queryFn: () => api.dailySummary(locationId),
+  const periodPerformance = useQuery({
+    queryKey: ['dashboard', 'business-performance', periodFilters],
+    queryFn: () => api.report('business-performance', periodFilters),
     enabled: reportEnabled,
   });
-  const activityPerformance = useQuery({
-    queryKey: ['dashboard', 'business-performance', activityFilters],
-    queryFn: () => api.report('business-performance', activityFilters),
+  const comparedPerformance = useQuery({
+    queryKey: ['dashboard', 'business-performance', 'compared', comparedFilters],
+    queryFn: () => api.report('business-performance', comparedFilters!),
+    enabled: Boolean(reportEnabled && comparedFilters),
+  });
+  const periodTransactions = useQuery({
+    queryKey: ['dashboard', 'transactions', periodFilters],
+    queryFn: () => api.report('transactions', periodFilters, 6),
     enabled: reportEnabled,
   });
-  const previousActivityPerformance = useQuery({
-    queryKey: ['dashboard', 'business-performance', 'previous-activity', previousActivityFilters],
-    queryFn: () => api.report('business-performance', previousActivityFilters),
+  const revenueTrendQuery = useQuery({
+    queryKey: ['dashboard', 'revenue-trend', locationId, period, trendGranularity],
+    queryFn: () =>
+      api.revenueTrend({
+        dateFrom: period.from,
+        dateTo: period.to,
+        granularity: trendGranularity,
+        compare: period.compare,
+        locationId,
+      }),
     enabled: reportEnabled,
   });
   const todayExpenses = useQuery({
@@ -187,39 +157,14 @@ export function DashboardPage() {
     queryFn: () => api.report('expenses', todayExpenseFilters),
     enabled: Boolean(session && canReadExpenses && !canReadSales && locationReady),
   });
-  const activityExpenses = useQuery({
-    queryKey: ['dashboard', 'expenses', expenseActivityFilters],
-    queryFn: () => api.report('expenses', expenseActivityFilters),
-    enabled: Boolean(session && canReadExpenses && locationReady),
-  });
-  const previousActivityExpenses = useQuery({
-    queryKey: ['dashboard', 'expenses', 'previous-activity', previousExpenseActivityFilters],
-    queryFn: () => api.report('expenses', previousExpenseActivityFilters),
-    enabled: Boolean(session && canReadExpenses && locationReady),
-  });
-  const lastTransactions = useQuery({
-    queryKey: ['dashboard', 'last-transactions', recentFilters],
-    queryFn: () => api.report('transactions', recentFilters, 6),
-    enabled: Boolean(reportEnabled && showRecentTransactions),
-  });
-  const monthPerformance = useQuery({
-    queryKey: ['dashboard', 'business-performance', monthFilters],
-    queryFn: () => api.report('business-performance', monthFilters),
-    enabled: Boolean(reportEnabled && (showPaymentMix || showBusinessInsight)),
-  });
-  const previousMonthPerformance = useQuery({
-    queryKey: ['dashboard', 'business-performance', 'previous-month', previousMonthFilters],
-    queryFn: () => api.report('business-performance', previousMonthFilters),
-    enabled: Boolean(reportEnabled && showBusinessInsight),
-  });
   const catalogPerformance = useQuery({
-    queryKey: ['dashboard', 'catalog-performance', monthFilters],
-    queryFn: () => api.report('catalog-performance', monthFilters, 5),
+    queryKey: ['dashboard', 'catalog-performance', periodFilters],
+    queryFn: () => api.report('catalog-performance', periodFilters, 5),
     enabled: Boolean(session && canReadCatalog && locationReady && showTopItems),
   });
   const employeePerformance = useQuery({
-    queryKey: ['dashboard', 'employee-performance', monthFilters],
-    queryFn: () => api.report('employee-performance', monthFilters, 5),
+    queryKey: ['dashboard', 'employee-performance', periodFilters],
+    queryFn: () => api.report('employee-performance', periodFilters, 5),
     enabled: Boolean(session && canReadEmployees && locationReady && showTopEmployees),
   });
 
@@ -240,43 +185,77 @@ export function DashboardPage() {
   const money = (value: DashboardRow[string] | undefined) =>
     formatMoney(String(value ?? 0), runtime.currency);
   const moneyNumber = (value: number) => formatMoney(String(value), runtime.currency);
-  const dailyMoney = (value: string | undefined) =>
-    formatMoney(String(value ?? '0'), summary?.currency ?? runtime.currency);
+  const compactMoney = (value: number) =>
+    formatCompactCurrency(value, { currency: runtime.currency, locale: numberLocale });
+  const periodShort =
+    period.preset === '7d' || period.preset === '30d'
+      ? `${period.preset === '7d' ? 7 : 30} ${text('daysUnit')}`
+      : text(PRESET_COPY[period.preset]);
+  const dailySeries = (data: DashboardDataset | undefined, field: 'value' | 'count') => {
+    const values = (data?.analytics.trend ?? []).map((point) => Number(point[field] ?? 0));
+    return values.length > 1 ? values : undefined;
+  };
+  /** Props of one metric card: value for the period, change against the compared period. */
+  const metric = (
+    label: string,
+    current: DashboardRow[string] | undefined,
+    previous: DashboardRow[string] | undefined,
+    options: {
+      format?: (value: number) => string;
+      compact?: (value: number) => string;
+      costLike?: boolean;
+      trend?: number[] | undefined;
+      trendCompare?: number[] | undefined;
+    } = {},
+  ) => {
+    const { format = moneyNumber, compact = compactMoney, costLike = false } = options;
+    const value = numberValue(current);
+    const base = compared && previous !== undefined ? numberValue(previous) : undefined;
+    const change = base === undefined ? null : percentChange(value, base);
+    const direction =
+      change === null || Math.abs(change) < 0.05 ? 'flat' : change > 0 ? 'up' : 'down';
+    return {
+      label: `${label} · ${periodShort}`,
+      value: format(value),
+      note: base === undefined ? periodText : `${text('fromPrevious')} ${compact(base)}`,
+      ...(change === null
+        ? {}
+        : {
+            delta: {
+              direction,
+              text: `${Math.abs(change).toFixed(0)}%`,
+              sentiment:
+                direction === 'flat'
+                  ? 'neutral'
+                  : (direction === 'up') === costLike
+                    ? 'negative'
+                    : 'positive',
+            } as const,
+          }),
+      ...(options.trend ? { trend: options.trend } : {}),
+      ...(options.trend && compared && options.trendCompare
+        ? { trendCompare: options.trendCompare }
+        : {}),
+    };
+  };
 
-  const summary = dailySummary.data;
-  const activityData = activityPerformance.data;
-  const previousActivityData = previousActivityPerformance.data;
-  const activityExpenseData = activityExpenses.data;
-  const previousActivityExpenseData = previousActivityExpenses.data;
-  const activityRevenue = numberValue(activityData?.summary.finalRevenue);
-  const previousActivityRevenue = numberValue(previousActivityData?.summary.finalRevenue);
-  const activityNetRevenueValue = activityData?.summary.netRevenue;
-  const activityNetRevenue =
-    activityNetRevenueValue === undefined || activityNetRevenueValue === null
-      ? undefined
-      : numberValue(activityNetRevenueValue);
-  const previousActivityNetRevenueValue = previousActivityData?.summary.netRevenue;
-  const previousActivityNetRevenue =
-    previousActivityNetRevenueValue === undefined || previousActivityNetRevenueValue === null
-      ? undefined
-      : numberValue(previousActivityNetRevenueValue);
-  const activityTransactions = numberValue(activityData?.summary.transactionCount);
-  const previousActivityTransactions = numberValue(previousActivityData?.summary.transactionCount);
-  const approvedExpenses = numberValue(activityExpenseData?.summary.approvedExpenseTotal);
   const approvedTodayExpenses = numberValue(todayExpenses.data?.summary.approvedExpenseTotal);
-  const previousApprovedExpenses = numberValue(
-    previousActivityExpenseData?.summary.approvedExpenseTotal,
-  );
-  const monthData = monthPerformance.data;
-  const previousMonthData = previousMonthPerformance.data;
+  const periodData = periodPerformance.data;
+  const summary = periodData?.summary;
+  const comparedSummary = comparedPerformance.data?.summary;
+  const transactionSummary = periodTransactions.data?.summary;
+  const periodText = periodFormat.range(range);
+  const financeAvailable =
+    canReadExpenses && summary?.approvedExpenses !== undefined && summary?.netRevenue !== undefined;
 
   const paymentMix =
-    monthData?.analytics.breakdowns?.paymentMethod ?? monthData?.analytics.breakdown ?? [];
-  const recentTransactions = lastTransactions.data?.items ?? [];
-  const topItems = (catalogPerformance.data?.items ?? []).slice(0, 5).map((row) => ({
+    periodData?.analytics.breakdowns?.paymentMethod ?? periodData?.analytics.breakdown ?? [];
+  const recentTransactions = periodTransactions.data?.items ?? [];
+  const topItems = (catalogPerformance.data?.items ?? []).slice(0, 5).map((row, index) => ({
+    id: `${index}:${String(row.itemName ?? '')}`,
     label: String(row.itemName ?? '—'),
-    secondary: `${formatInteger(numberValue(row.quantitySold))} ${text('sold')} · ${formatInteger(numberValue(row.transactionCount))} ${text('txShort')}`,
-    value: money(row.finalRevenue),
+    value: numberValue(row.finalRevenue),
+    secondaryLabel: `${formatInteger(numberValue(row.transactionCount))} ${text('txShort')}`,
   }));
   const topEmployees = (employeePerformance.data?.items ?? []).slice(0, 5).map((row) => ({
     label: String(row.employeeName ?? '—'),
@@ -289,31 +268,41 @@ export function DashboardPage() {
   const welcome = welcomeCopy(locale, firstName, new Date().getHours());
 
   const transactionReportHref = canAccessReport(session, 'transactions')
-    ? reportHref('transactions', locationId, recent)
+    ? reportHref('transactions', locationId, range)
     : undefined;
   const catalogReportHref = canAccessReport(session, 'catalog-performance')
-    ? reportHref('catalog-performance', locationId, month)
+    ? reportHref('catalog-performance', locationId, range)
     : undefined;
   const employeeReportHref = canAccessReport(session, 'employee-performance')
-    ? reportHref('employee-performance', locationId, month)
+    ? reportHref('employee-performance', locationId, range)
     : undefined;
   const paymentReportHref = canAccessReport(session, 'payments')
-    ? reportHref('payments', locationId, month)
+    ? reportHref('payments', locationId, range)
     : undefined;
   const performanceReportHref = canAccessReport(session, 'business-performance')
-    ? reportHref('business-performance', locationId, month)
+    ? reportHref('business-performance', locationId, range)
     : undefined;
 
   return (
     <BackofficePage>
       <section className="pt-2">
-        <p className="text-sm font-medium text-[var(--color-text-muted)]">{welcome.greeting}</p>
-        <h1 className="mt-1 text-[clamp(1.65rem,2vw,2.15rem)] font-semibold tracking-[-0.035em] text-[var(--color-text)]">
-          {welcome.title}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
-          {welcome.description}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-[var(--color-text-muted)]">{welcome.greeting}</p>
+            <h1 className="mt-1 text-[clamp(1.65rem,2vw,2.15rem)] font-semibold tracking-[-0.035em] text-[var(--color-text)]">
+              {welcome.title}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
+              {welcome.description}
+            </p>
+          </div>
+          {canReadSales && locationReady ? (
+            <DashboardPeriodFilter period={period} onChange={setPeriod} />
+          ) : null}
+        </div>
+        {canReadSales && locationReady ? (
+          <DashboardActiveFilters period={period} onChange={setPeriod} />
+        ) : null}
       </section>
 
       {!canReadSales && !canReadExpenses ? (
@@ -343,27 +332,25 @@ export function DashboardPage() {
       ) : null}
 
       {canReadExpenses && !canReadSales && locationReady ? (
-        <section className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <DashboardKpiCard
-            label={text('expensesToday')}
+        <DStatCardGroup className="mt-5">
+          <DStatCard
+            label={`${text('expensesToday')}`}
             value={moneyNumber(approvedTodayExpenses)}
-            context={text('today')}
-            tone="warm"
-            icon={<WalletCards aria-hidden="true" className="size-4" />}
+            note={text('today')}
           />
-        </section>
+        </DStatCardGroup>
       ) : null}
 
       {canReadSales && locationReady ? (
         <>
-          {dailySummary.isPending ? (
+          {periodPerformance.isPending ? (
             <DCard
               variant="elevated"
               className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
             >
               <p className="text-sm text-[var(--color-text-muted)]">{text('summaryLoading')}</p>
             </DCard>
-          ) : dailySummary.isError || !summary ? (
+          ) : periodPerformance.isError || !summary ? (
             <DCard
               variant="elevated"
               className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
@@ -371,76 +358,66 @@ export function DashboardPage() {
               <p className="text-sm font-semibold">{text('summaryError')}</p>
             </DCard>
           ) : (
-            <section className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <DashboardKpiCard
-                label={text('incomeToday')}
-                value={dailyMoney(summary.income)}
-                context={text('today')}
-                tone="sky"
-                icon={<CircleDollarSign aria-hidden="true" className="size-4" />}
+            <DStatCardGroup className="mt-5">
+              <DStatCard
+                tone="emphasis"
+                {...metric(text('revenue'), summary.finalRevenue, comparedSummary?.finalRevenue, {
+                  trend: dailySeries(periodData, 'value'),
+                  trendCompare: dailySeries(comparedPerformance.data, 'value'),
+                })}
               />
-              {canReadExpenses &&
-              summary.financeAvailable &&
-              summary.expenses !== undefined &&
-              summary.netRevenue !== undefined ? (
+              {financeAvailable ? (
                 <>
-                  <DashboardKpiCard
-                    label={text('expensesToday')}
-                    value={dailyMoney(summary.expenses)}
-                    context={text('today')}
-                    tone="warm"
-                    icon={<WalletCards aria-hidden="true" className="size-4" />}
+                  <DStatCard
+                    {...metric(
+                      text('expenses'),
+                      summary.approvedExpenses,
+                      comparedSummary?.approvedExpenses,
+                      {
+                        costLike: true,
+                      },
+                    )}
                   />
-                  <DashboardKpiCard
-                    label={text('netRevenueToday')}
-                    value={dailyMoney(summary.netRevenue)}
-                    context={text('today')}
-                    tone="violet"
-                    icon={<TrendingUp aria-hidden="true" className="size-4" />}
+                  <DStatCard
+                    {...metric(text('netRevenue'), summary.netRevenue, comparedSummary?.netRevenue)}
                   />
                 </>
               ) : null}
-              <DashboardKpiCard
-                label={text('transactionsToday')}
-                value={formatInteger(summary.totalTransactions)}
-                context={text('today')}
-                tone="mint"
-                icon={<ReceiptText aria-hidden="true" className="size-4" />}
+              <DStatCard
+                {...metric(
+                  text('transactions'),
+                  summary.transactionCount,
+                  comparedSummary?.transactionCount,
+                  {
+                    format: formatInteger,
+                    compact: formatInteger,
+                    trend: dailySeries(periodData, 'count'),
+                    trendCompare: dailySeries(comparedPerformance.data, 'count'),
+                  },
+                )}
               />
-            </section>
+            </DStatCardGroup>
           )}
 
           <section className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(280px,0.72fr)]">
-            <BusinessPerformanceCard
-              title={text('activity')}
-              period={activityPeriod}
-              periodOptions={[
-                { value: 'today', label: text('today') },
-                { value: '7d', label: text('last7Days') },
-                { value: 'month', label: text('thisMonth') },
-                { value: 'year', label: text('thisYear') },
-              ]}
-              onPeriodChange={(value) => setActivityPeriod(value as ActivityPeriod)}
-              revenue={activityRevenue}
-              transactions={activityTransactions}
-              previousRevenue={previousActivityRevenue}
-              {...(activityNetRevenue === undefined ? {} : { netRevenue: activityNetRevenue })}
-              {...(previousActivityNetRevenue === undefined
-                ? {}
-                : { previousNetRevenue: previousActivityNetRevenue })}
-              previousTransactions={previousActivityTransactions}
-              trend={activityData?.analytics.trend ?? []}
-              expenses={approvedExpenses}
-              previousExpenses={previousApprovedExpenses}
-              expenseTrend={activityExpenseData?.analytics.trend ?? []}
-              showExpenses={canReadExpenses}
+            <RevenueTrendCard
+              trend={revenueTrendQuery.data}
+              loading={revenueTrendQuery.isLoading}
+              failed={revenueTrendQuery.isError}
+              granularity={trendGranularity}
+              onGranularityChange={setTrendGranularity}
+              compare={period.compare}
+              onCompareChange={(compare) => setPeriod({ ...period, compare })}
               formatMoney={moneyNumber}
+              seeAllHref={performanceReportHref}
             />
-            {summary ? (
+            {transactionSummary ? (
               <TransactionCompletionCard
-                finalized={summary.transactionCompletion.finalized}
-                total={summary.transactionCompletion.total}
-                voided={summary.transactionCompletion.voided}
+                finalized={numberValue(transactionSummary.finalizedCount)}
+                total={numberValue(transactionSummary.transactionCount)}
+                voided={numberValue(transactionSummary.voidedCount)}
+                subtitle={periodText}
+                seeAllHref={transactionReportHref}
               />
             ) : null}
           </section>
@@ -448,29 +425,32 @@ export function DashboardPage() {
           {showTopItems || showPaymentMix || showRecentTransactions ? (
             <section className="mt-4 grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-3">
               {showTopItems ? (
-                <RankingCard
+                <TopItemsCard
                   title={text('topItems')}
-                  subtitle={text('thisMonth')}
+                  subtitle={periodText}
                   items={topItems}
                   emptyMessage={text('noSummary')}
-                  kind="items"
+                  highlightLabel={text('bestSeller')}
+                  formatCompact={compactMoney}
                   seeAllHref={catalogReportHref}
                 />
               ) : null}
               {showPaymentMix ? (
                 <PaymentMixCard
-                  title={`${text('paymentMix')} · ${text('thisMonth')}`}
+                  title={text('paymentMix')}
+                  subtitle={periodText}
                   points={paymentMix}
                   emptyMessage={text('noSummary')}
                   formatValue={moneyNumber}
+                  formatCompact={compactMoney}
                   seeAllHref={paymentReportHref}
                 />
               ) : null}
               {showRecentTransactions ? (
                 <TransactionsCard
                   title={text('lastTransactions')}
-                  periodLabel={text('latest')}
-                  total={lastTransactions.data?.total ?? 0}
+                  periodLabel={periodText}
+                  total={periodTransactions.data?.total ?? 0}
                   transactions={recentTransactions}
                   emptyMessage={text('noRecentTransactions')}
                   formatDateTime={formatDateTime}
@@ -486,17 +466,16 @@ export function DashboardPage() {
               {showTopEmployees ? (
                 <RankingCard
                   title={text('topEmployees')}
-                  subtitle={text('thisMonth')}
+                  subtitle={periodText}
                   items={topEmployees}
                   emptyMessage={text('noSummary')}
-                  kind="employees"
                   seeAllHref={employeeReportHref}
                 />
               ) : null}
               {showBusinessInsight ? (
                 <BusinessInsightWidget
-                  current={monthData}
-                  previous={previousMonthData}
+                  current={periodData}
+                  previous={comparedPerformance.data}
                   currency={runtime.currency}
                   formatMoney={formatMoney}
                   seeAllHref={performanceReportHref}

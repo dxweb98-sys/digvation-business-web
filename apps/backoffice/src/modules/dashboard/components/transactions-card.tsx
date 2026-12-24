@@ -50,9 +50,7 @@ export function TransactionsCard({
       <DashboardCardHeader
         title={title}
         subtitle={`${integer.format(total)} ${text('transactions').toLowerCase()} · ${periodLabel}`}
-        icon={<ReceiptText aria-hidden="true" className="size-4" />}
         actionHref={seeAllHref}
-        tone="sky"
       />
 
       <div className="mt-3 space-y-0.5">
