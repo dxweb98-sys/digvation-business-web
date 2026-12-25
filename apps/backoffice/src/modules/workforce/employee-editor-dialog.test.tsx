@@ -119,7 +119,7 @@ describe('Employee editor', () => {
   it('edits without touching eligibility and explains a blocking position', async () => {
     const { api, dialog } = renderEditor(existing);
 
-    expect(dialog.getByText('EMP-000001')).toBeTruthy();
+    expect(dialog.getByText('Ubah karyawan')).toBeTruthy();
     expect((dialog.getByLabelText('Kode karyawan') as HTMLInputElement).disabled).toBe(true);
     await waitFor(() =>
       expect(
@@ -145,7 +145,7 @@ describe('Employee editor', () => {
     });
 
     expect(dialog.getByText('Muncul di pilihan pelaksana jasa Operational.')).toBeTruthy();
-    fireEvent.click(dialog.getByRole('checkbox', { name: /pelaksana jasa/i }));
+    fireEvent.click(dialog.getByRole('switch', { name: /pelaksana jasa/i }));
     expect(
       dialog.getByText(
         'Tidak muncul di pilihan pelaksana jasa Operational. Belum diaktifkan sebagai pelaksana jasa.',

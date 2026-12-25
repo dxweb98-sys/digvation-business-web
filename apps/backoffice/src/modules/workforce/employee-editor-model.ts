@@ -10,6 +10,8 @@ export interface EmployeeEditorForm {
   displayName: string;
   positionId: string;
   joinedOn: string;
+  status: Employee['status'];
+  statusReason: string;
   servicePerformerEligible: boolean;
   productSalesEligible: boolean;
 }
@@ -21,6 +23,8 @@ export function employeeEditorForm(employee: Employee | null | undefined): Emplo
     displayName: employee?.displayName ?? '',
     positionId: employee?.positionId ?? '',
     joinedOn: employee?.joinedOn ?? '',
+    status: employee?.status ?? 'ACTIVE',
+    statusReason: '',
     servicePerformerEligible: employee?.servicePerformerEligible ?? true,
     productSalesEligible: employee?.productSalesEligible ?? false,
   };
@@ -47,6 +51,12 @@ export function updateEmployeePayload(
       ? { positionId: form.positionId || null }
       : {}),
     joinedOn: form.joinedOn || null,
+    ...(form.status !== employee.status
+      ? {
+          status: form.status,
+          ...(form.statusReason.trim() ? { statusReason: form.statusReason.trim() } : {}),
+        }
+      : {}),
     ...(form.servicePerformerEligible !== employee.servicePerformerEligible
       ? { servicePerformerEligible: form.servicePerformerEligible }
       : {}),

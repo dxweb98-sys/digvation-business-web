@@ -1,48 +1,21 @@
-import {
-  DBadge,
-  DButton,
-  DDataTable,
-  DDatePicker,
-  DDialog,
-  DRangeDatePicker,
-  DSelect,
-  DSkeleton,
-  type TableColumn,
-} from '@digvation/ui';
-import { useQuery } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { DButton, DDataTable, DDialog, DSkeleton, type TableColumn } from '@digvation/ui';
+import { Clock, Pencil, Scissors, ShoppingBag } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-import type {
-  EmployeesApi,
-  AttendanceStatus,
-  Employee,
-  EmployeeAttendance,
-  EmployeeDetail,
-  EmployeeStatusHistoryEntry,
-} from './employees-api';
-import { AttendanceBadge } from './attendance-panel';
+import {
+  serviceEligibilityBlocker,
+  serviceEligibilityBlockerCopy,
+  type ServiceEligibilityBlocker,
+} from './employee-editor-model';
+import type { Employee, EmployeeDetail, EmployeeStatusHistoryEntry } from './employees-api';
 import { useWorkforceLocalization } from './workforce-localization';
-import {
-  EmployeeStatusBadge,
-  ServiceEligibilityStatus,
-  WorkforceDialogTitle,
-  WorkforcePanel,
-  WorkforcePanelHeader,
-} from './workforce-surfaces';
-
-type AttendancePeriodMode = 'DAY' | 'MONTH' | 'RANGE';
-type AttendanceStatusFilter = 'ALL' | AttendanceStatus;
-
-const attendanceStatuses: AttendanceStatus[] = ['PRESENT', 'ABSENT', 'LEAVE', 'SICK'];
+import { EmployeeIdentity, WorkforcePanel } from './workforce-surfaces';
 
 export function EmployeeDetailDialog({
   open,
   employee,
   isLoading,
   isError,
-  api,
-  attendanceEnabled,
   onClose,
   onEdit,
 }: {
@@ -50,111 +23,24 @@ export function EmployeeDetailDialog({
   employee: EmployeeDetail | undefined;
   isLoading: boolean;
   isError: boolean;
-  api: EmployeesApi;
-  attendanceEnabled: boolean;
   onClose: () => void;
   /** Offered only to users who may update employees. */
   onEdit?: (employee: Employee) => void;
 }) {
-  const { copy, formatDate, locale } = useWorkforceLocalization();
-  const today = dateKey(new Date());
-  const [attendanceMode, setAttendanceMode] = useState<AttendancePeriodMode>('MONTH');
-  const [attendanceDay, setAttendanceDay] = useState(today);
-  const [attendanceMonth, setAttendanceMonth] = useState(today.slice(0, 7));
-  const [attendanceFrom, setAttendanceFrom] = useState(startOfMonth(today));
-  const [attendanceTo, setAttendanceTo] = useState(today);
-  const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatusFilter>('ALL');
-  const [attendanceOffset, setAttendanceOffset] = useState(0);
-  const [attendancePageSize, setAttendancePageSize] = useState(20);
-  const attendanceRange = useMemo(
-    () =>
-      resolveAttendanceRange({
-        mode: attendanceMode,
-        day: attendanceDay,
-        month: attendanceMonth,
-        from: attendanceFrom,
-        to: attendanceTo,
-      }),
-    [attendanceDay, attendanceFrom, attendanceMode, attendanceMonth, attendanceTo],
-  );
-  const monthOptions = useMemo(
-    () => createMonthOptions(locale === 'id' ? 'id-ID' : 'en-US'),
-    [locale],
-  );
-
-  const attendance = useQuery({
-    queryKey: [
-      'employees',
-      'detail-attendance',
-      employee?.id,
-      attendanceRange.from,
-      attendanceRange.to,
-      attendanceStatus,
-      attendanceOffset,
-      attendancePageSize,
-    ],
-    queryFn: () =>
-      api.listAttendance({
-        employeeId: employee!.id,
-        from: attendanceRange.from,
-        to: attendanceRange.to,
-        ...(attendanceStatus !== 'ALL' ? { status: attendanceStatus } : {}),
-        limit: attendancePageSize,
-        offset: attendanceOffset,
-      }),
-    enabled: Boolean(open && employee && attendanceEnabled),
-  });
-
-  const attendanceCounts = useQuery({
-    queryKey: [
-      'employees',
-      'detail-attendance',
-      'counts',
-      employee?.id,
-      attendanceRange.from,
-      attendanceRange.to,
-    ],
-    queryFn: async () => {
-      const pages = await Promise.all(
-        attendanceStatuses.map((status) =>
-          api.listAttendance({
-            employeeId: employee!.id,
-            from: attendanceRange.from,
-            to: attendanceRange.to,
-            status,
-            limit: 1,
-            offset: 0,
-          }),
-        ),
-      );
-      return attendanceStatuses.reduce<Record<AttendanceStatus, number>>(
-        (result, status, index) => {
-          result[status] = pages[index]?.total ?? 0;
-          return result;
-        },
-        { PRESENT: 0, ABSENT: 0, LEAVE: 0, SICK: 0 },
-      );
-    },
-    enabled: Boolean(open && employee && attendanceEnabled),
-  });
-
-  const counts = attendanceCounts.data ?? {
-    PRESENT: 0,
-    ABSENT: 0,
-    LEAVE: 0,
-    SICK: 0,
-  };
-  const totalRecords = counts.PRESENT + counts.ABSENT + counts.LEAVE + counts.SICK;
+  const { copy, formatDate } = useWorkforceLocalization();
+  const blocker = employee ? serviceEligibilityBlocker(employee) : null;
+  const canPerformServices = Boolean(employee?.canPerformServices) && blocker === null;
 
   return (
     <DDialog
       open={open}
       onClose={onClose}
       size="xl"
-      title={<WorkforceDialogTitle title={copy('Employee details')} />}
+      ariaLabel={copy('Employee details')}
+      title={copy('Employee details')}
       footer={
         <div className="flex justify-end gap-2">
-          <DButton variant="secondary" onClick={onClose}>
+          <DButton variant="outline" onClick={onClose}>
             {copy('Close')}
           </DButton>
           {employee && onEdit ? (
@@ -177,241 +63,61 @@ export function EmployeeDetailDialog({
       ) : (
         employee && (
           <div className="space-y-5">
-            <WorkforcePanel className="p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="min-w-0 break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                  {employee.displayName}
-                </h2>
-                <EmployeeStatusBadge status={employee.status} />
+            <WorkforcePanel className="p-4">
+              <div className="flex flex-wrap items-center justify-between gap-5">
+                <EmployeeIdentity employee={employee} size="lg" />
+                <div className="flex flex-col sm:items-end sm:text-right">
+                  <p className="text-xs text-[var(--color-text-muted)]">{copy('Joined')}</p>
+                  <p className="text-2xl font-semibold tabular-nums tracking-tight text-[var(--color-text)]">
+                    {formatJoinedOn(employee.joinedOn, formatDate, copy)}
+                  </p>
+                </div>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
-                <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-text)]">
-                  {employee.code}
-                </span>
-                <span>•</span>
-                <span className="min-w-0 break-words">
-                  {employee.position?.name ?? copy('Position not set')}
-                </span>
-              </div>
-              <dl className="mt-4 grid gap-x-6 gap-y-4 border-t border-[var(--color-border)] pt-4 sm:grid-cols-3">
-                <Field
-                  label={copy('Position')}
-                  value={employee.position?.name ?? copy('Not set')}
-                  emphasized
-                />
-                <Field
-                  label={copy('Join date')}
-                  value={formatJoinedOn(employee.joinedOn, formatDate, copy)}
-                />
-                <Field label={copy('Tenure')} value={formatTenure(employee.joinedOn, copy)} />
-              </dl>
-            </WorkforcePanel>
 
-            <WorkforcePanel>
-              <WorkforcePanelHeader
-                title={copy('Employment information')}
-                description={copy(
-                  'Service work needs an active employee enabled as a Service performer, with an active position that allows Service assignment.',
-                )}
-              />
-              <DetailGrid>
-                <Field label={copy('Employee code')} value={employee.code} />
-                <Field label={copy('Display name')} value={employee.displayName} />
-                <Field
-                  label={copy('Position')}
-                  value={employee.position?.name ?? copy('Not set')}
-                />
-                <Field
+              <div className="mt-5 grid grid-cols-3 divide-x divide-[var(--color-border)] border-t border-[var(--color-border)] pt-4">
+                <DetailFact
                   label={copy('Service assignment')}
-                  value={<ServiceEligibilityStatus employee={employee} />}
-                />
-                <Field
-                  label={copy('Product sales')}
-                  value={
-                    <DBadge variant={employee.canSellProducts ? 'success' : 'secondary'}>
-                      {copy(
-                        employee.canSellProducts ? 'Can sell products' : 'Cannot sell products',
-                      )}
-                    </DBadge>
+                  icon={<Scissors className="size-3.5" aria-hidden="true" />}
+                  value={copy(
+                    canPerformServices ? 'Can perform services' : 'Cannot perform services',
+                  )}
+                  note={
+                    !canPerformServices && blocker
+                      ? copy(serviceEligibilityBlockerCopy[blocker as ServiceEligibilityBlocker])
+                      : undefined
                   }
                 />
-                <Field
-                  label={copy('Current status')}
-                  value={<EmployeeStatusBadge status={employee.status} />}
-                />
-                <Field
-                  label={copy('Join date')}
-                  value={formatJoinedOn(employee.joinedOn, formatDate, copy)}
-                />
-              </DetailGrid>
-            </WorkforcePanel>
-
-            {attendanceEnabled ? (
-              <WorkforcePanel>
-                <WorkforcePanelHeader
-                  title={copy('Attendance history')}
-                  description={copy(
-                    'Review attendance history by day, month, or a custom date range.',
+                <DetailFact
+                  label={copy('Product sales')}
+                  icon={<ShoppingBag className="size-3.5" aria-hidden="true" />}
+                  value={copy(
+                    employee.canSellProducts ? 'Can sell products' : 'Cannot sell products',
                   )}
                 />
-                <div className="p-5">
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    <DSelect
-                      label={copy('Period')}
-                      value={attendanceMode}
-                      clearable={false}
-                      options={[
-                        { value: 'DAY', label: copy('Daily') },
-                        { value: 'MONTH', label: copy('Monthly') },
-                        { value: 'RANGE', label: copy('Date range') },
-                      ]}
-                      onValueChange={(value) => {
-                        setAttendanceMode(value as AttendancePeriodMode);
-                        setAttendanceOffset(0);
-                      }}
-                    />
-
-                    {attendanceMode === 'DAY' ? (
-                      <DDatePicker
-                        label={copy('Attendance date')}
-                        value={attendanceDay}
-                        onChange={(value) => {
-                          if (!value) return;
-                          setAttendanceDay(value);
-                          setAttendanceOffset(0);
-                        }}
-                        variant="date"
-                      />
-                    ) : null}
-
-                    {attendanceMode === 'MONTH' ? (
-                      <DSelect
-                        label={copy('Month')}
-                        value={attendanceMonth}
-                        clearable={false}
-                        options={monthOptions}
-                        onValueChange={(value) => {
-                          if (typeof value !== 'string') return;
-                          setAttendanceMonth(value);
-                          setAttendanceOffset(0);
-                        }}
-                      />
-                    ) : null}
-
-                    {attendanceMode === 'RANGE' ? (
-                      <DRangeDatePicker
-                        label={copy('Date range')}
-                        value={{ start: attendanceFrom, end: attendanceTo }}
-                        clearable={false}
-                        onChange={(value) => {
-                          if (!value.start || !value.end) return;
-                          setAttendanceFrom(value.start);
-                          setAttendanceTo(value.end);
-                          setAttendanceOffset(0);
-                        }}
-                      />
-                    ) : null}
-
-                    <DSelect
-                      label={copy('Attendance status')}
-                      value={attendanceStatus}
-                      clearable={false}
-                      options={[
-                        { value: 'ALL', label: copy('All statuses') },
-                        { value: 'PRESENT', label: copy('Present') },
-                        { value: 'ABSENT', label: copy('Absent') },
-                        { value: 'LEAVE', label: copy('Leave') },
-                        { value: 'SICK', label: copy('Sick') },
-                      ]}
-                      onValueChange={(value) => {
-                        setAttendanceStatus(value as AttendanceStatusFilter);
-                        setAttendanceOffset(0);
-                      }}
-                    />
-                  </div>
-
-                  <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3">
-                    <p className="text-sm font-medium text-[var(--color-text)]">
-                      {attendanceCounts.isLoading ? '—' : totalRecords} {copy('attendance records')}
-                    </p>
-                  </div>
-                  <dl className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Field
-                      label={copy('Present')}
-                      value={attendanceCounts.isLoading ? '—' : String(counts.PRESENT)}
-                    />
-                    <Field
-                      label={copy('Absent')}
-                      value={attendanceCounts.isLoading ? '—' : String(counts.ABSENT)}
-                    />
-                    <Field
-                      label={copy('Leave')}
-                      value={attendanceCounts.isLoading ? '—' : String(counts.LEAVE)}
-                    />
-                    <Field
-                      label={copy('Sick')}
-                      value={attendanceCounts.isLoading ? '—' : String(counts.SICK)}
-                    />
-                  </dl>
-                  <div className="mt-4">
-                    {attendance.isError || attendanceCounts.isError ? (
-                      <p className="mb-3 text-sm text-[var(--color-text-muted)]">
-                        {copy('Could not load attendance history.')}
-                      </p>
-                    ) : null}
-                    <DDataTable
-                      columns={attendanceColumns(copy, formatDate)}
-                      data={attendance.data?.items ?? []}
-                      loading={attendance.isLoading}
-                      rowKey="id"
-                      emptyMessage={copy('No attendance history is available.')}
-                      pagination={{
-                        page: Math.floor(attendanceOffset / attendancePageSize) + 1,
-                        pageSize: attendancePageSize,
-                        total: attendance.data?.total ?? 0,
-                      }}
-                      onPageChange={(page) => setAttendanceOffset((page - 1) * attendancePageSize)}
-                      onPageSizeChange={(nextPageSize) => {
-                        setAttendancePageSize(nextPageSize);
-                        setAttendanceOffset(0);
-                      }}
-                    />
-                  </div>
-                </div>
-              </WorkforcePanel>
-            ) : null}
-
-            <WorkforcePanel>
-              <WorkforcePanelHeader
-                title={copy('Lifecycle history')}
-                description={copy(
-                  'Status changes remain auditable and do not remove historical employee references.',
-                )}
-              />
-              <div className="p-5">
-                <LifecycleHistory employee={employee} copy={copy} formatDate={formatDate} />
+                <DetailFact
+                  label={copy('Tenure')}
+                  icon={<Clock className="size-3.5" aria-hidden="true" />}
+                  value={formatTenure(employee.joinedOn, copy)}
+                />
               </div>
             </WorkforcePanel>
 
             <WorkforcePanel>
-              <WorkforcePanelHeader title={copy('System information')} />
-              <DetailGrid>
-                <Field
-                  label={copy('Created')}
-                  value={formatDate(new Date(employee.createdAt), {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-                />
-                <Field
-                  label={copy('Updated')}
-                  value={formatDate(new Date(employee.updatedAt), {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-                />
-                <Field label={copy('Record version')} value={String(employee.version)} />
-              </DetailGrid>
+              <div className="border-b border-[var(--color-border)] px-4 pt-3">
+                <div role="tablist" aria-label={copy('Employee details')} className="flex">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    className="border-b-2 border-[var(--color-brand)] px-3 py-2 text-sm font-medium text-[var(--color-brand)]"
+                  >
+                    {copy('Lifecycle history')}
+                  </button>
+                </div>
+              </div>
+              <div role="tabpanel" aria-label={copy('Lifecycle history')} className="p-4">
+                <LifecycleHistory employee={employee} copy={copy} formatDate={formatDate} />
+              </div>
             </WorkforcePanel>
           </div>
         )
@@ -420,44 +126,27 @@ export function EmployeeDetailDialog({
   );
 }
 
-function attendanceColumns(
-  copy: (value: string) => string,
-  formatDate: (value: Date, options?: Intl.DateTimeFormatOptions) => string,
-): TableColumn<EmployeeAttendance>[] {
-  return [
-    {
-      key: 'attendanceDate',
-      label: copy('Date'),
-      render: (record) =>
-        formatDate(new Date(`${record.attendanceDate}T00:00:00`), { dateStyle: 'medium' }),
-    },
-    {
-      key: 'status',
-      label: copy('Status'),
-      render: (record) => <AttendanceBadge status={record.status} />,
-    },
-    {
-      key: 'checkInAt',
-      label: copy('Check in'),
-      render: (record) =>
-        record.checkInAt
-          ? formatDate(new Date(record.checkInAt), { timeStyle: 'short' })
-          : copy('Not set'),
-    },
-    {
-      key: 'checkOutAt',
-      label: copy('Check out'),
-      render: (record) =>
-        record.checkOutAt
-          ? formatDate(new Date(record.checkOutAt), { timeStyle: 'short' })
-          : copy('Not set'),
-    },
-    {
-      key: 'source',
-      label: copy('Source'),
-      render: (record) => copy(record.source === 'LOCAL' ? 'Local' : 'HRIS'),
-    },
-  ];
+function DetailFact({
+  label,
+  value,
+  icon,
+  note,
+}: {
+  label: string;
+  value: string;
+  icon: ReactNode;
+  note?: string | undefined;
+}) {
+  return (
+    <div className="min-w-0 px-4 first:pl-0">
+      <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+        {icon}
+        <span>{label}</span>
+      </div>
+      <p className="mt-1 break-words text-sm font-semibold text-[var(--color-text)]">{value}</p>
+      {note ? <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{note}</p> : null}
+    </div>
+  );
 }
 
 function LifecycleHistory({
@@ -555,35 +244,6 @@ export function historyEvent(entry: EmployeeStatusHistoryEntry): LifecycleEvent 
   };
 }
 
-function DetailGrid({ children }: { children: ReactNode }) {
-  return <dl className="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-3">{children}</dl>;
-}
-
-function Field({
-  label,
-  value,
-  emphasized = false,
-}: {
-  label: string;
-  value: ReactNode;
-  emphasized?: boolean;
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
-        {label}
-      </dt>
-      <dd
-        className={`mt-1 break-words text-[var(--color-text)] ${
-          emphasized ? 'text-base font-semibold' : 'text-sm font-medium'
-        }`}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
-
 function formatJoinedOn(
   joinedOn: string | null,
   formatDate: (value: Date, options?: Intl.DateTimeFormatOptions) => string,
@@ -618,8 +278,8 @@ function formatTenure(joinedOn: string | null, copy: (value: string) => string) 
   const parts = [
     years && `${years} ${copy(years === 1 ? 'year' : 'years')}`,
     months && `${months} ${copy(months === 1 ? 'month' : 'months')}`,
-    days && `${days} ${copy(days === 1 ? 'day' : 'days')}`,
   ].filter(Boolean);
+  if (parts.length === 0 && days) return `${days} ${copy(days === 1 ? 'day' : 'days')}`;
   return parts.join(' ') || `0 ${copy('days')}`;
 }
 
@@ -630,49 +290,4 @@ function addCalendarMonths(date: Date, months: number) {
     target.getMonth(),
     Math.min(date.getDate(), new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()),
   );
-}
-
-function resolveAttendanceRange(input: {
-  mode: AttendancePeriodMode;
-  day: string;
-  month: string;
-  from: string;
-  to: string;
-}) {
-  if (input.mode === 'DAY') return { from: input.day, to: input.day };
-  if (input.mode === 'MONTH') return monthRange(input.month);
-  return input.from <= input.to
-    ? { from: input.from, to: input.to }
-    : { from: input.to, to: input.from };
-}
-
-function monthRange(month: string) {
-  const year = Number(month.slice(0, 4));
-  const monthNumber = Number(month.slice(5, 7));
-  const lastDay = new Date(year, monthNumber, 0).getDate();
-  return {
-    from: `${month}-01`,
-    to: `${month}-${String(lastDay).padStart(2, '0')}`,
-  };
-}
-
-function createMonthOptions(locale: string) {
-  const formatter = new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-  });
-  const now = new Date();
-  return Array.from({ length: 24 }, (unused, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    return { value, label: formatter.format(date) };
-  });
-}
-
-function startOfMonth(date: string) {
-  return `${date.slice(0, 7)}-01`;
-}
-
-function dateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }

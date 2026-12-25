@@ -3,12 +3,13 @@ import {
   DButton,
   DDataTable,
   DDialog,
+  DInfoNote,
+  DInput,
   DStatusFilter,
   DTabs,
   DTabsContent,
   DTabsList,
   DTabsTrigger,
-  DTextarea,
   useToast,
   type TableColumn,
 } from '@digvation/ui';
@@ -17,15 +18,19 @@ import { CircleCheck, CircleOff, Eye, Pencil, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { BackofficePage, BackofficePageHeader } from '../../app/layout/backoffice-page';
-import { canAccessBackoffice, canPerformBackofficeAction } from '../../auth/backoffice-access';
+import { canPerformBackofficeAction } from '../../auth/backoffice-access';
 import { useBackofficeAuth } from '../../auth/backoffice-auth-context';
-import { AttendancePanel } from './attendance-panel';
 import { EmployeeDetailDialog } from './employee-detail-dialog';
 import { EmployeeEditorDialog, handleEmployeeMutationError } from './employee-editor-dialog';
 import { EmployeesApi, type Employee } from './employees-api';
 import { PositionsPanel } from './positions-panel';
 import { useWorkforceLocalization } from './workforce-localization';
-import { EmployeeStatusBadge, ServiceEligibilityStatus } from './workforce-surfaces';
+import {
+  EmployeeIdentity,
+  EmployeeStatusBadge,
+  ServiceEligibilityStatus,
+  WorkforcePanel,
+} from './workforce-surfaces';
 
 const defaultPageSize = 20;
 const employeeKey = ['employees'] as const;
@@ -51,10 +56,6 @@ export function EmployeesPage() {
 
   const canCreate = Boolean(session && canPerformBackofficeAction(session, 'createEmployee'));
   const canUpdate = Boolean(session && canPerformBackofficeAction(session, 'updateEmployee'));
-  const attendanceEnabled = Boolean(session && canAccessBackoffice(session, 'attendance'));
-  const canManageAttendance = Boolean(
-    attendanceEnabled && session && canPerformBackofficeAction(session, 'manageAttendance'),
-  );
 
   const employees = useQuery({
     queryKey: [...employeeKey, 'list', q, status, offset, pageSize],
@@ -141,9 +142,6 @@ export function EmployeesPage() {
         <DTabsList className="max-w-full overflow-x-auto">
           <DTabsTrigger value="employees">{copy('Employees')}</DTabsTrigger>
           <DTabsTrigger value="positions">{copy('Positions')}</DTabsTrigger>
-          {attendanceEnabled ? (
-            <DTabsTrigger value="attendance">{copy('Attendance')}</DTabsTrigger>
-          ) : null}
         </DTabsList>
 
         <DTabsContent value="employees" className="mt-4">
@@ -231,12 +229,6 @@ export function EmployeesPage() {
         <DTabsContent value="positions" className="mt-4">
           <PositionsPanel api={api} canCreate={canCreate} canUpdate={canUpdate} />
         </DTabsContent>
-
-        {attendanceEnabled ? (
-          <DTabsContent value="attendance" className="mt-4">
-            <AttendancePanel api={api} canManage={canManageAttendance} />
-          </DTabsContent>
-        ) : null}
       </DTabs>
 
       {editorId !== null ? (
@@ -257,8 +249,6 @@ export function EmployeesPage() {
         employee={detailId ? detail.data : undefined}
         isLoading={Boolean(detailId && detail.isLoading)}
         isError={Boolean(detailId && detail.isError)}
-        api={api}
-        attendanceEnabled={attendanceEnabled}
         onClose={() => setDetailId(null)}
         {...(canUpdate
           ? {
@@ -273,6 +263,7 @@ export function EmployeesPage() {
       <DDialog
         open={Boolean(statusTarget)}
         onClose={() => setStatusTarget(null)}
+        size="md"
         title={copy(nextStatus === 'INACTIVE' ? 'Deactivate employee?' : 'Reactivate employee?')}
         description={
           nextStatus === 'INACTIVE'
@@ -296,13 +287,22 @@ export function EmployeesPage() {
         }
       >
         <div className="space-y-4">
-          <div className="rounded-(--radius-card) bg-(--color-surface-muted) p-4">
-            <p className="font-semibold">{statusTarget?.displayName}</p>
-            <p className="mt-1 text-sm text-(--color-text-muted)">
-              {[statusTarget?.code, statusTarget?.position?.name].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-          <DTextarea
+          {statusTarget ? (
+            <WorkforcePanel className="p-4">
+              <EmployeeIdentity employee={statusTarget} />
+            </WorkforcePanel>
+          ) : null}
+          <DInfoNote
+            variant={nextStatus === 'INACTIVE' ? 'warning' : 'info'}
+            title={copy(nextStatus === 'INACTIVE' ? 'After deactivating' : 'After reactivating')}
+          >
+            {copy(
+              nextStatus === 'INACTIVE'
+                ? 'Not shown in Service performer and Product seller selection. History stays intact. Can be reactivated anytime.'
+                : 'Shown again in Service performer and Product seller selection, based on its eligibility settings.',
+            )}
+          </DInfoNote>
+          <DInput
             label={copy('Reason')}
             value={statusReason}
             onChange={setStatusReason}

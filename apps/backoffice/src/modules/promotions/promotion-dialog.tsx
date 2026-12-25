@@ -37,14 +37,7 @@ import type {
   PromotionScope,
   PromotionsApi,
 } from './promotions-api';
-import { usePromotionsLocalization, type PromotionMessageKey } from './promotions-localization';
-
-const statusKey = {
-  ACTIVE: 'active',
-  SCHEDULED: 'scheduled',
-  EXPIRED: 'expired',
-  DISABLED: 'disabled',
-} as const satisfies Record<Promotion['status'], PromotionMessageKey>;
+import { usePromotionsLocalization } from './promotions-localization';
 
 export function PromotionDialog({
   promotion,
@@ -138,17 +131,7 @@ export function PromotionDialog({
       onClose={onClose}
       size="lg"
       ariaLabel={promotion ? copy('edit') : copy('add')}
-      title={
-        <span className="flex flex-wrap items-center gap-2">
-          <span>{promotion ? copy('edit') : copy('add')}</span>
-          {promotion?.code ? <DBadge variant="info">{promotion.code}</DBadge> : null}
-          {promotion ? (
-            <DBadge variant={promotion.status === 'ACTIVE' ? 'success' : 'secondary'}>
-              {copy(statusKey[promotion.status])}
-            </DBadge>
-          ) : null}
-        </span>
-      }
+      title={promotion ? copy('edit') : copy('add')}
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={onClose}>
@@ -165,8 +148,13 @@ export function PromotionDialog({
       }
     >
       <div className="space-y-5">
-        <PromotionPanel ariaLabel={copy('promotionInfo')} className="p-5">
-          <div className="space-y-3">
+        <PromotionPanel ariaLabel={copy('promotionInfo')}>
+          <div className="border-b border-[var(--color-border)] px-5 py-4">
+            <h3 className="text-sm font-semibold text-[var(--color-text)]">
+              {copy('promotionInfo')}
+            </h3>
+          </div>
+          <div className="space-y-3 p-5">
             <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
               <DInput
                 label={copy('code')}

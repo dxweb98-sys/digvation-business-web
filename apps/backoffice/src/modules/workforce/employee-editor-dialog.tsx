@@ -1,12 +1,11 @@
 import {
-  DBadge,
   DButton,
-  DCheckbox,
   DDatePicker,
   DDialog,
   DInput,
   DSelect,
   DSkeleton,
+  DToggle,
   useToast,
 } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -24,12 +23,7 @@ import {
 } from './employee-editor-model';
 import type { EmployeeDetail, EmployeePosition, EmployeesApi } from './employees-api';
 import { useWorkforceLocalization } from './workforce-localization';
-import {
-  EmployeeStatusBadge,
-  WorkforceDialogTitle,
-  WorkforcePanel,
-  WorkforcePanelHeader,
-} from './workforce-surfaces';
+import { WorkforcePanel, WorkforcePanelHeader } from './workforce-surfaces';
 
 export function EmployeeEditorDialog({
   employee,
@@ -78,7 +72,7 @@ export function EmployeeEditorDialog({
 
   // Draft preview of the same gates Runtime applies once saved; the saved verdict stays Runtime's.
   const serviceBlocker = serviceEligibilityBlocker({
-    status: employee?.status ?? 'ACTIVE',
+    status: form.status,
     servicePerformerEligible: form.servicePerformerEligible,
     position: form.positionId ? (selectedPosition ?? employee?.position ?? null) : null,
   });
@@ -94,19 +88,7 @@ export function EmployeeEditorDialog({
       open
       onClose={onClose}
       size="lg"
-      title={
-        <WorkforceDialogTitle
-          title={fresh ? copy('Add employee') : copy('Edit employee')}
-          badges={
-            employee ? (
-              <>
-                <DBadge variant="info">{employee.code}</DBadge>
-                <EmployeeStatusBadge status={employee.status} />
-              </>
-            ) : null
-          }
-        />
-      }
+      title={fresh ? copy('Add employee') : copy('Edit employee')}
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={onClose}>
@@ -132,26 +114,35 @@ export function EmployeeEditorDialog({
         </p>
       ) : (
         <div className="space-y-5">
-          <WorkforcePanel ariaLabel={copy('Identity & employment')} className="p-5">
-            <div className="space-y-3">
-              <DInput
-                label={copy('Display name')}
-                value={form.displayName}
-                onChange={(value) => setField('displayName', value)}
-                placeholder={copy('For example, Ari Pratama')}
-                autoFocus
-              />
+          <WorkforcePanel ariaLabel={copy('Employee data')}>
+            <WorkforcePanelHeader title={copy('Employee data')} />
+            <div className="space-y-3 p-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <DInput
                   label={copy('Employee code')}
                   value={form.code}
                   onChange={(value) => setField('code', value)}
                   disabled={!fresh}
-                  hint={
-                    fresh
-                      ? copy('Leave Employee Code blank to generate it automatically.')
-                      : copy('Employee code cannot be changed after creation.')
+                  placeholder={fresh ? copy('Automatic') : undefined}
+                />
+                <DInput
+                  label={copy('Display name')}
+                  value={form.displayName}
+                  onChange={(value) => setField('displayName', value)}
+                  placeholder={copy('For example, Ari Pratama')}
+                  autoFocus
+                />
+                <DSelect
+                  label={copy('Position')}
+                  value={form.positionId || null}
+                  onValueChange={(value) =>
+                    setField('positionId', value == null ? '' : String(value))
                   }
+                  options={positionOptions}
+                  loading={positions.isLoading}
+                  searchable
+                  clearable
+                  placeholder={copy('Select position')}
                 />
                 <DDatePicker
                   label={copy('Join date')}
@@ -163,39 +154,43 @@ export function EmployeeEditorDialog({
                   placeholder={copy('Select join date')}
                 />
               </div>
-              <DSelect
-                label={copy('Position')}
-                value={form.positionId || null}
-                onValueChange={(value) =>
-                  setField('positionId', value == null ? '' : String(value))
-                }
-                options={positionOptions}
-                loading={positions.isLoading}
-                searchable
-                clearable
-                placeholder={copy('Select position')}
-              />
+              {fresh ? null : (
+                <div className="border-t border-[var(--color-border)]">
+                  <EligibilityRow
+                    checked={form.status === 'ACTIVE'}
+                    onChange={(checked) => setField('status', checked ? 'ACTIVE' : 'INACTIVE')}
+                    title={copy('Active employee')}
+                    hint={copy(
+                      'Inactive: not shown in Service performer and Product seller selection.',
+                    )}
+                  />
+                  {form.status !== employee?.status ? (
+                    <DInput
+                      label={copy('Reason')}
+                      value={form.statusReason}
+                      onChange={(value) => setField('statusReason', value)}
+                      hint={copy('Reason is optional and will be recorded in employee history.')}
+                      placeholder={copy('Optional reason for this status change')}
+                    />
+                  ) : null}
+                </div>
+              )}
             </div>
           </WorkforcePanel>
 
           <WorkforcePanel ariaLabel={copy('Work eligibility')}>
-            <WorkforcePanelHeader
-              title={copy('Work eligibility')}
-              description={copy('Service work and Product sales attribution are set separately.')}
-            />
-            <div className="space-y-3 p-5">
-              <EligibilityOption
+            <WorkforcePanelHeader title={copy('Work eligibility')} />
+            <div className="px-5">
+              <EligibilityRow
                 checked={form.servicePerformerEligible}
-                onToggle={() =>
-                  setField('servicePerformerEligible', !form.servicePerformerEligible)
-                }
+                onChange={(checked) => setField('servicePerformerEligible', checked)}
                 title={copy('Eligible as Service performer')}
                 hint={copy(
                   'The employee can be assigned to service work when the position allows it.',
                 )}
                 footer={
                   <p
-                    className={`text-xs leading-5 ${
+                    className={`mt-1 text-xs ${
                       serviceBlocker
                         ? 'text-[var(--color-text-muted)]'
                         : 'text-[var(--color-success)]'
@@ -209,9 +204,9 @@ export function EmployeeEditorDialog({
                   </p>
                 }
               />
-              <EligibilityOption
+              <EligibilityRow
                 checked={form.productSalesEligible}
-                onToggle={() => setField('productSalesEligible', !form.productSalesEligible)}
+                onChange={(checked) => setField('productSalesEligible', checked)}
                 title={copy('Eligible for Product sales attribution')}
                 hint={copy('The employee can be chosen as the seller of a Product in a sale.')}
               />
@@ -223,31 +218,28 @@ export function EmployeeEditorDialog({
   );
 }
 
-function EligibilityOption({
+/** Copy on the left, toggle on the right; rows are divided like Catalog item settings. */
+function EligibilityRow({
   checked,
-  onToggle,
+  onChange,
   title,
   hint,
   footer,
 }: {
   checked: boolean;
-  onToggle: () => void;
+  onChange: (checked: boolean) => void;
   title: string;
   hint: string;
   footer?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 px-3.5 py-3">
-      <label className="flex items-start gap-3">
-        <DCheckbox checked={checked} onChange={onToggle} className="mt-0.5" />
-        <span className="min-w-0">
-          <span className="block text-sm font-medium text-[var(--color-text)]">{title}</span>
-          <span className="mt-0.5 block text-xs leading-5 text-[var(--color-text-muted)]">
-            {hint}
-          </span>
-        </span>
-      </label>
-      {footer ? <div className="mt-2 pl-7">{footer}</div> : null}
+    <div className="flex items-center justify-between gap-6 border-b border-[var(--color-border)] py-4 last:border-b-0">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-[var(--color-text)]">{title}</p>
+        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{hint}</p>
+        {footer}
+      </div>
+      <DToggle checked={checked} onChange={onChange} ariaLabel={title} />
     </div>
   );
 }
