@@ -2,6 +2,7 @@ import { useRuntime } from '@digvation/business-runtime';
 import {
   DButton,
   DConfirmDialog,
+  DConnectionError,
   DDataTable,
   DStatusFilter,
   useToast,
@@ -122,89 +123,97 @@ export function MembersPage() {
         description={copy.pageDescription}
       />
       <div className="mt-6">
-        <DDataTable
-          columns={columns}
-          data={list.data?.items ?? []}
-          loading={list.isLoading}
-          rowKey="id"
-          searchable
-          searchPlaceholder={copy.searchPlaceholder}
-          searchValue={q}
-          onSearchChange={(value) => {
-            setQ(value);
-            setOffset(0);
-          }}
-          filters={
-            <DStatusFilter
-              label={copy.status}
-              value={status}
-              onChange={(value) => {
-                setStatus(value as '' | Status);
-                setOffset(0);
-              }}
-              allLabel={copy.all}
-              options={[
-                { label: copy.active, value: 'ACTIVE' },
-                { label: copy.inactive, value: 'INACTIVE' },
-              ]}
-            />
-          }
-          headerActions={
-            canEnroll ? (
-              <div className="flex flex-wrap gap-2">
-                <DButton
-                  variant="secondary"
-                  leftIcon={<FileSpreadsheet className="size-4" />}
-                  onClick={() => setImporting(true)}
-                >
-                  {copy.import}
-                </DButton>
-                <DButton leftIcon={<Plus className="size-4" />} onClick={() => setEditing(null)}>
-                  {copy.enroll}
-                </DButton>
-              </div>
-            ) : null
-          }
-          emptyMessage={copy.empty}
-          pagination={{
-            page: Math.floor(offset / PAGE_SIZE) + 1,
-            pageSize: PAGE_SIZE,
-            total: list.data?.total ?? 0,
-          }}
-          onPageChange={(page) => setOffset((page - 1) * PAGE_SIZE)}
-          onRowClick={(member) => setDetailId(member.id)}
-          actions={[
-            {
-              label: copy.viewDetails,
-              icon: <Eye className="size-4" />,
-              onClick: (member) => setDetailId(member.id),
-            },
-            {
-              label: copy.editCustomer,
-              icon: <Pencil className="size-4" />,
-              show: () => canManage,
-              onClick: (member) => setEditing(member),
-            },
-            {
-              label: copy.adjustPoints,
-              icon: <SlidersHorizontal className="size-4" />,
-              show: () => canAdjustPoints,
-              onClick: (member) => setAdjusting(member),
-            },
-            {
-              label: copy.deactivate,
-              icon: <CircleOff className="size-4" />,
-              show: (member) => canManage && member.status === 'ACTIVE',
-              onClick: (member) => setStatusTarget(member),
-            },
-            {
-              label: copy.activate,
-              icon: <CircleCheck className="size-4" />,
-              show: (member) => canManage && member.status === 'INACTIVE',
-              onClick: (member) => setStatusTarget(member),
-            },
-          ]}
-        />
+        {list.isError ? (
+          <DConnectionError
+            title={copy.loadError}
+            onRetry={() => void list.refetch()}
+            isRetrying={list.isFetching}
+          />
+        ) : (
+          <DDataTable
+            columns={columns}
+            data={list.data?.items ?? []}
+            loading={list.isLoading}
+            rowKey="id"
+            searchable
+            searchPlaceholder={copy.searchPlaceholder}
+            searchValue={q}
+            onSearchChange={(value) => {
+              setQ(value);
+              setOffset(0);
+            }}
+            filters={
+              <DStatusFilter
+                label={copy.status}
+                value={status}
+                onChange={(value) => {
+                  setStatus(value as '' | Status);
+                  setOffset(0);
+                }}
+                allLabel={copy.all}
+                options={[
+                  { label: copy.active, value: 'ACTIVE' },
+                  { label: copy.inactive, value: 'INACTIVE' },
+                ]}
+              />
+            }
+            headerActions={
+              canEnroll ? (
+                <div className="flex flex-wrap gap-2">
+                  <DButton
+                    variant="secondary"
+                    leftIcon={<FileSpreadsheet className="size-4" />}
+                    onClick={() => setImporting(true)}
+                  >
+                    {copy.import}
+                  </DButton>
+                  <DButton leftIcon={<Plus className="size-4" />} onClick={() => setEditing(null)}>
+                    {copy.enroll}
+                  </DButton>
+                </div>
+              ) : null
+            }
+            emptyMessage={q || status ? copy.empty : copy.emptyList}
+            pagination={{
+              page: Math.floor(offset / PAGE_SIZE) + 1,
+              pageSize: PAGE_SIZE,
+              total: list.data?.total ?? 0,
+            }}
+            onPageChange={(page) => setOffset((page - 1) * PAGE_SIZE)}
+            onRowClick={(member) => setDetailId(member.id)}
+            actions={[
+              {
+                label: copy.viewDetails,
+                icon: <Eye className="size-4" />,
+                onClick: (member) => setDetailId(member.id),
+              },
+              {
+                label: copy.editCustomer,
+                icon: <Pencil className="size-4" />,
+                show: () => canManage,
+                onClick: (member) => setEditing(member),
+              },
+              {
+                label: copy.adjustPoints,
+                icon: <SlidersHorizontal className="size-4" />,
+                show: () => canAdjustPoints,
+                onClick: (member) => setAdjusting(member),
+              },
+              {
+                label: copy.deactivate,
+                icon: <CircleOff className="size-4" />,
+                show: (member) => canManage && member.status === 'ACTIVE',
+                onClick: (member) => setStatusTarget(member),
+              },
+              {
+                label: copy.activate,
+                icon: <CircleCheck className="size-4" />,
+                show: (member) => canManage && member.status === 'INACTIVE',
+                onClick: (member) => setStatusTarget(member),
+              },
+            ]}
+          />
+        )}
       </div>
 
       {editing !== undefined ? (
