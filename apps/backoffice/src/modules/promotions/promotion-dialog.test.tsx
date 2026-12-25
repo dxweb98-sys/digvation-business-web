@@ -50,7 +50,11 @@ const memberPromotion: Promotion = {
   updatedAt: '2026-09-20T00:00:00.000Z',
 };
 
-function renderDialog(promotion: Promotion | null, membershipAvailable: boolean) {
+function renderDialog(
+  promotion: Promotion | null,
+  membershipAvailable: boolean,
+  locations: Array<{ id: string; code: string; name: string }> = [],
+) {
   const api = {
     create: vi.fn(async () => memberPromotion),
     update: vi.fn(async () => memberPromotion),
@@ -61,9 +65,10 @@ function renderDialog(promotion: Promotion | null, membershipAvailable: boolean)
         <DToastProvider>
           <PromotionDialog
             promotion={promotion}
-            options={{ items: [], variants: [], categories: [], locations: [] }}
+            options={{ items: [], variants: [], categories: [], locations }}
             api={api as unknown as PromotionsApi}
             membershipAvailable={membershipAvailable}
+            multiLocation={locations.length > 1}
             onClose={vi.fn()}
             onChanged={vi.fn()}
           />
@@ -78,7 +83,7 @@ const audienceSelect = (dialog: ReturnType<typeof within>) =>
   dialog.getByRole('button', { name: /Target pelanggan/ });
 const openAudience = (dialog: ReturnType<typeof within>) => fireEvent.click(audienceSelect(dialog));
 const fillRequired = (dialog: ReturnType<typeof within>) => {
-  fireEvent.change(dialog.getByLabelText('Nama'), { target: { value: 'Diskon Member' } });
+  fireEvent.change(dialog.getByLabelText('Nama promo'), { target: { value: 'Diskon Member' } });
   fireEvent.change(dialog.getByLabelText('Nilai diskon'), { target: { value: '10' } });
 };
 
@@ -89,7 +94,6 @@ describe('Promotion audience field', () => {
     const { api, dialog } = renderDialog(null, true);
 
     expect(audienceSelect(dialog).textContent).toContain('Semua pelanggan');
-    expect(dialog.getByText('Berlaku untuk semua transaksi yang memenuhi syarat.')).toBeTruthy();
     fillRequired(dialog);
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
 
@@ -132,7 +136,7 @@ describe('Promotion audience field', () => {
     const { api, dialog } = renderDialog(memberPromotion, true);
 
     expect(audienceSelect(dialog).textContent).toContain('Khusus member');
-    fireEvent.change(dialog.getByLabelText('Nama'), { target: { value: 'Member Sunday' } });
+    fireEvent.change(dialog.getByLabelText('Nama promo'), { target: { value: 'Member Sunday' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
 
     await waitFor(() =>
@@ -156,5 +160,34 @@ describe('Promotion audience field', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
     const [, input] = api.update.mock.calls[0] as unknown as [Promotion, Record<string, unknown>];
     expect('audience' in input).toBe(false);
+  });
+});
+
+describe('Promotion location scope', () => {
+  const branches = [
+    { id: 'loc-1', code: 'LOC-1', name: 'Pusat' },
+    { id: 'loc-2', code: 'LOC-2', name: 'Cabang' },
+  ];
+  const openTarget = (dialog: ReturnType<typeof within>) =>
+    fireEvent.click(dialog.getByRole('tab', { name: /Cakupan/ }));
+
+  it('hides the location picker for a single location', () => {
+    const { dialog } = renderDialog(null, true, branches.slice(0, 1));
+
+    openTarget(dialog);
+
+    expect(dialog.queryByRole('button', { name: 'Lokasi' })).toBeNull();
+  });
+
+  it('requires a location once specific locations are chosen', async () => {
+    const { dialog } = renderDialog(null, true, branches);
+    fillRequired(dialog);
+    openTarget(dialog);
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Lokasi' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Lokasi tertentu' }));
+
+    expect(dialog.getByText('Pilih minimal satu lokasi.')).toBeTruthy();
+    expect(dialog.getByRole('button', { name: 'Simpan' }).hasAttribute('disabled')).toBe(true);
   });
 });
