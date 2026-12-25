@@ -15,7 +15,14 @@ export const customerCopy = {
   Type: { id: 'Jenis pelanggan', en: 'Customer type' },
   Detail: { id: 'Detail pelanggan', en: 'Customer details' },
   Edit: { id: 'Ubah profil', en: 'Edit profile' },
-  Identity: { id: 'Identitas pelanggan', en: 'Customer identity' },
+  CompletedTransactions: { id: 'Transaksi selesai', en: 'Completed transactions' },
+  TransactionNumber: { id: 'Nomor transaksi', en: 'Transaction number' },
+  Date: { id: 'Tanggal', en: 'Date' },
+  Total: { id: 'Total', en: 'Total' },
+  HistoryError: {
+    id: 'Riwayat transaksi belum bisa ditampilkan.',
+    en: 'Transaction history cannot be shown yet.',
+  },
   Transactions: { id: 'Transaksi selesai terakhir', en: 'Recent finalized transactions' },
   HistoryNote: {
     id: 'Menampilkan maksimal 10 transaksi selesai terbaru.',
@@ -36,7 +43,6 @@ export const customerCopy = {
   Cancel: { id: 'Batal', en: 'Cancel' },
   Save: { id: 'Simpan', en: 'Save' },
   Membership: { id: 'Buka Membership', en: 'Open Membership' },
-  MemberNumber: { id: 'Nomor member', en: 'Member number' },
   ProfileNote: {
     id: 'Perubahan profil tidak mengubah identitas pada transaksi yang sudah selesai.',
     en: 'Profile changes do not change identity snapshots on finalized transactions.',
