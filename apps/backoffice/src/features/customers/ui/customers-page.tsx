@@ -5,13 +5,13 @@ import {
   DConnectionError,
   DDataTable,
   DDialog,
+  DInfoNote,
   DInput,
   DSelectFilter,
-  DSkeleton,
   type TableColumn,
 } from '@digvation/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Pencil } from 'lucide-react';
+import { Eye, Image as ImageIcon, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BackofficePage, BackofficePageHeader } from '../../../app/layout/backoffice-page';
@@ -22,14 +22,8 @@ import { useBackofficeAuth } from '../../../auth/backoffice-auth-context';
 import { useListQuery } from '../../../shared/query/use-list-query';
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
 import { useFormState } from '../../../shared/forms/use-form-state';
-import {
-  RecordDialogFooter,
-  RecordDialogTitle,
-  RecordInfoTile,
-  RecordPanel,
-  RecordSectionLabel,
-} from '../../../shared/ui/record-dialog';
-import { CustomersApi, type Customer } from '../api/customers-api';
+import { RecordDialogFooter, RecordPanel } from '../../../shared/ui/record-dialog';
+import { CustomersApi, type Customer, type CustomerTransaction } from '../api/customers-api';
 import { customerQueryKeys, customerQueryScope } from '../api/customer-query-keys';
 import { customerCopy } from '../localization/customer-copy';
 import {
@@ -82,21 +76,24 @@ export function CustomersPage() {
       render: (customer) => <span className="font-medium">{customer.name}</span>,
     },
     { key: 'phoneE164', label: text('Phone') },
-    {
-      key: 'status',
-      label: text('Status'),
-      render: (customer) => <CustomerStatus status={customer.status} />,
-    },
     ...(canMembership
       ? [
           {
             key: 'membership',
             label: text('Type'),
-            render: (customer: Customer) =>
-              customer.membership ? text('Member') : text('Regular'),
+            render: (customer: Customer) => (
+              <DBadge variant={customer.membership ? 'success' : 'secondary'}>
+                {customer.membership ? text('Member') : text('Regular')}
+              </DBadge>
+            ),
           },
         ]
       : []),
+    {
+      key: 'status',
+      label: text('Status'),
+      render: (customer) => <CustomerStatus status={customer.status} />,
+    },
   ];
   return (
     <BackofficePage>
@@ -238,19 +235,37 @@ function CustomerDetailDialog({
   });
   const profile = detail.data?.customer ?? customer;
   const membership = canMembership ? detail.data?.membership : undefined;
+  const columns: TableColumn<CustomerTransaction>[] = [
+    {
+      key: 'saleNumber',
+      label: text('TransactionNumber'),
+      render: (sale) => <span className="font-medium">{sale.saleNumber ?? sale.saleId}</span>,
+    },
+    {
+      key: 'finalizedAt',
+      label: text('Date'),
+      render: (sale) => formatDateTime(sale.finalizedAt),
+    },
+    {
+      key: 'totalAmount',
+      label: text('Total'),
+      render: (sale) => formatMoney(sale.totalAmount, sale.currency),
+    },
+  ];
   return (
     <DDialog
       open
       onClose={onClose}
-      size="lg"
-      title={
-        <RecordDialogTitle title={text('Detail')}>
-          <CustomerStatus status={profile.status} />
-        </RecordDialogTitle>
-      }
+      size="xl"
+      title={text('Detail')}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <DButton variant="secondary" onClick={onClose}>
+          {membership ? (
+            <DButton variant="outline" onClick={() => navigate('/memberships')}>
+              {text('Membership')}
+            </DButton>
+          ) : null}
+          <DButton variant="outline" onClick={onClose}>
             {text('Close')}
           </DButton>
           {canEdit ? (
@@ -261,64 +276,74 @@ function CustomerDetailDialog({
         </div>
       }
     >
-      <div className="space-y-4">
-        <RecordPanel>
-          <RecordSectionLabel>{text('Identity')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <RecordInfoTile label={text('Name')} value={profile.name} />
-            <RecordInfoTile label={text('Phone')} value={profile.phoneE164} />
+      <div className="space-y-5">
+        <RecordPanel className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="grid size-20 shrink-0 place-items-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
+                <ImageIcon aria-hidden="true" className="size-8 text-[var(--color-text-muted)]" />
+              </div>
+              <div className="min-w-0">
+                {membership ? (
+                  <span className="rounded-md bg-[var(--color-brand)]/10 px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--color-brand)]">
+                    {membership.memberNumber}
+                  </span>
+                ) : null}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
+                    {profile.name}
+                  </h2>
+                  <CustomerStatus status={profile.status} />
+                </div>
+                <p className="mt-1 text-sm text-[var(--color-text)]">{profile.phoneE164}</p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:items-end sm:text-right">
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {text('CompletedTransactions')}
+              </p>
+              <p className="text-2xl font-semibold tabular-nums tracking-tight text-[var(--color-text)]">
+                {detail.data ? detail.data.transactionTotal : '—'}
+              </p>
+            </div>
           </div>
         </RecordPanel>
-        {membership ? (
-          <RecordPanel>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <RecordSectionLabel>{text('MemberNumber')}</RecordSectionLabel>
-                <p className="mt-2 font-mono font-semibold">{membership.memberNumber}</p>
-                <CustomerStatus status={membership.status} />
+        <RecordPanel padded={false}>
+          <div className="border-b border-[var(--color-border)] px-4 pt-2">
+            <div role="tablist" aria-label={text('Detail')} className="flex">
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                className="border-b-2 border-[var(--color-brand)] px-3 py-2 text-sm font-medium text-[var(--color-brand)]"
+              >
+                {text('Transactions')}
+              </button>
+            </div>
+          </div>
+          <div role="tabpanel" aria-label={text('Transactions')} className="space-y-2 p-3">
+            {detail.isError ? (
+              <div role="alert" className="space-y-3">
+                <DInfoNote variant="danger" title={text('LoadError')}>
+                  {text('HistoryError')}
+                </DInfoNote>
+                <DButton variant="outline" onClick={() => void detail.refetch()}>
+                  {text('Retry')}
+                </DButton>
               </div>
-              <DButton variant="secondary" onClick={() => navigate('/memberships')}>
-                {text('Membership')}
-              </DButton>
-            </div>
-          </RecordPanel>
-        ) : null}
-        <RecordPanel>
-          <RecordSectionLabel>{text('Transactions')}</RecordSectionLabel>
-          <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-            {text('HistoryNote')}
-            {detail.data ? ` (${detail.data.transactionTotal})` : ''}
-          </p>
-          {detail.isLoading ? (
-            <DSkeleton className="mt-4 h-24 w-full" />
-          ) : detail.isError ? (
-            <div role="alert" className="mt-4">
-              <p>{text('LoadError')}</p>
-              <DButton variant="secondary" onClick={() => void detail.refetch()}>
-                {text('Retry')}
-              </DButton>
-            </div>
-          ) : detail.data?.recentTransactions.length ? (
-            <div className="mt-3 divide-y divide-[var(--color-border)]">
-              {detail.data.recentTransactions.map((sale) => (
-                <div key={sale.saleId} className="flex items-start justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-medium">
-                      {sale.saleNumber ?? sale.saleId}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      {formatDateTime(sale.finalizedAt)}
-                    </p>
-                  </div>
-                  <p className="shrink-0 text-sm font-semibold">
-                    {formatMoney(sale.totalAmount, sale.currency)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-[var(--color-text-muted)]">{text('NoTransactions')}</p>
-          )}
+            ) : (
+              <>
+                <DDataTable
+                  columns={columns}
+                  data={detail.data?.recentTransactions ?? []}
+                  loading={detail.isLoading}
+                  rowKey="saleId"
+                  emptyMessage={text('NoTransactions')}
+                />
+                <p className="text-xs text-[var(--color-text-muted)]">{text('HistoryNote')}</p>
+              </>
+            )}
+          </div>
         </RecordPanel>
       </div>
     </DDialog>
@@ -358,8 +383,7 @@ function CustomerEditDialog({
     <DDialog
       open
       onClose={save.isPending ? () => undefined : onClose}
-      title={<RecordDialogTitle title={text('Edit')} />}
-      size="lg"
+      title={text('Edit')}
       footer={
         <RecordDialogFooter
           onClose={onClose}
@@ -373,34 +397,30 @@ function CustomerEditDialog({
         />
       }
     >
-      <div className="space-y-4">
-        <RecordPanel>
-          <RecordSectionLabel>{text('Identity')}</RecordSectionLabel>
-          <div className="mt-4 space-y-4">
-            <DInput
-              label={text('Name')}
-              value={draft.values.name}
-              maxLength={160}
-              onChange={(value) => draft.setField('name', value)}
-            />
-            <DInput
-              label={text('Phone')}
-              value={draft.values.phone}
-              onChange={(value) => draft.setField('phone', sanitizeNationalMemberPhone(value))}
-              type="tel"
-              inputMode="tel"
-            />
-            <p className="text-xs text-[var(--color-text-muted)]">{text('NationalPhone')}</p>
-          </div>
-        </RecordPanel>
-        <p className="text-sm text-[var(--color-text-muted)]">{text('ProfileNote')}</p>
+      <div className="space-y-3">
+        <DInput
+          label={text('Name')}
+          value={draft.values.name}
+          maxLength={160}
+          onChange={(value) => draft.setField('name', value)}
+          autoFocus
+        />
+        <DInput
+          label={text('Phone')}
+          value={draft.values.phone}
+          onChange={(value) => draft.setField('phone', sanitizeNationalMemberPhone(value))}
+          type="tel"
+          inputMode="tel"
+        />
+        <p className="text-xs text-[var(--color-text-muted)]">{text('NationalPhone')}</p>
+        <p className="text-xs text-[var(--color-text-muted)]">{text('ProfileNote')}</p>
         {validation ? (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
+          <p role="alert" className="text-xs text-[var(--color-danger)]">
             {text('Validation')}
           </p>
         ) : null}
         {save.isError ? (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
+          <p role="alert" className="text-xs text-[var(--color-danger)]">
             {normalizeBackofficeApiError(save.error).safeMessage}
           </p>
         ) : null}
