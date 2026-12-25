@@ -1,6 +1,6 @@
-import { DInput, DSelect } from '@digvation/ui';
+import { DInput, DSelect, DTextarea } from '@digvation/ui';
 
-import type { CatalogItemImage, Item } from '../../api/catalog-api';
+import type { CatalogItemImage, Category, Item } from '../../api/catalog-api';
 import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import { CatalogPanel } from '../../ui/catalog-shared';
 import { catalogItemStatusHint } from '../model/catalog-item-status-hint';
@@ -14,6 +14,9 @@ export function CatalogItemInformationSection({
   fresh,
   storedLifecycle,
   canSellProducts,
+  canManageProducts,
+  canSellServices,
+  categoryOptions,
   canManageImage,
   existingImage,
 }: {
@@ -22,11 +25,14 @@ export function CatalogItemInformationSection({
   /** Lifecycle saved in Runtime; Draft is offered only while the item is still a Draft. */
   storedLifecycle: Item['lifecycle'] | undefined;
   canSellProducts: boolean;
+  canManageProducts: boolean;
+  canSellServices: boolean;
+  categoryOptions: Category[];
   canManageImage: boolean;
   existingImage: CatalogItemImage | null | undefined;
 }) {
   const { copy } = useCatalogLocalization();
-  const { code, name, lifecycle, type, directlySellable } = editor.form;
+  const { code, name, lifecycle, type, directlySellable, categoryId, description } = editor.form;
   const { file, removeRequested } = editor.image;
   const { saving } = editor.ui;
   const { setFormField, selectImage, requestImageRemoval } = editor.actions;
@@ -54,22 +60,53 @@ export function CatalogItemInformationSection({
         ) : null}
 
         <div className="min-w-0 space-y-3">
-          <DInput
-            label={copy('Item name')}
-            value={name}
-            onChange={(value) => setFormField('name', value)}
-            placeholder={copy('For example: Haircut')}
-          />
-
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
             <DInput
               label={copy('Item code')}
               value={code}
               onChange={(value) => setFormField('code', value)}
               disabled={!fresh}
+              placeholder={copy('For example: PRD-001')}
               hint={fresh ? copy('Leave empty for an automatic code.') : copy('Locked')}
             />
+            <DInput
+              label={copy('Item name')}
+              value={name}
+              onChange={(value) => setFormField('name', value)}
+              placeholder={copy(
+                type === 'SERVICE' ? 'For example: Haircut' : 'For example: Shampoo 250 ml',
+              )}
+            />
+          </div>
 
+          <div className="grid gap-3 sm:grid-cols-3">
+            <DSelect
+              label={copy('Type')}
+              value={type}
+              onChange={(value) => setFormField('type', value as Item['type'])}
+              disabled={!fresh}
+              options={[
+                {
+                  label: canManageProducts ? copy('Product') : copy('Product (service material)'),
+                  value: 'PRODUCT',
+                },
+                ...(canSellServices ? [{ label: copy('Service'), value: 'SERVICE' }] : []),
+              ]}
+            />
+            <DSelect
+              label={copy('Category')}
+              value={categoryId}
+              onChange={(value) => setFormField('categoryId', value as string | null)}
+              clearable
+              placeholder={copy('Select category')}
+              options={categoryOptions.map((category) => ({
+                label:
+                  category.status === 'ACTIVE'
+                    ? category.name
+                    : `${category.name} · ${copy('Inactive')}`,
+                value: category.id,
+              }))}
+            />
             <DSelect
               label={copy('Status')}
               value={lifecycle}
@@ -84,6 +121,14 @@ export function CatalogItemInformationSection({
               ]}
             />
           </div>
+
+          <DTextarea
+            label={copy('Description')}
+            value={description}
+            onChange={(value) => setFormField('description', value)}
+            placeholder={copy('Item description (optional)')}
+            className="min-h-20"
+          />
         </div>
       </div>
     </CatalogPanel>

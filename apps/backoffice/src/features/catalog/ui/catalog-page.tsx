@@ -33,7 +33,7 @@ import { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import { CatalogItemThumbnail } from './catalog-item-thumbnail';
 import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import { useBusinessLocation } from '../../../app/providers/business-location-context';
-import { InventoryApi } from '../../inventory';
+import { InventoryApi, StockLedgerApi } from '../../inventory';
 import { PriceLabel, Status, humanize } from './catalog-shared';
 
 type ItemFilterState = {
@@ -116,6 +116,10 @@ export function CatalogPage() {
     [apiBaseUrl, createApiClient],
   );
   // Entitlement, not business type, decides: the Stok tab needs the INVENTORY grant and inventory:read.
+  const stockApi = useMemo(
+    () => new StockLedgerApi(createApiClient(apiBaseUrl)),
+    [apiBaseUrl, createApiClient],
+  );
   const inventory = useMemo(
     () =>
       session && hasSessionFeature(session.access, 'INVENTORY') && can('readInventory')
@@ -226,7 +230,7 @@ export function CatalogPage() {
       key: 'categoryId',
       label: copy('Category'),
       render: (candidate) =>
-        allCategories.find((record) => record.id === candidate.categoryId)?.name ?? '—',
+        allCategories.find((record) => record.id === candidate.categoryId)?.name ?? '-',
     },
     {
       key: 'defaultPrice',
@@ -472,6 +476,7 @@ export function CatalogPage() {
         canUpdate={can('updateCatalog')}
         canViewPricing={can('viewPricing')}
         inventoryApi={inventory?.api}
+        stockApi={inventory ? stockApi : undefined}
         locationId={selectedLocationId || null}
         locationName={
           accessibleLocations.find((location) => location.id === selectedLocationId)?.name ??
@@ -487,7 +492,9 @@ export function CatalogPage() {
         canCancelPricing={can('cancelPricing')}
         onPricingChanged={() => {
           setPricingEffectiveAt(new Date().toISOString());
-          void client.invalidateQueries({ queryKey: ['catalog', 'prices', detailItem?.id ?? ''] });
+          void client.invalidateQueries({
+            queryKey: ['catalog', 'prices', detailItem?.id ?? ''],
+          });
           void client.invalidateQueries({ queryKey: ['catalog', 'default-prices'] });
         }}
         onVariantsChanged={refreshItems}

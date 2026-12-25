@@ -382,13 +382,13 @@ export function CompositionComponentRow({
                         ? copy('No price yet')
                         : referenceReady
                           ? copy('Loading...')
-                          : '—'}
+                          : '-'}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-[var(--color-text-muted)]">{copy('Contribution')}</dt>
                   <dd data-testid="component-contribution" className="font-medium">
-                    {contribution ? formatMoney(contribution, currency) : '—'}
+                    {contribution ? formatMoney(contribution, currency) : '-'}
                   </dd>
                 </div>
               </dl>
@@ -417,7 +417,7 @@ export function CompositionComponentRow({
                   </p>
                   <p className="text-xs text-[var(--color-text-muted)]">{copy('Contribution')}</p>
                   <p data-testid="component-contribution" className="mt-2 font-medium">
-                    {contribution ? formatMoney(contribution, currency) : '—'}
+                    {contribution ? formatMoney(contribution, currency) : '-'}
                   </p>
                 </div>
               </div>

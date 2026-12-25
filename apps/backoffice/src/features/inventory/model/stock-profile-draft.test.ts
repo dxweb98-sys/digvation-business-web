@@ -12,9 +12,10 @@ import {
   saveStockProfileDraft,
   type StockProfileDraft,
   type StockProfileSavePort,
+  type StockUnitDraft,
 } from './stock-profile-draft';
 import { STANDARD_UNITS, formatQuantity } from './stock-units';
-import { unitChainLines } from './unit-chain';
+import { unitFactorToBase, unitLoops } from './unit-chain';
 
 vi.mock('../../../app/api/backoffice-api-error', () => ({
   normalizeBackofficeApiError: (error: { code?: string }, fallback: string) => ({
@@ -63,28 +64,20 @@ const profile = (overrides: Partial<StockProfile> = {}): StockProfile => ({
 const factors = (measure: keyof typeof STANDARD_UNITS) =>
   new Map(STANDARD_UNITS[measure].map(({ unit: name, factor }) => [name, factor]));
 
-describe('unit chain line', () => {
+describe('packaging unit chain', () => {
   it('resolves karton = 12 pack = 240 pcs', () => {
     const draft = draftFromProfile(profile());
-    expect(unitChainLines(draft.units, factors('COUNT'), 'pcs', 'id')).toEqual([
-      '1 karton = 12 pack = 240 pcs',
-    ]);
+    const karton = draft.units[1]!;
+    expect(unitFactorToBase(karton, draft.units, factors('COUNT'))).toBe('240');
   });
 
-  it('shows ≈ from an approximate unit on, in Indonesian number format', () => {
-    const draft = draftFromProfile(
-      profile({
-        measureType: 'WEIGHT',
-        baseUnit: 'g',
-        units: [
-          unit('u-bal', 'bal', '500', { standard: 'g' }, 'APPROXIMATE'),
-          unit('u-dus', 'dus', '20', { unit: 'u-bal' }),
-        ],
-      }),
-    );
-    expect(unitChainLines(draft.units, factors('WEIGHT'), 'g', 'id')).toEqual([
-      '1 dus = 20 bal ≈ 10.000 g',
-    ]);
+  it('detects a unit that is counted from itself through another unit', () => {
+    const draft = draftFromProfile(profile());
+    const [pack, karton] = draft.units as [StockUnitDraft, StockUnitDraft];
+    const looping = { ...pack, of: karton.key };
+    expect(unitLoops(looping, [looping, karton])).toBe(true);
+    expect(unitFactorToBase(looping, [looping, karton], factors('COUNT'))).toBeNull();
+    expect(unitLoops(karton, draft.units)).toBe(false);
   });
 
   it('formats quantities without a JavaScript number', () => {

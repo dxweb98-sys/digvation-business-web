@@ -12,13 +12,6 @@ import type { CatalogApi, Item, Variant } from '../../catalog/api/catalog-api';
 import { CatalogItemDialog } from '../../catalog/item-editor/ui/catalog-item-dialog';
 import type { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import type { InventoryApi, StockProfile } from '../api/inventory-api';
-import type * as ItemStockStripModule from './item-stock-strip';
-
-// The stock strip reads balances through the Runtime providers; the Stok tab rules are tested here.
-vi.mock('./item-stock-strip', async (original) => ({
-  ...(await original<typeof ItemStockStripModule>()),
-  ItemStockStrip: () => null,
-}));
 
 vi.mock('../../../auth/backoffice-auth-context', () => ({
   useBackofficeAuth: () => ({ status: 'authenticated', session: null }),
@@ -206,12 +199,9 @@ describe('Catalog item Stok tab', () => {
     act(() => {
       fireEvent.click(dialog.getByRole('switch', { name: 'Lacak stok barang ini' }));
     });
-    expect(dialog.getByText('Stok baru benar kalau diisi')).toBeTruthy();
-    expect(dialog.getByLabelText('Stok saat ini')).toBeTruthy();
-    expect(dialog.getByRole('button', { name: 'Simpan pengaturan stok' })).toBeTruthy();
-    act(() => {
-      fireEvent.click(dialog.getByText('Hitung dari stok opname'));
-    });
+    expect(dialog.getByText('Pengaturan lanjutan')).toBeTruthy();
+    expect(dialog.getByText('Stok awal diisi di halaman Stok.')).toBeTruthy();
+    expect(dialog.queryByLabelText('Stok saat ini')).toBeNull();
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
     });
@@ -220,7 +210,7 @@ describe('Catalog item Stok tab', () => {
         catalogItemId: 'item-1',
         catalogVariantId: null,
         measureType: 'COUNT',
-        trackingMethod: 'PERIODIC',
+        trackingMethod: 'PER_TRANSACTION',
         minimumStocks: [],
       }),
     );
@@ -235,10 +225,10 @@ describe('Catalog item Stok tab', () => {
       },
     });
     await openStockTab(dialog);
-    expect(await dialog.findByText('1 karton = 12 pack = 240 pcs')).toBeTruthy();
-    expect(dialog.queryByRole('button', { name: 'Tambah satuan kemasan' })).toBeNull();
-    expect(dialog.queryByRole('button', { name: 'Hapus satuan' })).toBeNull();
-    expect((dialog.getAllByLabelText('Nama satuan')[0] as HTMLInputElement).disabled).toBe(true);
+    expect(await dialog.findByText('12 pack')).toBeTruthy();
+    expect(dialog.queryByRole('button', { name: 'Tambah kemasan' })).toBeNull();
+    expect(dialog.queryByRole('button', { name: 'Hapus kemasan' })).toBeNull();
+    expect(dialog.queryByRole('button', { name: 'Ubah kemasan' })).toBeNull();
   });
 
   it('shows the pending tracking method note until the next posted count', async () => {
@@ -266,8 +256,8 @@ describe('Catalog item Stok tab', () => {
       inventory: { api, canConfigure: true },
     });
     await openStockTab(dialog);
-    expect(await dialog.findByText(/5N · Dilacak/)).toBeTruthy();
-    await dialog.findByText('1 karton = 12 pack = 240 pcs');
+    expect(await dialog.findByRole('button', { name: '5N' })).toBeTruthy();
+    await dialog.findByText('12 pack');
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Salin ke varian lain' }));
     });
@@ -308,5 +298,46 @@ describe('Catalog item Stok tab', () => {
     expect(
       await screen.findByText('Item ini punya varian. Atur stok untuk setiap varian.'),
     ).toBeTruthy();
+  });
+
+  it('adds a packaging unit inline', async () => {
+    const dialog = renderDialog({
+      inventory: {
+        api: inventoryApi([savedProfile({ catalogVariantId: null })]),
+        canConfigure: true,
+      },
+    });
+    await openStockTab(dialog);
+    await dialog.findByText('12 pack');
+    act(() => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Tambah kemasan' }));
+    });
+    fireEvent.change(dialog.getByLabelText('Nama satuan'), { target: { value: 'dus' } });
+    fireEvent.change(dialog.getByLabelText('Isi'), { target: { value: '10' } });
+    act(() => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Simpan kemasan' }));
+    });
+    expect(dialog.getByText('dus')).toBeTruthy();
+    expect(dialog.getByText('10 karton')).toBeTruthy();
+    expect(dialog.getByText('2.400 pcs')).toBeTruthy();
+  });
+
+  it('cancels a new packaging row without keeping it', async () => {
+    const dialog = renderDialog({
+      inventory: {
+        api: inventoryApi([savedProfile({ catalogVariantId: null })]),
+        canConfigure: true,
+      },
+    });
+    await openStockTab(dialog);
+    await dialog.findByText('12 pack');
+    act(() => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Tambah kemasan' }));
+    });
+    act(() => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Batal ubah kemasan' }));
+    });
+    expect(dialog.queryByLabelText('Nama satuan')).toBeNull();
+    expect(dialog.getAllByRole('button', { name: 'Ubah kemasan' })).toHaveLength(2);
   });
 });

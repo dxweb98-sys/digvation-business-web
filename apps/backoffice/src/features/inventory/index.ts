@@ -1,5 +1,7 @@
 export { InventorySettingsPage } from './ui/inventory-settings-page';
 export { InventoryApi } from './api/inventory-api';
+export { StockLedgerApi } from './api/stock-ledger-api';
+export { formatQuantity } from './model/stock-units';
 export {
   useItemStockProfiles,
   ITEM_TARGET_KEY,

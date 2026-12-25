@@ -221,18 +221,16 @@ describe('Service additional-item requirement setting', () => {
     const api = fakeApi(empty);
     const scope = renderDialog(api, service);
 
-    const toggle = (await scope.findByRole('checkbox', {
-      name: /Wajib memakai item tambahan saat transaksi/,
+    const toggle = (await scope.findByRole('switch', {
+      name: /Wajib pilih item tambahan/,
     })) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(
-      scope.getByText(
-        /Kasir harus memilih minimal satu item tambahan sebelum layanan dapat dimasukkan ke keranjang/,
-      ),
+      scope.getByText(/Kasir harus memilih item tambahan sebelum item masuk keranjang/),
     ).toBeTruthy();
 
     // Wait for the variants to hydrate so saving is not blocked by a partial editor.
-    await scope.findByRole('tab', { name: /Harga & varian.*2/ });
+    await scope.findByRole('tab', { name: /Harga & varian/ });
     await click(toggle);
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.updateItem).toHaveBeenCalledTimes(1));
@@ -250,19 +248,19 @@ describe('Service additional-item requirement setting', () => {
       requireAdditionalItemAtSale: true,
     };
     const scope = renderDialog(fakeApi(empty), saved);
-    const toggle = (await scope.findByRole('checkbox', {
-      name: /Wajib memakai item tambahan saat transaksi/,
+    const toggle = (await scope.findByRole('switch', {
+      name: /Wajib pilih item tambahan/,
     })) as HTMLInputElement;
-    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
   });
 
   it('is shown for a Product too, because the requirement is item-level', async () => {
     const api = fakeApi(empty);
     const scope = renderDialog(api, product('p1', 'Kopi', { variantSelectionMode: 'OPTIONAL' }));
-    const toggle = (await scope.findByRole('checkbox', {
-      name: /Wajib memakai item tambahan saat transaksi/,
+    const toggle = (await scope.findByRole('switch', {
+      name: /Wajib pilih item tambahan/,
     })) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
     await click(toggle);
     await click(scope.getByRole('button', { name: 'Simpan' }));
     await waitFor(() => expect(api.updateItem).toHaveBeenCalledTimes(1));
@@ -278,18 +276,18 @@ describe('Product usage control', () => {
     const api = fakeApi(empty);
     const scope = renderDialog(api, product('p1', 'Kopi', { variantSelectionMode: 'OPTIONAL' }));
 
-    const checkbox = (await scope.findByRole('checkbox', {
+    const checkbox = (await scope.findByRole('switch', {
       name: /Dijual di kasir/,
     })) as HTMLInputElement;
-    expect(checkbox.checked).toBe(true);
+    expect(checkbox.getAttribute('aria-checked')).toBe('true');
     expect(
       scope.getAllByText(/Tampil di kasir dan bisa dipakai sebagai bahan jasa/).length,
     ).toBeGreaterThan(0);
 
     await click(checkbox);
     expect(
-      (scope.getByRole('checkbox', { name: /Dijual di kasir/ }) as HTMLInputElement).checked,
-    ).toBe(false);
+      scope.getByRole('switch', { name: /Dijual di kasir/ }).getAttribute('aria-checked'),
+    ).toBe('false');
     expect(
       scope.getAllByText('Dipakai sebagai bahan jasa, tidak tampil di kasir.').length,
     ).toBeGreaterThan(0);
@@ -305,7 +303,7 @@ describe('Product usage control', () => {
   it('shows the control only for Products', async () => {
     const scope = renderDialog(fakeApi(empty), service);
     await scope.findByRole('tab', { name: /Bahan layanan/ });
-    expect(scope.queryByRole('checkbox', { name: /Dijual di kasir/ })).toBeNull();
+    expect(scope.queryByRole('switch', { name: /Dijual di kasir/ })).toBeNull();
   });
 });
 

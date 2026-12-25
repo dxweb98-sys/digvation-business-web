@@ -24,12 +24,18 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
   'Item settings': { id: 'Pengaturan item', en: 'Item settings' },
   'Item details': { id: 'Detail item', en: 'Item details' },
   'For example: Haircut': { id: 'Contoh: Potong rambut', en: 'For example: Haircut' },
+  'Select category': { id: 'Pilih kategori', en: 'Select category' },
+  'For example: PRD-001': { id: 'Contoh: PRD-001', en: 'For example: PRD-001' },
+  'For example: Shampoo 250 ml': { id: 'Contoh: Sampo 250 ml', en: 'For example: Shampoo 250 ml' },
   'Leave empty for an automatic code.': {
-    id: 'Kosongkan untuk kode otomatis.',
+    id: 'Kosongkan untuk otomatis.',
     en: 'Leave empty for an automatic code.',
   },
   Locked: { id: 'Terkunci', en: 'Locked' },
-  'Not shown at checkout.': { id: 'Tidak tampil di kasir.', en: 'Not shown at checkout.' },
+  'Not shown at checkout.': {
+    id: 'Draf dan Nonaktif tidak tampil di kasir.',
+    en: 'Not shown at checkout.',
+  },
   'Shown at checkout.': { id: 'Tampil di kasir.', en: 'Shown at checkout.' },
   'Shown at checkout and usable as a service material.': {
     id: 'Tampil di kasir dan bisa dipakai sebagai bahan jasa.',
@@ -46,6 +52,11 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
   'JPG, PNG, or WebP': { id: 'JPG, PNG, atau WebP', en: 'JPG, PNG, or WebP' },
 
   // Additional information
+  'Other settings': { id: 'Pengaturan lain', en: 'Other settings' },
+  'Turn off if it is only used as a service material.': {
+    id: 'Matikan jika hanya dipakai sebagai bahan jasa.',
+    en: 'Turn off if it is only used as a service material.',
+  },
   'Additional information': { id: 'Informasi tambahan', en: 'Additional information' },
   'Product (service material)': { id: 'Produk (bahan jasa)', en: 'Product (service material)' },
   'Product sales are not active; this product is not shown at checkout.': {
@@ -62,18 +73,18 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
   '{minutes} minutes': { id: '{minutes} menit', en: '{minutes} minutes' },
   'Add-on items at sale': { id: 'Item tambahan saat transaksi', en: 'Add-on items at sale' },
   'Require an add-on item at sale': {
-    id: 'Wajib memakai item tambahan saat transaksi',
+    id: 'Wajib pilih item tambahan',
     en: 'Require an add-on item at sale',
   },
   'Add-on item required': { id: 'Wajib memakai item tambahan', en: 'Add-on item required' },
   'The cashier must choose at least one add-on item before the service can be added to the cart. When unchecked, add-on items stay optional.':
     {
-      id: 'Kasir harus memilih minimal satu item tambahan sebelum layanan dapat dimasukkan ke keranjang. Jika tidak dicentang, item tambahan tetap opsional.',
+      id: 'Kasir harus memilih item tambahan sebelum item masuk keranjang.',
       en: 'The cashier must choose at least one add-on item before the service can be added to the cart. When unchecked, add-on items stay optional.',
     },
   'The cashier must choose at least one add-on item before the product can be added to the cart. When unchecked, add-on items stay optional.':
     {
-      id: 'Kasir harus memilih minimal satu item tambahan sebelum produk dapat dimasukkan ke keranjang. Jika tidak dicentang, item tambahan tetap opsional.',
+      id: 'Kasir harus memilih item tambahan sebelum item masuk keranjang.',
       en: 'The cashier must choose at least one add-on item before the product can be added to the cart. When unchecked, add-on items stay optional.',
     },
   Usage: { id: 'Cara pakai', en: 'Usage' },
@@ -146,6 +157,31 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
   'Pricing & variants': { id: 'Harga & varian', en: 'Pricing & variants' },
   Primary: { id: 'Utama', en: 'Primary' },
   'Base price': { id: 'Harga dasar', en: 'Base price' },
+  'Optional variants': { id: 'Boleh tanpa varian', en: 'Optional variants' },
+  'Required variants': { id: 'Wajib pilih varian', en: 'Required variants' },
+  'The item can be sold directly at the base price. Variants are an extra choice.': {
+    id: 'Item bisa dijual langsung dengan harga dasar. Varian hanya pilihan tambahan.',
+    en: 'The item can be sold directly at the base price. Variants are an extra choice.',
+  },
+  'The cashier must choose a variant. The price is set per variant.': {
+    id: 'Kasir harus memilih varian. Harga ditentukan per varian.',
+    en: 'The cashier must choose a variant. The price is set per variant.',
+  },
+  'How it is sold': { id: 'Cara menjual', en: 'How it is sold' },
+  'Sold directly, variant required, or both.': {
+    id: 'Dijual langsung, wajib pilih varian, atau keduanya.',
+    en: 'Sold directly, variant required, or both.',
+  },
+  'Without variants': { id: 'Tanpa varian', en: 'Without variants' },
+  'Price of the item without choosing a variant.': {
+    id: 'Harga jual item tanpa memilih varian.',
+    en: 'Price of the item without choosing a variant.',
+  },
+  'Set all prices': { id: 'Atur harga semua', en: 'Set all prices' },
+  'Final price of each variant. An empty SKU is generated.': {
+    id: 'Harga akhir tiap varian. SKU kosong dibuat otomatis.',
+    en: 'Final price of each variant. An empty SKU is generated.',
+  },
   'Price without variant': { id: 'Harga tanpa varian', en: 'Price without variant' },
   'The item can be sold without choosing a variant. Variants are extra options.': {
     id: 'Item dapat dijual tanpa memilih varian. Varian menjadi pilihan tambahan.',
@@ -173,7 +209,6 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
     id: 'Tetapkan harga dasar yang berlaku sekarang sebelum menjadwalkan harga mendatang.',
     en: 'Set a current base price before scheduling a future price.',
   },
-  'To be saved': { id: 'Akan disimpan', en: 'To be saved' },
   'No price yet': { id: 'Belum ada harga', en: 'No price yet' },
   'Change price': { id: 'Ubah harga', en: 'Change price' },
   'Set price': { id: 'Atur harga', en: 'Set price' },
@@ -214,7 +249,7 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
     id: 'Terapkan ke {count} varian',
     en: 'Apply to {count} variants',
   },
-  'Final price': { id: 'Harga final', en: 'Final price' },
+  'Final price': { id: 'Harga akhir', en: 'Final price' },
   Actions: { id: 'Aksi', en: 'Actions' },
   'For example: Large': { id: 'Contoh: Besar', en: 'For example: Large' },
   Automatic: { id: 'Otomatis', en: 'Automatic' },
@@ -291,6 +326,11 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
 
   // Service materials
   'Service materials': { id: 'Bahan layanan', en: 'Service materials' },
+  Material: { id: 'Bahan', en: 'Material' },
+  Used: { id: 'Dipakai', en: 'Used' },
+  'Applies to': { id: 'Berlaku untuk', en: 'Applies to' },
+  'All variants': { id: 'Semua varian', en: 'All variants' },
+  materials: { id: 'bahan', en: 'materials' },
   Materials: { id: 'Bahan', en: 'Materials' },
   'Primary materials': { id: 'Bahan utama', en: 'Primary materials' },
   'Custom materials': { id: 'Bahan khusus', en: 'Custom materials' },
@@ -317,6 +357,25 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
     id: 'Varian ini memakai bahan utama.',
     en: 'This variant uses the primary materials.',
   },
+  Sales: { id: 'Penjualan', en: 'Sales' },
+  'Price range': { id: 'Rentang harga', en: 'Price range' },
+  'Varies by variant · {count} active variants': {
+    id: 'Beda tiap varian · {count} varian aktif',
+    en: 'Varies by variant · {count} active variants',
+  },
+  'Activate item': { id: 'Aktifkan item', en: 'Activate item' },
+  'Item activated.': { id: 'Item diaktifkan.', en: 'Item activated.' },
+  'The item could not be activated.': {
+    id: 'Item tidak dapat diaktifkan.',
+    en: 'The item could not be activated.',
+  },
+  'Add-on item': { id: 'Item tambahan', en: 'Add-on item' },
+  'Latest price changes': { id: 'Perubahan harga terakhir', en: 'Latest price changes' },
+  Change: { id: 'Perubahan', en: 'Change' },
+  'Old price': { id: 'Harga lama', en: 'Old price' },
+  'Initial price': { id: 'Harga awal', en: 'Initial price' },
+  Stock: { id: 'Stok', en: 'Stock' },
+  'Variant details': { id: 'Detail varian', en: 'Variant details' },
   'Service material only': { id: 'Hanya bahan layanan', en: 'Service material only' },
   'Material product': { id: 'Produk bahan', en: 'Material product' },
   'Choose a variant': { id: 'Pilih varian', en: 'Choose a variant' },

@@ -1,5 +1,5 @@
 import { DBadge, DButton, DCurrencyInput, DInput } from '@digvation/ui';
-import { Check, Layers, Plus, Trash2 } from 'lucide-react';
+import { Plus, Tags, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { useCatalogLocalization } from '../../localization/use-catalog-localization';
@@ -49,40 +49,35 @@ export function VariantPriceEditor({
   const variantLabel = (draft: VariantPriceDraft, index: number) =>
     draft.name.trim() || `${copy('variant')} ${index + 1}`;
   const [bulkPrice, setBulkPrice] = useState('');
+  const [bulkOpen, setBulkOpen] = useState(false);
   const update = (key: string, change: Partial<VariantPriceDraft>) =>
     onChange(drafts.map((draft) => (draft.key === key ? { ...draft, ...change } : draft)));
   const validBulk = isValidSellingPrice(bulkPrice);
-  const priced = drafts.filter((draft) => isValidSellingPrice(draft.price)).length;
 
   if (!drafts.length) {
+    const missing = variantRequired && showIssues;
     return (
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-5 ${
-          variantRequired && showIssues
-            ? 'border-[var(--color-danger)]/50 bg-[var(--color-danger)]/[0.03]'
-            : 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/25'
-        }`}
-      >
-        <div>
-          <p className="text-sm font-medium text-[var(--color-text)]">
-            {variantRequired ? copy('No required variants yet.') : copy('No extra variants yet.')}
-          </p>
+      <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border)] pt-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--color-text)]">{copy('Variants')}</p>
           <p
-            className={`mt-0.5 text-xs ${
-              variantRequired && showIssues
-                ? 'text-[var(--color-danger)]'
-                : 'text-[var(--color-text-muted)]'
+            className={`mt-0.5 text-xs leading-5 ${
+              missing ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'
             }`}
           >
-            {variantRequired
-              ? copy('Add at least one variant with a final price.')
-              : copy('The item can still be sold at its base price without a variant.')}
+            {variantRequired ? (
+              <>
+                <span>{copy('No required variants yet.')}</span>{' '}
+                <span>{copy('Add at least one variant with a final price.')}</span>
+              </>
+            ) : (
+              copy('Final price of each variant. An empty SKU is generated.')
+            )}
           </p>
         </div>
         {canAddVariants ? (
           <DButton
             variant="outline"
-            size="sm"
             leftIcon={<Plus className="size-4" />}
             onClick={() => onChange([newVariantDraft()])}
           >
@@ -94,25 +89,38 @@ export function VariantPriceEditor({
   }
 
   return (
-    <div className="space-y-3">
-      {canPrice ? (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border)] pt-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--color-text)]">{copy('Variants')}</p>
+          <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">
+            {copy('Final price of each variant. An empty SKU is generated.')}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {canPrice ? (
+            <DButton
+              variant="outline"
+              leftIcon={<Tags className="size-4" />}
+              aria-expanded={bulkOpen}
+              onClick={() => setBulkOpen(!bulkOpen)}
+            >
+              {copy('Set all prices')}
+            </DButton>
+          ) : null}
+        </div>
+      </div>
+
+      {canPrice && bulkOpen ? (
         <div className="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 px-3 py-3 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 items-center gap-2 sm:mr-auto">
-            <Layers className="size-4 shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
-            <div>
-              <p className="text-xs font-medium text-[var(--color-text)]">
-                {copy('Set all prices at once')}
-              </p>
-              <p className="text-[11px] text-[var(--color-text-muted)]">
-                {copy('Enter once, then adjust each variant if needed.')}
-              </p>
-            </div>
-          </div>
+          <p className="text-xs text-[var(--color-text-muted)] sm:mr-auto">
+            {copy('Enter once, then adjust each variant if needed.')}
+          </p>
           <DCurrencyInput
             aria-label={copy('Price for all variants')}
             value={bulkPrice}
             onValueChange={setBulkPrice}
-            placeholder="Rp 0"
+            placeholder="0"
             containerClassName="sm:w-44"
           />
           <DButton
@@ -132,37 +140,14 @@ export function VariantPriceEditor({
       ) : null}
 
       <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/35 px-3 py-2">
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.03em] text-[var(--color-text)]">
-              {copy('Item variants')}
-            </p>
-            <DBadge variant="secondary">{drafts.length}</DBadge>
-          </div>
-          {canAddVariants ? (
-            <DButton
-              variant="link"
-              size="sm"
-              leftIcon={<Plus className="size-4" />}
-              onClick={() => onChange([...drafts, newVariantDraft()])}
-            >
-              {copy('Add variant')}
-            </DButton>
-          ) : null}
-        </div>
-
         <div
-          className={`gap-3 border-b border-[var(--color-border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)] max-md:hidden md:grid ${
+          className={`gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 px-3 py-2 text-xs font-medium text-[var(--color-text-muted)] max-md:hidden md:grid ${
             canPrice ? 'md:grid-cols-[1.3fr_1fr_1fr_2.25rem]' : 'md:grid-cols-[1.3fr_1fr_2.25rem]'
           }`}
         >
           <span>{copy('Variant name')}</span>
           <span>SKU</span>
-          {canPrice ? (
-            <span>
-              {copy('Final price')} ({currency})
-            </span>
-          ) : null}
+          {canPrice ? <span>{copy('Final price')}</span> : null}
           <span className="sr-only">{copy('Actions')}</span>
         </div>
 
@@ -262,26 +247,18 @@ export function VariantPriceEditor({
           })}
         </ul>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-muted)]/25 px-3 py-2">
-          <p className="text-[11px] text-[var(--color-text-muted)]">
-            {canPrice
-              ? priced === drafts.length
-                ? copy('{count} active variants with a final price.').replace(
-                    '{count}',
-                    String(drafts.length),
-                  )
-                : copy('{missing} of {count} variants have no price yet.')
-                    .replace('{missing}', String(drafts.length - priced))
-                    .replace('{count}', String(drafts.length))
-              : copy('{count} variants.').replace('{count}', String(drafts.length))}
-          </p>
-          {canPrice && priced === drafts.length ? (
-            <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--color-success)]">
-              <Check className="size-3.5" aria-hidden="true" />
-              {copy('All variants priced')}
-            </span>
-          ) : null}
-        </div>
+        {canAddVariants ? (
+          <div className="border-t border-[var(--color-border)] px-3 py-2">
+            <DButton
+              variant="link"
+              size="sm"
+              leftIcon={<Plus className="size-4" />}
+              onClick={() => onChange([...drafts, newVariantDraft()])}
+            >
+              {copy('Add variant')}
+            </DButton>
+          </div>
+        ) : null}
       </div>
     </div>
   );
