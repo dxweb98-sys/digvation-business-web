@@ -73,6 +73,6 @@ describe('PaymentMixCard', () => {
 
   it('keeps the ring drawn, with no figures, when nothing was paid', () => {
     render(<PaymentMixCard {...props} points={[]} />);
-    expect(screen.getByTestId('donut').textContent).toContain('Total —');
+    expect(screen.getByTestId('donut').textContent).toContain('Total -');
   });
 });

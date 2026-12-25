@@ -18,7 +18,7 @@ export function CatalogItemThumbnail({
     queryFn: () => api.getItemImage(itemId),
     staleTime: 60_000,
   });
-  const dimensions = size === 'detail' ? 'size-32 rounded-2xl' : 'size-11 rounded-xl';
+  const dimensions = size === 'detail' ? 'size-20 rounded-2xl' : 'size-11 rounded-xl';
 
   return (
     <div

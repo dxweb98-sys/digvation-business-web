@@ -59,7 +59,7 @@ export function PriceLabel({
   emptyLabel?: string;
 }) {
   const { copy, formatMoney } = useCatalogLocalization();
-  if (!available) return <span className="text-[var(--color-text-muted)]">—</span>;
+  if (!available) return <span className="text-[var(--color-text-muted)]">-</span>;
   if (loading)
     return (
       <span className="text-sm font-normal text-[var(--color-text-muted)]">

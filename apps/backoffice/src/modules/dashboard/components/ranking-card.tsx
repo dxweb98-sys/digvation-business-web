@@ -30,7 +30,8 @@ export function RankingCard({
 
   return (
     <DChartFrame
-      className="h-full"
+      // Rows fade in without sliding: a slide overflows the list for a moment and flashes the scroll hint.
+      className="h-full [&_.ds-row-in]:[animation-name:ds-chart-fade]!"
       title={title}
       period={subtitle}
       action={seeAll}
@@ -40,7 +41,7 @@ export function RankingCard({
       {items.length === 0 ? (
         <CardEmpty>{emptyMessage}</CardEmpty>
       ) : (
-        <DCardList aria-label={title} maxHeight={216}>
+        <DCardList aria-label={title} maxHeight={173}>
           {items.map((item, index) => (
             <DListRow
               key={`${item.label}:${index}`}

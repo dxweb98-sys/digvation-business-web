@@ -161,6 +161,11 @@ const openPricingTab = (scope: ReturnType<typeof within>) =>
 
 afterEach(cleanup);
 
+async function chooseSellingMode(scope: ReturnType<typeof within>, label: string | RegExp) {
+  await act(async () => fireEvent.click(scope.getByRole('button', { name: /Cara menjual/ })));
+  await act(async () => fireEvent.click(await screen.findByRole('option', { name: label })));
+}
+
 describe('CatalogItemDialog variant pricing', () => {
   it.each([false, true])(
     'allows Inventory to create Products without checkout sales (services: %s)',
@@ -173,8 +178,8 @@ describe('CatalogItemDialog variant pricing', () => {
       });
       const scope = within(dialog());
       await type(scope.getByLabelText('Nama item'), 'Barang stok');
-      const sellAtCheckout = scope.getByRole('checkbox', { name: /Dijual di kasir/ });
-      expect((sellAtCheckout as HTMLInputElement).checked).toBe(false);
+      const sellAtCheckout = scope.getByRole('switch', { name: /Dijual di kasir/ });
+      expect(sellAtCheckout.getAttribute('aria-checked')).toBe('false');
       expect(sellAtCheckout.hasAttribute('disabled')).toBe(true);
       await act(async () => fireEvent.click(scope.getByRole('button', { name: 'Simpan' })));
       await waitFor(() =>
@@ -252,7 +257,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const scope = () => within(dialog());
     await type(scope().getByLabelText('Nama item'), 'Kopi');
     await openPricingTab(scope());
-    await act(async () => fireEvent.click(scope().getByLabelText(/Wajib pilih varian/)));
+    await chooseSellingMode(scope(), 'Wajib pilih varian');
 
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Tambah varian' })));
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Tambah varian' })));
@@ -261,6 +266,9 @@ describe('CatalogItemDialog variant pricing', () => {
     await type(scope().getByLabelText('Nama varian 2'), 'Small / Hot');
     await type(scope().getByLabelText('Nama varian 3'), 'Regular');
 
+    await act(async () =>
+      fireEvent.click(scope().getByRole('button', { name: 'Atur harga semua' })),
+    );
     await type(scope().getByLabelText('Harga untuk semua varian'), '28000');
     await act(async () =>
       fireEvent.click(scope().getByRole('button', { name: 'Terapkan ke 3 varian' })),
@@ -274,11 +282,6 @@ describe('CatalogItemDialog variant pricing', () => {
     // Required mode: the default/item option is not offered as a sellable choice.
     expect(scope().queryByLabelText('Harga tanpa varian (IDR)')).toBeNull();
     expect(scope().queryByLabelText('Harga jual (IDR)')).toBeNull();
-    const review = scope().getByRole('region', { name: 'Akan disimpan' });
-    expect(review.textContent).not.toMatch(/Default \/ Item utama/);
-    expect(review.textContent).toMatch(/Large \/ Iced\s*Rp\s?28\.000/);
-    expect(review.textContent).toMatch(/Small \/ Hot\s*Rp\s?26\.000/);
-    expect(review.textContent).toMatch(/Regular\s*Rp\s?28\.000/);
 
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
 
@@ -306,19 +309,17 @@ describe('CatalogItemDialog variant pricing', () => {
     const scope = () => within(dialog());
     await type(scope().getByLabelText('Nama item'), 'Es Teh');
     await openPricingTab(scope());
-    await act(async () => fireEvent.click(scope().getByLabelText(/Wajib pilih varian/)));
+    await chooseSellingMode(scope(), 'Wajib pilih varian');
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Tambah varian' })));
     await type(scope().getByLabelText('Nama varian 1'), 'Large');
     await type(scope().getByLabelText('Harga Large'), '15000');
-    await act(async () => fireEvent.click(scope().getByLabelText(/Bisa tanpa varian/)));
+    await chooseSellingMode(scope(), 'Boleh tanpa varian');
 
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
     expect(scope().getByText('Isi harga tanpa varian.')).toBeTruthy();
     expect(api.createItem).not.toHaveBeenCalled();
 
     await type(scope().getByLabelText('Harga tanpa varian (IDR)'), '10000');
-    const review = scope().getByRole('region', { name: 'Akan disimpan' });
-    expect(review.textContent).toMatch(/Harga dasar\s*Rp\s?10\.000/);
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
 
     await waitFor(() => expect(api.changeVariantPrices).toHaveBeenCalledTimes(1));
@@ -341,7 +342,7 @@ describe('CatalogItemDialog variant pricing', () => {
 
     await type(scope().getByLabelText('Nama item'), 'Kopi');
     await openPricingTab(scope());
-    await act(async () => fireEvent.click(scope().getByLabelText(/Wajib pilih varian/)));
+    await chooseSellingMode(scope(), 'Wajib pilih varian');
     await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
 
     expect(scope().getByText('Varian wajib belum ditambahkan.')).toBeTruthy();
@@ -417,7 +418,7 @@ describe('CatalogItemDialog variant pricing', () => {
     const scope = () => within(dialog());
     await openPricingTab(scope());
     await waitFor(() => expect(scope().getByLabelText('Harga Large')).toBeTruthy());
-    await act(async () => fireEvent.click(scope().getByLabelText(/Bisa tanpa varian/)));
+    await chooseSellingMode(scope(), 'Boleh tanpa varian');
     await type(scope().getByLabelText('Harga tanpa varian (IDR)'), '12000');
     await act(async () => fireEvent.click(scope().getByLabelText('Berlaku mulai')));
     await act(async () =>
@@ -550,6 +551,9 @@ describe('CatalogItemDialog variant pricing', () => {
       expect((scope().getByLabelText('Harga Large') as HTMLInputElement).value).not.toBe(''),
     );
 
+    await act(async () =>
+      fireEvent.click(scope().getByRole('button', { name: 'Atur harga semua' })),
+    );
     await type(scope().getByLabelText('Harga untuk semua varian'), '28000');
     await act(async () =>
       fireEvent.click(scope().getByRole('button', { name: 'Terapkan ke 2 varian' })),

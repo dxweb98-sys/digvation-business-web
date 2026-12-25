@@ -11,14 +11,13 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BadgeDollarSign,
   Briefcase,
+  ChevronRight,
   Clock,
   PackagePlus,
   Pencil,
-  Power,
-  RotateCcw,
   Tag,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
@@ -39,17 +38,14 @@ import {
 import { sellingModel, sellingModelCopy } from '../model/catalog-selling';
 import { sameAmount } from '../item-editor/model/variant-price-draft';
 import { CatalogItemThumbnail } from './catalog-item-thumbnail';
-import { CatalogItemFixedComponents } from './catalog-item-fixed-components';
+import { CatalogServiceMaterials, type MaterialRow } from './catalog-service-materials';
 import type { InventoryApi } from '../../inventory/api/inventory-api';
+import type { StockLedgerApi } from '../../inventory/api/stock-ledger-api';
+import { formatQuantity } from '../../inventory/model/stock-units';
+import { CatalogVariantDetailDialog } from './catalog-variant-detail-dialog';
 import { CatalogLoyaltyTile } from './catalog-loyalty-section';
 import { ItemPriceHistory, VariantPriceLabel } from './catalog-pricing';
-import {
-  CatalogInfoTile,
-  CatalogPanel,
-  CatalogPanelHeader,
-  PriceLabel,
-  Status,
-} from './catalog-shared';
+import { CatalogPanel, PriceLabel, Status } from './catalog-shared';
 
 const HISTORY_PREVIEW = 5;
 
@@ -62,6 +58,18 @@ const keys = {
   variantPrice: (itemId: string, variantId: string, currency: string, effectiveAt: string) =>
     ['catalog', 'variant-price', itemId, variantId, currency, effectiveAt] as const,
 };
+
+function DetailFact({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+  return (
+    <div className="min-w-0 px-4 first:pl-0">
+      <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+        <span className="text-[var(--color-text-muted)]">{icon}</span>
+        <span>{label}</span>
+      </div>
+      <p className="mt-1 break-words text-sm font-semibold text-[var(--color-text)]">{value}</p>
+    </div>
+  );
+}
 
 export function CatalogItemDetailDialog({
   item,
@@ -76,6 +84,7 @@ export function CatalogItemDetailDialog({
   canUpdate,
   canViewPricing,
   inventoryApi,
+  stockApi,
   locationId,
   locationName,
   pricingLocations = [],
@@ -99,6 +108,7 @@ export function CatalogItemDetailDialog({
   canUpdate: boolean;
   canViewPricing: boolean;
   inventoryApi?: InventoryApi | undefined;
+  stockApi?: StockLedgerApi | undefined;
   locationId?: string | null;
   locationName?: string | undefined;
   pricingLocations?: ReadonlyArray<{ id: string; name: string }>;
@@ -112,11 +122,15 @@ export function CatalogItemDetailDialog({
 }) {
   const client = useQueryClient();
   const { showToast } = useToast();
-  const { copy, formatMoney } = useCatalogLocalization();
+  const { copy, formatMoney, locale } = useCatalogLocalization();
   const [showAllHistory, setShowAllHistory] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<'variants' | 'history'>('variants');
+  const [activeDetailTab, setActiveDetailTab] = useState<'variants' | 'materials' | 'history'>(
+    'variants',
+  );
   const [statusTarget, setStatusTarget] = useState<Variant | null>(null);
   const [changingStatus, setChangingStatus] = useState(false);
+  const [activating, setActivating] = useState(false);
+  const [detailVariant, setDetailVariant] = useState<Variant | null>(null);
 
   const variants = useQuery({
     queryKey: keys.variants(item?.id ?? ''),
@@ -127,6 +141,16 @@ export function CatalogItemDetailDialog({
     queryKey: keys.prices(item?.id ?? ''),
     queryFn: () => api.listPrices(item!.id),
     enabled: Boolean(item && canViewPricing),
+  });
+  const stock = useQuery({
+    queryKey: ['catalog', 'item-stock', locationId ?? ''],
+    queryFn: () => stockApi!.listStock(locationId!),
+    enabled: Boolean(item && stockApi && locationId),
+  });
+  const composition = useQuery({
+    queryKey: ['catalog', 'service-composition', item?.id ?? ''],
+    queryFn: () => api.getServiceComposition(item!.id),
+    enabled: item?.type === 'SERVICE',
   });
   const locationMode = useQuery({
     queryKey: ['catalog', 'location-pricing-mode', pricingTenantId],
@@ -171,11 +195,40 @@ export function CatalogItemDetailDialog({
       variantPriceState(resolvedVariantPrices[index], variant.id),
     ]),
   );
-  const variantCount = variants.data?.items.length ?? item.variantCount;
   const activeVariants = (variants.data?.items ?? []).filter(
     (variant) => variant.status === 'ACTIVE',
   );
   const hasVariants = activeVariants.length > 0;
+  const isService = item.type === 'SERVICE';
+  const overrides = new Map(
+    (composition.data?.variantOverrides ?? [])
+      .filter((entry) => entry.components.length > 0)
+      .map((entry) => [entry.catalogVariantId, entry.components] as const),
+  );
+  const materialRows: MaterialRow[] = [
+    ...(composition.data?.default ?? []).map((component) => ({
+      key: `default-${component.id}`,
+      component,
+      variant: null,
+    })),
+    ...activeVariants.flatMap((variant) =>
+      (overrides.get(variant.id) ?? []).map((component) => ({
+        key: `${variant.id}-${component.id}`,
+        component,
+        variant,
+      })),
+    ),
+  ];
+  const stockRows = new Map(
+    (stock.data?.items ?? [])
+      .filter((row) => row.catalogItemId === item.id)
+      .map((row) => [row.catalogVariantId ?? 'item', row] as const),
+  );
+  const stockLabel = (variantId: string) => {
+    if (stock.isLoading) return '…';
+    const row = stockRows.get(variantId);
+    return row ? `${formatQuantity(row.quantity, locale)} ${row.baseUnit}` : '-';
+  };
   const variantsWithoutPrice = activeVariants.filter(
     (variant) => variantStates.get(variant.id)?.kind === 'missing',
   ).length;
@@ -200,28 +253,27 @@ export function CatalogItemDetailDialog({
     })),
   ];
 
+  const itemInactive = item.lifecycle === 'INACTIVE';
+  const dimmed = (row: SellingOptionRow) =>
+    row.kind === 'variant' && row.variant.status !== 'ACTIVE' ? 'opacity-50' : '';
   const optionColumns: TableColumn<SellingOptionRow>[] = [
     {
+      key: 'sku',
+      label: 'SKU',
+      render: (row) => (
+        <span className={`text-[var(--color-text-muted)] ${dimmed(row)}`}>
+          {row.kind === 'item' ? '-' : row.variant.code}
+        </span>
+      ),
+    },
+    {
       key: 'name',
-      label: copy('Variant & SKU'),
-      render: (row) =>
-        row.kind === 'item' ? (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="size-2.5 shrink-0 rounded-full bg-[var(--color-text-muted)]/35" />
-            <div className="min-w-0">
-              <p className="font-medium text-[var(--color-text)]">{copy('Without variant')}</p>
-              <p className="text-xs text-[var(--color-text-muted)]">{copy('Base price')}</p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="size-2.5 shrink-0 rounded-full bg-[var(--color-brand)]" />
-            <div className="min-w-0">
-              <p className="font-medium text-[var(--color-text)]">{row.variant.name}</p>
-              <p className="text-xs text-[var(--color-text-muted)]">SKU: {row.variant.code}</p>
-            </div>
-          </div>
-        ),
+      label: copy('Variant'),
+      render: (row) => (
+        <span className={`font-medium text-[var(--color-text)] ${dimmed(row)}`}>
+          {row.kind === 'item' ? copy('Base price') : row.variant.name}
+        </span>
+      ),
     },
     ...(canViewPricing
       ? [
@@ -229,7 +281,7 @@ export function CatalogItemDetailDialog({
             key: 'price',
             label: copy('Price'),
             render: (row: SellingOptionRow) => (
-              <div className="font-semibold tabular-nums">
+              <div className={`font-semibold tabular-nums ${dimmed(row)}`}>
                 {row.kind === 'item' ? (
                   <PriceLabel
                     price={defaultPrice}
@@ -246,11 +298,69 @@ export function CatalogItemDetailDialog({
           } as TableColumn<SellingOptionRow>,
         ]
       : []),
+    ...(isService
+      ? [
+          {
+            key: 'materials',
+            label: copy('Materials'),
+            render: (row: SellingOptionRow) => {
+              if (row.kind === 'item') return null;
+              const own = overrides.get(row.variant.id);
+              return own ? (
+                <span className="rounded-full bg-[var(--color-brand)]/10 px-2 py-0.5 text-xs font-medium text-[var(--color-brand)]">
+                  {copy('Custom materials')} · {own.length} {copy('materials')}
+                </span>
+              ) : (
+                <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs text-[var(--color-text-muted)]">
+                  {copy('Primary materials')}
+                </span>
+              );
+            },
+          } as TableColumn<SellingOptionRow>,
+        ]
+      : []),
     {
       key: 'status',
       label: copy('Status'),
       render: (row) =>
         row.kind === 'item' ? <Status value="ACTIVE" /> : <Status value={row.variant.status} />,
+    },
+    ...(stockApi && locationId
+      ? [
+          {
+            key: 'stock',
+            label: copy('Stock'),
+            render: (row: SellingOptionRow) => (
+              <span className="tabular-nums">
+                {row.kind === 'variant' ? stockLabel(row.variant.id) : stockLabel('item')}
+              </span>
+            ),
+          } as TableColumn<SellingOptionRow>,
+        ]
+      : []),
+    {
+      key: 'open',
+      label: '',
+      render: (row) =>
+        row.kind === 'variant' ? (
+          <button
+            type="button"
+            aria-label={`${copy('Variant details')} ${row.variant.name}`}
+            onClick={() => setDetailVariant(row.variant)}
+            className="inline-flex size-8 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]"
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        ) : canCreatePricing && !itemInactive ? (
+          <button
+            type="button"
+            aria-label={copy('Change price')}
+            onClick={() => onEdit(item, 'pricing')}
+            className="inline-flex size-8 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]"
+          >
+            <BadgeDollarSign className="size-4" aria-hidden="true" />
+          </button>
+        ) : null,
     },
   ];
 
@@ -280,7 +390,28 @@ export function CatalogItemDetailDialog({
               optionRange.max.amount,
               optionRange.max.currency,
             )}`
-        : '—';
+        : '-';
+
+  const activateItem = async () => {
+    if (activating) return;
+    setActivating(true);
+    try {
+      await api.updateItem(item, { lifecycle: 'ACTIVE' });
+      onVariantsChanged();
+      showToast({ variant: 'success', title: copy('Item activated.') });
+      onClose();
+    } catch (error) {
+      if (!isSessionExpiredError(error)) {
+        showToast({
+          variant: 'danger',
+          title: normalizeBackofficeApiError(error, copy('The item could not be activated.'))
+            .safeMessage,
+        });
+      }
+    } finally {
+      setActivating(false);
+    }
+  };
 
   const confirmVariantStatus = async () => {
     if (!statusTarget || changingStatus) return;
@@ -319,12 +450,21 @@ export function CatalogItemDetailDialog({
       }
       footer={
         <div className="flex justify-end gap-2">
-          <DButton variant="secondary" onClick={onClose}>
+          <DButton variant="outline" onClick={onClose}>
             {copy('Close')}
           </DButton>
           {canUpdate ? (
-            <DButton leftIcon={<Pencil className="size-4" />} onClick={() => onEdit(item)}>
+            <DButton
+              variant={item.lifecycle === 'INACTIVE' ? 'outline' : 'primary'}
+              leftIcon={<Pencil className="size-4" />}
+              onClick={() => onEdit(item)}
+            >
               {copy('Edit item')}
+            </DButton>
+          ) : null}
+          {canUpdate && item.lifecycle === 'INACTIVE' ? (
+            <DButton loading={activating} onClick={() => void activateItem()}>
+              {copy('Activate item')}
             </DButton>
           ) : null}
         </div>
@@ -365,48 +505,36 @@ export function CatalogItemDetailDialog({
             </ul>
           </DInfoNote>
         ) : null}
-        <CatalogPanel className="p-5">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-stretch">
+        <CatalogPanel className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-5">
             <div className="flex min-w-0 gap-4">
               <CatalogItemThumbnail api={api} itemId={item.id} itemName={item.name} size="detail" />
               <div className="min-w-0 flex-1 self-center">
-                <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-[var(--color-brand)]/10 px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--color-brand)]">
+                  {item.code}
+                </span>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
                     {item.name}
                   </h2>
                   <Status value={item.lifecycle} />
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
-                  <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-text)]">
-                    {item.code}
-                  </span>
-                  <span>•</span>
-                  <span>{copy(item.type === 'SERVICE' ? 'Service' : 'Product')}</span>
-                  <span>•</span>
-                  <span className="font-medium text-[var(--color-brand)]">{categoryName}</span>
-                </div>
-                {item.type === 'SERVICE' ? (
-                  <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
-                    <Clock className="size-3.5" aria-hidden="true" />
-                    <span>
-                      {copy('Duration')}:{' '}
-                      <strong className="font-medium text-[var(--color-text)]">
-                        {item.serviceDefinition?.defaultDurationMinutes != null
-                          ? copy('{minutes} minutes').replace(
-                              '{minutes}',
-                              String(item.serviceDefinition.defaultDurationMinutes),
-                            )
-                          : copy('Not set')}
-                      </strong>
-                    </span>
-                  </div>
+                {item.description?.trim() ? (
+                  <p className="mt-1 max-w-md text-xs leading-5 text-[var(--color-text-muted)]">
+                    {item.description.trim()}
+                  </p>
                 ) : null}
               </div>
             </div>
 
             {canViewPricing ? (
-              <div className="flex min-h-28 flex-col justify-center lg:items-end lg:text-right">
-                <div className="text-4xl font-semibold tabular-nums tracking-tight text-[var(--color-text)]">
+              <div
+                className={`flex flex-col sm:items-end sm:text-right ${itemInactive ? 'opacity-50' : ''}`}
+              >
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  {model === 'DIRECT' ? copy('Price') : copy('Price range')}
+                </p>
+                <div className="text-2xl font-semibold tabular-nums tracking-tight text-[var(--color-text)]">
                   {model === 'DIRECT' ? (
                     <PriceLabel
                       price={defaultPrice}
@@ -417,18 +545,15 @@ export function CatalogItemDetailDialog({
                     displayPrice
                   )}
                 </div>
-                <p className="mt-2 max-w-xs text-xs leading-5 text-[var(--color-text-muted)]">
-                  {item.type === 'SERVICE' && model === 'DIRECT'
-                    ? copy(
-                        'General base price; configured materials and location prices are shown below.',
-                      )
-                    : model === 'VARIANT_REQUIRED'
-                      ? copy(sellingModelCopy.VARIANT_REQUIRED.description)
-                      : model === 'ITEM_AND_VARIANTS'
-                        ? copy(sellingModelCopy.ITEM_AND_VARIANTS.description)
-                        : copy(sellingModelCopy.DIRECT.description)}
+                <p className="mt-1 max-w-xs text-xs leading-5 text-[var(--color-text-muted)]">
+                  {model === 'DIRECT'
+                    ? copy(sellingModelCopy.DIRECT.description)
+                    : copy('Varies by variant · {count} active variants').replace(
+                        '{count}',
+                        String(activeVariants.length),
+                      )}
                 </p>
-                {canCreatePricing && model === 'DIRECT' ? (
+                {canCreatePricing && !itemInactive && model === 'DIRECT' ? (
                   <div className="mt-2">
                     <DButton
                       variant="ghost"
@@ -443,27 +568,20 @@ export function CatalogItemDetailDialog({
               </div>
             ) : null}
           </div>
-        </CatalogPanel>
 
-        <CatalogPanel className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
-            {copy('Additional information')}
-          </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <CatalogInfoTile
+          <div className="mt-5 grid grid-cols-4 divide-x divide-[var(--color-border)] border-t border-[var(--color-border)] pt-4">
+            <DetailFact
               label={copy('Type')}
               icon={<Briefcase className="size-3.5" aria-hidden="true" />}
               value={copy(item.type === 'SERVICE' ? 'Service' : 'Product')}
             />
-            <CatalogInfoTile
+            <DetailFact
               label={copy('Category')}
               icon={<Tag className="size-3.5" aria-hidden="true" />}
               value={categoryName}
             />
-            <CatalogInfoTile
-              label={
-                item.type === 'SERVICE' ? copy('Service duration') : copy('How the item is sold')
-              }
+            <DetailFact
+              label={item.type === 'SERVICE' ? copy('Duration') : copy('Sales')}
               icon={<Clock className="size-3.5" aria-hidden="true" />}
               value={
                 item.type === 'SERVICE'
@@ -473,11 +591,13 @@ export function CatalogItemDetailDialog({
                         String(item.serviceDefinition.defaultDurationMinutes),
                       )
                     : copy('Not set')
-                  : copy(sellingModelCopy[model].label)
+                  : item.productUsage === 'COMPONENT_ONLY'
+                    ? copy('Service material only')
+                    : copy('Sold at checkout')
               }
             />
-            <CatalogInfoTile
-              label={copy('Add-on items at sale')}
+            <DetailFact
+              label={copy('Add-on item')}
               icon={<PackagePlus className="size-3.5" aria-hidden="true" />}
               value={
                 item.requireAdditionalItemAtSale === true
@@ -485,36 +605,13 @@ export function CatalogItemDetailDialog({
                   : copy('Optional')
               }
             />
-            {canViewLoyalty ? <CatalogLoyaltyTile item={item} api={loyaltyApi} /> : null}
           </div>
-
-          <div className="mt-4 border-t border-[var(--color-border)] pt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
-              {copy('Item description')}
-            </p>
-            <div className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 px-3 py-2.5 text-sm">
-              {item.description?.trim() ? (
-                <p className="text-[var(--color-text)]">{item.description.trim()}</p>
-              ) : (
-                <p className="italic text-[var(--color-text-muted)]">
-                  {copy('No description has been added for this item.')}
-                </p>
-              )}
+          {canViewLoyalty ? (
+            <div className="mt-4">
+              <CatalogLoyaltyTile item={item} api={loyaltyApi} />
             </div>
-          </div>
+          ) : null}
         </CatalogPanel>
-
-        <CatalogItemFixedComponents
-          item={item}
-          api={api}
-          variants={variants.data?.items ?? []}
-          inventoryApi={inventoryApi}
-          currency={currency}
-          effectiveAt={effectiveAt}
-          locationId={locationId ?? null}
-          locationName={locationName}
-          canViewPricing={canViewPricing}
-        />
 
         <CatalogPanel>
           <div className="border-b border-[var(--color-border)] px-4 pt-3">
@@ -535,10 +632,22 @@ export function CatalogItemDetailDialog({
                 }`}
               >
                 {copy('Variants')}
-                <span className="ml-1.5 rounded-full bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[10px]">
-                  {model === 'ITEM_AND_VARIANTS' ? optionRows.length : variantCount}
-                </span>
               </button>
+              {isService ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDetailTab === 'materials'}
+                  onClick={() => setActiveDetailTab('materials')}
+                  className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                    activeDetailTab === 'materials'
+                      ? 'border-[var(--color-brand)] text-[var(--color-brand)]'
+                      : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {copy('Materials')}
+                </button>
+              ) : null}
               {canViewPricing ? (
                 <button
                   type="button"
@@ -552,28 +661,24 @@ export function CatalogItemDetailDialog({
                   }`}
                 >
                   {copy('Price history')}
-                  <span className="ml-1.5 rounded-full bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[10px]">
-                    {history.length}
-                  </span>
                 </button>
               ) : null}
             </div>
           </div>
 
-          {activeDetailTab === 'variants' || !canViewPricing ? (
-            <div role="tabpanel" aria-label={copy('Variants')}>
-              <CatalogPanelHeader
-                title={copy('Variants')}
-                description={
-                  model === 'ITEM_AND_VARIANTS'
-                    ? copy(sellingModelCopy.ITEM_AND_VARIANTS.description)
-                    : model === 'VARIANT_REQUIRED'
-                      ? copy(sellingModelCopy.VARIANT_REQUIRED.description)
-                      : copy('This item has no variants yet.')
-                }
+          {activeDetailTab === 'materials' && isService ? (
+            <div role="tabpanel" aria-label={copy('Materials')} className="p-4">
+              <CatalogServiceMaterials
+                rows={materialRows}
+                loading={composition.isLoading}
+                error={composition.isError}
+                inventoryApi={inventoryApi}
               />
+            </div>
+          ) : activeDetailTab === 'variants' || !canViewPricing ? (
+            <div role="tabpanel" aria-label={copy('Variants')} className="p-4">
               {canViewPricing && variantsWithoutPrice > 0 ? (
-                <div className="px-4 pt-4">
+                <div className="pb-4">
                   <DInfoNote variant="warning">
                     {copy('{count} active variants have no price and cannot be sold.').replace(
                       '{count}',
@@ -591,37 +696,10 @@ export function CatalogItemDetailDialog({
                 loading={variants.isLoading}
                 rowKey="id"
                 emptyMessage={copy('This item has no variants.')}
-                actions={[
-                  {
-                    label: copy('Change price'),
-                    icon: <BadgeDollarSign className="size-4" />,
-                    onClick: () => onEdit(item, 'pricing'),
-                    show: (row) => canCreatePricing && row.kind === 'item',
-                  },
-                  {
-                    label: copy('Deactivate variant'),
-                    icon: <Power className="size-4" />,
-                    onClick: (row) => row.kind === 'variant' && setStatusTarget(row.variant),
-                    show: (row) =>
-                      canUpdate && row.kind === 'variant' && row.variant.status === 'ACTIVE',
-                  },
-                  {
-                    label: copy('Activate variant'),
-                    icon: <RotateCcw className="size-4" />,
-                    onClick: (row) => row.kind === 'variant' && setStatusTarget(row.variant),
-                    show: (row) =>
-                      canUpdate && row.kind === 'variant' && row.variant.status === 'INACTIVE',
-                  },
-                ]}
               />
             </div>
           ) : (
-            <div role="tabpanel" aria-label={copy('Price history')}>
-              <CatalogPanelHeader
-                title={copy('Price history')}
-                description={copy('The latest price changes are shown first.')}
-                count={history.length}
-              />
+            <div role="tabpanel" aria-label={copy('Price history')} className="p-4">
               <ItemPriceHistory
                 entries={visibleHistory}
                 loading={priceHistory.isLoading}
@@ -633,7 +711,7 @@ export function CatalogItemDetailDialog({
                 }}
               />
               {history.length > HISTORY_PREVIEW ? (
-                <div className="flex justify-center border-t border-[var(--color-border)] px-4 py-3">
+                <div className="flex justify-center pt-3">
                   <DButton
                     variant="ghost"
                     size="sm"
@@ -649,6 +727,27 @@ export function CatalogItemDetailDialog({
           )}
         </CatalogPanel>
       </div>
+
+      <CatalogVariantDetailDialog
+        variant={detailVariant}
+        price={
+          detailVariant ? (
+            <VariantPriceLabel state={variantStates.get(detailVariant.id) ?? { kind: 'loading' }} />
+          ) : null
+        }
+        showPrice={canViewPricing}
+        history={history
+          .filter((entry) => entry.catalogVariantId === detailVariant?.id)
+          .slice(0, 3)}
+        stock={detailVariant && stockApi && locationId ? stockLabel(detailVariant.id) : null}
+        locationName={locationName}
+        canUpdate={canUpdate}
+        onToggleStatus={(variant) => {
+          setDetailVariant(null);
+          setStatusTarget(variant);
+        }}
+        onClose={() => setDetailVariant(null)}
+      />
 
       <DConfirmDialog
         open={Boolean(statusTarget)}

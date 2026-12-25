@@ -55,7 +55,8 @@ export function TransactionsCard({
 
   return (
     <DChartFrame
-      className="h-full"
+      // Rows fade in without sliding: a slide overflows the list for a moment and flashes the scroll hint.
+      className="h-full [&_.ds-row-in]:[animation-name:ds-chart-fade]!"
       title={title}
       period={`${integer.format(total)} ${text('transactions').toLowerCase()} · ${periodLabel}`}
       action={seeAll}
@@ -65,9 +66,9 @@ export function TransactionsCard({
       {transactions.length === 0 ? (
         <CardEmpty>{emptyMessage}</CardEmpty>
       ) : (
-        <DCardList aria-label={title} maxHeight={316}>
+        <DCardList aria-label={title} maxHeight={253}>
           {transactions.map((transaction, index) => {
-            const number = String(transaction.saleNumber ?? transaction.invoiceNumber ?? '—');
+            const number = String(transaction.saleNumber ?? transaction.invoiceNumber ?? '-');
             const status = saleStatusBadge(transaction);
             return (
               <DListRow

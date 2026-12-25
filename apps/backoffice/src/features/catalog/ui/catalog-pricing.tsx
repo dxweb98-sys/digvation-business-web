@@ -1,11 +1,5 @@
-import {
-  DBadge,
-  DConfirmDialog,
-  DDataTable,
-  DInfoNote,
-  useToast,
-} from '@digvation/ui';
-import { ArrowRight, Ban } from 'lucide-react';
+import { DBadge, DConfirmDialog, DDataTable, DInfoNote, useToast } from '@digvation/ui';
+import { Ban } from 'lucide-react';
 import { useState } from 'react';
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
@@ -13,6 +7,7 @@ import type { PriceHistoryEntry } from '../api/catalog-api';
 import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import {
   priceChangeActorLabel,
+  priceChangeSummary,
   priceHistoryTarget,
   type VariantPriceState,
 } from '../model/catalog-price-history';
@@ -59,9 +54,7 @@ export function ItemPriceHistory({
   const [pending, setPending] = useState<PriceHistoryEntry | null>(null);
   const { showToast } = useToast();
   const onError = useSaveError();
-  const { copy, formatDate, formatMoney } = useCatalogLocalization();
-  const dateTime = (value: string) =>
-    formatDate(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
+  const { copy, formatDateTime, formatMoney } = useCatalogLocalization();
 
   if (error)
     return <DInfoNote variant="danger">{copy('Price history could not be loaded.')}</DInfoNote>;
@@ -70,73 +63,84 @@ export function ItemPriceHistory({
       <DDataTable
         columns={[
           {
+            key: 'effectiveFrom',
+            label: copy('Date'),
+            render: (entry: PriceHistoryEntry) =>
+              (() => {
+                const text = formatDateTime(entry.effectiveFrom);
+                const cut = text.lastIndexOf(', ');
+                return cut < 0 ? (
+                  text
+                ) : (
+                  <span className="block">
+                    {text.slice(0, cut)}
+                    <span className="block text-xs text-[var(--color-text-muted)]">
+                      {text.slice(cut + 2)}
+                    </span>
+                  </span>
+                );
+              })(),
+          },
+          {
             key: 'target',
-            label: copy('Price for'),
+            label: copy('Variant'),
             render: (entry: PriceHistoryEntry) => {
               const target = priceHistoryTarget(entry);
               return (
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {target.scope === 'ITEM' ? copy('Item price') : target.name}
-                  </p>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    {target.scope === 'ITEM' ? copy('Parent item') : copy('Variant')}
-                    {target.sku ? ` · SKU ${target.sku}` : ''}
-                  </p>
-                </div>
+                <span className="whitespace-nowrap font-medium">
+                  {target.scope === 'ITEM' ? copy('Base price') : target.name}
+                </span>
               );
             },
           },
           {
-            key: 'change',
-            label: copy('Price change'),
+            key: 'previousAmount',
+            label: copy('Old price'),
             render: (entry: PriceHistoryEntry) => (
-              <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-                {entry.previousAmount ? (
-                  <>
-                    <span className="text-[var(--color-text-muted)]">
-                      {formatMoney(entry.previousAmount, entry.currency)}
-                    </span>
-                    <ArrowRight
-                      className="size-3.5 text-[var(--color-text-muted)]"
-                      aria-label={copy('changed to')}
-                    />
-                  </>
-                ) : (
-                  <span className="text-xs text-[var(--color-text-muted)]">
-                    {copy('First price')} ·
-                  </span>
-                )}
-                <span className="font-semibold">{formatMoney(entry.amount, entry.currency)}</span>
-              </div>
+              <span className="tabular-nums text-[var(--color-text-muted)]">
+                {entry.previousAmount ? formatMoney(entry.previousAmount, entry.currency) : '-'}
+              </span>
             ),
           },
           {
-            key: 'effectiveFrom',
-            label: copy('Effective from'),
-            render: (entry: PriceHistoryEntry) => dateTime(entry.effectiveFrom),
+            key: 'amount',
+            label: copy('New price'),
+            render: (entry: PriceHistoryEntry) => (
+              <span className="flex flex-wrap items-center gap-1.5 tabular-nums">
+                <span className="font-semibold">{formatMoney(entry.amount, entry.currency)}</span>
+                {entry.cancelledAt ? (
+                  <DBadge variant="secondary">{copy('Cancelled')}</DBadge>
+                ) : null}
+              </span>
+            ),
+          },
+          {
+            key: 'change',
+            label: copy('Change'),
+            render: (entry: PriceHistoryEntry) => {
+              const change = priceChangeSummary(entry);
+              if (!change)
+                return (
+                  <span className="text-[var(--color-text-muted)]">{copy('Initial price')}</span>
+                );
+              return (
+                <span
+                  className={`tabular-nums ${
+                    change.up
+                      ? 'text-[var(--color-success,#22a056)]'
+                      : 'text-[var(--color-danger,#d92d20)]'
+                  }`}
+                >
+                  {change.up ? '+' : '-'}
+                  {formatMoney(change.amount, entry.currency)} ({change.percent}%)
+                </span>
+              );
+            },
           },
           {
             key: 'changedBy',
             label: copy('Changed by'),
-            render: (entry: PriceHistoryEntry) => (
-              <div>
-                <p>{priceChangeActorLabel(entry)}</p>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {dateTime(entry.createdAt)}
-                </p>
-              </div>
-            ),
-          },
-          {
-            key: 'cancelledAt',
-            label: copy('Status'),
-            render: (entry: PriceHistoryEntry) =>
-              entry.cancelledAt ? (
-                <DBadge variant="secondary">{copy('Cancelled')}</DBadge>
-              ) : (
-                <DBadge variant="success">{copy('Recorded')}</DBadge>
-              ),
+            render: (entry: PriceHistoryEntry) => priceChangeActorLabel(entry),
           },
         ]}
         data={entries}

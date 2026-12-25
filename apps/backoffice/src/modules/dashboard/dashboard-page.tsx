@@ -187,7 +187,7 @@ export function DashboardPage() {
   const formatInteger = (value: number | string) =>
     new Intl.NumberFormat(numberLocale).format(Number(value) || 0);
   const formatDateTime = (value: DashboardRow[string] | undefined) => {
-    if (typeof value !== 'string') return '—';
+    if (typeof value !== 'string') return '-';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
     return new Intl.DateTimeFormat(numberLocale, {
@@ -298,13 +298,13 @@ export function DashboardPage() {
   const recentTransactions = periodTransactions.data?.items ?? [];
   const topItems = (catalogPerformance.data?.items ?? []).slice(0, 10).map((row, index) => ({
     id: `${index}:${String(row.itemName ?? '')}`,
-    label: String(row.itemName ?? '—'),
+    label: String(row.itemName ?? '-'),
     value: numberValue(row.finalRevenue),
     secondaryLabel: `${formatInteger(numberValue(row.transactionCount))} ${text('txShort')}`,
   }));
   const topEmployees = (employeePerformance.data?.items ?? []).slice(0, 10).map((row) => ({
-    label: String(row.employeeName ?? '—'),
-    secondary: `${formatInteger(numberValue(row.contributedTransactions))} ${text('txShort')} · ${String(row.topCatalogItem ?? '—')}`,
+    label: String(row.employeeName ?? '-'),
+    secondary: `${formatInteger(numberValue(row.contributedTransactions))} ${text('txShort')} · ${String(row.topCatalogItem ?? '-')}`,
     amount: numberValue(row.contributionRevenue),
   }));
 
@@ -330,229 +330,224 @@ export function DashboardPage() {
 
   return (
     <BackofficePage>
-      {/* The dashboard is dense: it reads at 80% of the shared scale, like a browser zoom. */}
-      <div style={{ zoom: 0.8 }}>
-        <section className="pt-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-[var(--color-text-muted)]">
-                {welcome.greeting}
-              </p>
-              <h1 className="mt-1 text-[clamp(1.65rem,2vw,2.15rem)] font-semibold tracking-[-0.035em] text-[var(--color-text)]">
-                {welcome.title}
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
-                {welcome.description}
-              </p>
-            </div>
-            {canReadSales && locationReady ? (
-              <DashboardPeriodFilter period={period} onChange={setPeriod} />
-            ) : null}
+      <section className="pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-[var(--color-text-muted)]">{welcome.greeting}</p>
+            <h1 className="mt-1 text-[clamp(1.65rem,2vw,2.15rem)] font-semibold tracking-[-0.035em] text-[var(--color-text)]">
+              {welcome.title}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-text-muted)]">
+              {welcome.description}
+            </p>
           </div>
           {canReadSales && locationReady ? (
-            <DashboardActiveFilters period={period} onChange={setPeriod} />
+            <DashboardPeriodFilter period={period} onChange={setPeriod} />
           ) : null}
-        </section>
-
-        {!canReadSales && !canReadExpenses ? (
-          <DCard
-            variant="elevated"
-            className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-          >
-            <p className="text-sm font-semibold">{text('salesUnavailable')}</p>
-            <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-              {text('salesUnavailableDescription')}
-            </p>
-          </DCard>
-        ) : null}
-
-        {(canReadSales || canReadExpenses) && !locationReady ? (
-          <DCard
-            variant="elevated"
-            className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-          >
-            <p className="text-sm font-semibold">{text('selectLocation')}</p>
-            <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-              {locationDenied
-                ? text('salesUnavailableDescription')
-                : text('selectLocationDescription')}
-            </p>
-          </DCard>
-        ) : null}
-
-        {canReadExpenses && !canReadSales && locationReady ? (
-          <DStatCardGroup className="mt-5">
-            <DStatCard
-              label={`${text('expensesToday')}`}
-              value={moneyNumber(approvedTodayExpenses)}
-              note={text('today')}
-            />
-          </DStatCardGroup>
-        ) : null}
-
+        </div>
         {canReadSales && locationReady ? (
-          <>
-            {periodPerformance.isPending ? (
-              <DStatCardGroup className="mt-5 [&>*]:min-h-[216px]">
-                {[0, 1, 2, 3].map((index) => (
-                  <DStatCard key={index} loading label={text('summaryLoading')} value="" />
-                ))}
-              </DStatCardGroup>
-            ) : periodPerformance.isError || !summary ? (
-              <DCard
-                variant="elevated"
-                className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-              >
-                <p className="text-sm font-semibold">{text('summaryError')}</p>
-              </DCard>
-            ) : (
-              <DStatCardGroup animate className="mt-5 [&>*]:min-h-[216px]">
-                <DStatCard
-                  tone="emphasis"
-                  {...metric(text('revenue'), summary.finalRevenue, comparedSummary?.finalRevenue, {
-                    trend: dailySeries(periodData, 'value'),
-                    trendCompare: dailySeries(comparedPerformance.data, 'value'),
-                  })}
-                />
-                {financeAvailable ? (
-                  <>
-                    <DStatCard
-                      {...metric(
-                        text('expenses'),
-                        summary.approvedExpenses,
-                        comparedSummary?.approvedExpenses,
-                        {
-                          costLike: true,
-                          trend: expenseSeries(periodData, periodExpenses.data),
-                          trendCompare: expenseSeries(
-                            comparedPerformance.data,
-                            comparedExpenses.data,
-                          ),
-                        },
-                      )}
-                    />
-                    <DStatCard
-                      {...metric(
-                        text('netRevenue'),
-                        summary.netRevenue,
-                        comparedSummary?.netRevenue,
-                        {
-                          trend: netSeries(periodData, periodExpenses.data),
-                          trendCompare: netSeries(comparedPerformance.data, comparedExpenses.data),
-                        },
-                      )}
-                    />
-                  </>
-                ) : null}
-                <DStatCard
-                  {...metric(
-                    text('transactions'),
-                    summary.transactionCount,
-                    comparedSummary?.transactionCount,
-                    {
-                      format: formatInteger,
-                      compact: formatInteger,
-                      trend: dailySeries(periodData, 'count'),
-                      trendCompare: dailySeries(comparedPerformance.data, 'count'),
-                    },
-                  )}
-                />
-              </DStatCardGroup>
-            )}
+          <DashboardActiveFilters period={period} onChange={setPeriod} />
+        ) : null}
+      </section>
 
-            <section className="mt-4 grid auto-rows-[minmax(548px,auto)] items-stretch gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.85fr)]">
-              <RevenueTrendCard
-                trend={revenueTrendQuery.data}
-                range={{ from: period.from, to: period.to }}
-                loading={revenueTrendQuery.isLoading}
-                failed={revenueTrendQuery.isError}
-                granularity={trendGranularity}
-                onGranularityChange={setTrendGranularity}
-                compare={period.compare}
-                onCompareChange={(compare) => setPeriod({ ...period, compare })}
-                formatMoney={moneyNumber}
-                seeAllHref={performanceReportHref}
+      {!canReadSales && !canReadExpenses ? (
+        <DCard
+          variant="elevated"
+          className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+        >
+          <p className="text-sm font-semibold">{text('salesUnavailable')}</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+            {text('salesUnavailableDescription')}
+          </p>
+        </DCard>
+      ) : null}
+
+      {(canReadSales || canReadExpenses) && !locationReady ? (
+        <DCard
+          variant="elevated"
+          className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+        >
+          <p className="text-sm font-semibold">{text('selectLocation')}</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+            {locationDenied
+              ? text('salesUnavailableDescription')
+              : text('selectLocationDescription')}
+          </p>
+        </DCard>
+      ) : null}
+
+      {canReadExpenses && !canReadSales && locationReady ? (
+        <DStatCardGroup className="mt-5">
+          <DStatCard
+            label={`${text('expensesToday')}`}
+            value={moneyNumber(approvedTodayExpenses)}
+            note={text('today')}
+          />
+        </DStatCardGroup>
+      ) : null}
+
+      {canReadSales && locationReady ? (
+        <>
+          {periodPerformance.isPending ? (
+            <DStatCardGroup className="mt-5 [&>*]:min-h-[13.5rem]">
+              {[0, 1, 2, 3].map((index) => (
+                <DStatCard key={index} loading label={text('summaryLoading')} value="" />
+              ))}
+            </DStatCardGroup>
+          ) : periodPerformance.isError || !summary ? (
+            <DCard
+              variant="elevated"
+              className="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+            >
+              <p className="text-sm font-semibold">{text('summaryError')}</p>
+            </DCard>
+          ) : (
+            <DStatCardGroup animate className="mt-5 [&>*]:min-h-[13.5rem]">
+              <DStatCard
+                tone="emphasis"
+                {...metric(text('revenue'), summary.finalRevenue, comparedSummary?.finalRevenue, {
+                  trend: dailySeries(periodData, 'value'),
+                  trendCompare: dailySeries(comparedPerformance.data, 'value'),
+                })}
               />
-              {transactionSummary || periodTransactions.isPending ? (
-                <TransactionCompletionCard
-                  loading={periodTransactions.isPending}
-                  finalized={numberValue(transactionSummary?.finalizedCount)}
-                  total={numberValue(transactionSummary?.transactionCount)}
-                  voided={numberValue(transactionSummary?.voidedCount)}
+              {financeAvailable ? (
+                <>
+                  <DStatCard
+                    {...metric(
+                      text('expenses'),
+                      summary.approvedExpenses,
+                      comparedSummary?.approvedExpenses,
+                      {
+                        costLike: true,
+                        trend: expenseSeries(periodData, periodExpenses.data),
+                        trendCompare: expenseSeries(
+                          comparedPerformance.data,
+                          comparedExpenses.data,
+                        ),
+                      },
+                    )}
+                  />
+                  <DStatCard
+                    {...metric(
+                      text('netRevenue'),
+                      summary.netRevenue,
+                      comparedSummary?.netRevenue,
+                      {
+                        trend: netSeries(periodData, periodExpenses.data),
+                        trendCompare: netSeries(comparedPerformance.data, comparedExpenses.data),
+                      },
+                    )}
+                  />
+                </>
+              ) : null}
+              <DStatCard
+                {...metric(
+                  text('transactions'),
+                  summary.transactionCount,
+                  comparedSummary?.transactionCount,
+                  {
+                    format: formatInteger,
+                    compact: formatInteger,
+                    trend: dailySeries(periodData, 'count'),
+                    trendCompare: dailySeries(comparedPerformance.data, 'count'),
+                  },
+                )}
+              />
+            </DStatCardGroup>
+          )}
+
+          <section className="mt-4 grid auto-rows-[minmax(34.25rem,auto)] items-stretch gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.85fr)]">
+            <RevenueTrendCard
+              trend={revenueTrendQuery.data}
+              range={{ from: period.from, to: period.to }}
+              loading={revenueTrendQuery.isLoading}
+              failed={revenueTrendQuery.isError}
+              granularity={trendGranularity}
+              onGranularityChange={setTrendGranularity}
+              compare={period.compare}
+              onCompareChange={(compare) => setPeriod({ ...period, compare })}
+              formatMoney={moneyNumber}
+              seeAllHref={performanceReportHref}
+            />
+            {transactionSummary || periodTransactions.isPending ? (
+              <TransactionCompletionCard
+                loading={periodTransactions.isPending}
+                finalized={numberValue(transactionSummary?.finalizedCount)}
+                total={numberValue(transactionSummary?.transactionCount)}
+                voided={numberValue(transactionSummary?.voidedCount)}
+                subtitle={periodText}
+                seeAllHref={transactionReportHref}
+              />
+            ) : null}
+          </section>
+
+          {showTopItems || showPaymentMix || showRecentTransactions ? (
+            <section className="mt-4 grid auto-rows-[27rem] gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              {showTopItems ? (
+                <TopItemsCard
+                  loading={catalogPerformance.isPending}
+                  title={text('topItems')}
                   subtitle={periodText}
+                  items={topItems}
+                  highlightLabel={text('bestSeller')}
+                  formatCompact={compactMoney}
+                  seeAllHref={catalogReportHref}
+                />
+              ) : null}
+              {showPaymentMix ? (
+                <PaymentMixCard
+                  loading={periodPerformance.isPending}
+                  title={text('paymentMix')}
+                  subtitle={periodText}
+                  points={paymentMix}
+                  formatValue={moneyNumber}
+                  formatCompact={compactMoney}
+                  seeAllHref={paymentReportHref}
+                />
+              ) : null}
+              {showRecentTransactions ? (
+                <TransactionsCard
+                  loading={periodTransactions.isPending}
+                  title={text('lastTransactions')}
+                  periodLabel={periodText}
+                  total={periodTransactions.data?.total ?? 0}
+                  transactions={recentTransactions}
+                  emptyMessage={text('noRecentTransactions')}
+                  formatDateTime={formatDateTime}
+                  formatMoney={money}
                   seeAllHref={transactionReportHref}
                 />
               ) : null}
             </section>
+          ) : null}
 
-            {showTopItems || showPaymentMix || showRecentTransactions ? (
-              <section className="mt-4 grid auto-rows-[27rem] gap-4 lg:grid-cols-2 xl:grid-cols-3">
-                {showTopItems ? (
-                  <TopItemsCard
-                    loading={catalogPerformance.isPending}
-                    title={text('topItems')}
-                    subtitle={periodText}
-                    items={topItems}
-                    highlightLabel={text('bestSeller')}
-                    formatCompact={compactMoney}
-                    seeAllHref={catalogReportHref}
-                  />
-                ) : null}
-                {showPaymentMix ? (
-                  <PaymentMixCard
-                    loading={periodPerformance.isPending}
-                    title={text('paymentMix')}
-                    subtitle={periodText}
-                    points={paymentMix}
-                    formatValue={moneyNumber}
-                    formatCompact={compactMoney}
-                    seeAllHref={paymentReportHref}
-                  />
-                ) : null}
-                {showRecentTransactions ? (
-                  <TransactionsCard
-                    loading={periodTransactions.isPending}
-                    title={text('lastTransactions')}
-                    periodLabel={periodText}
-                    total={periodTransactions.data?.total ?? 0}
-                    transactions={recentTransactions}
-                    emptyMessage={text('noRecentTransactions')}
-                    formatDateTime={formatDateTime}
-                    formatMoney={money}
-                    seeAllHref={transactionReportHref}
-                  />
-                ) : null}
-              </section>
-            ) : null}
-
-            {showTopEmployees || showBusinessInsight ? (
-              <section className="mt-4 grid auto-rows-[minmax(311px,auto)] items-stretch gap-4 lg:grid-cols-2">
-                {showTopEmployees ? (
-                  <RankingCard
-                    loading={employeePerformance.isPending}
-                    title={text('topEmployees')}
-                    subtitle={periodText}
-                    items={topEmployees}
-                    formatAmount={moneyNumber}
-                    emptyMessage={text('noSummary')}
-                    seeAllHref={employeeReportHref}
-                  />
-                ) : null}
-                {showBusinessInsight ? (
-                  <BusinessInsightWidget
-                    loading={periodPerformance.isPending}
-                    current={periodData}
-                    previous={comparedPerformance.data}
-                    currency={runtime.currency}
-                    formatMoney={formatMoney}
-                    seeAllHref={performanceReportHref}
-                  />
-                ) : null}
-              </section>
-            ) : null}
-          </>
-        ) : null}
-      </div>
+          {showTopEmployees || showBusinessInsight ? (
+            <section className="mt-4 grid auto-rows-[minmax(19.5rem,auto)] items-stretch gap-4 lg:grid-cols-2">
+              {showTopEmployees ? (
+                <RankingCard
+                  loading={employeePerformance.isPending}
+                  title={text('topEmployees')}
+                  subtitle={periodText}
+                  items={topEmployees}
+                  formatAmount={moneyNumber}
+                  emptyMessage={text('noSummary')}
+                  seeAllHref={employeeReportHref}
+                />
+              ) : null}
+              {showBusinessInsight ? (
+                <BusinessInsightWidget
+                  loading={periodPerformance.isPending}
+                  current={periodData}
+                  previous={comparedPerformance.data}
+                  currency={runtime.currency}
+                  formatMoney={formatMoney}
+                  seeAllHref={performanceReportHref}
+                />
+              ) : null}
+            </section>
+          ) : null}
+        </>
+      ) : null}
     </BackofficePage>
   );
 }

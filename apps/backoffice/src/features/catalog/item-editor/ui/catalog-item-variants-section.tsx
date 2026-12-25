@@ -40,7 +40,7 @@ export function CatalogItemVariantsSection({
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-4">
       {inactiveVariantCount ? (
         <p className="mb-2 text-xs text-[var(--color-text-muted)]">
           {copy('{count} inactive variants are not shown in this editor.').replace(

@@ -53,15 +53,15 @@ export function PaymentMixCard({
             fullValueLabel: formatValue(numeric(point.value)),
           }))}
           total={{ label: text('total'), value: total, format: formatCompact }}
-          legendMaxHeight={120}
+          legendMaxHeight={96}
           animate
         />
       ) : (
         // No payments yet: the ring stays, drawn as one neutral track with no figures.
         <DDonutChart
           aria-label={title}
-          segments={[{ id: 'none', label: '—', value: 1, tone: 'neutral', valueLabel: '—' }]}
-          total={{ label: text('total'), value: '—' }}
+          segments={[{ id: 'none', label: '-', value: 1, tone: 'neutral', valueLabel: '-' }]}
+          total={{ label: text('total'), value: '-' }}
           legend="none"
         />
       )}

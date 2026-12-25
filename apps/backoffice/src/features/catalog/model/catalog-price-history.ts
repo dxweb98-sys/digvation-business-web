@@ -63,3 +63,15 @@ export function priceChangeActorLabel(entry: PriceHistoryEntry) {
   if (actor.kind !== 'user') return 'Sistem';
   return actor.displayName ?? 'Pengguna tidak dikenal';
 }
+
+/** Difference to the previous price, or null for the first price of a target. */
+export function priceChangeSummary(entry: PriceHistoryEntry) {
+  if (!entry.previousAmount) return null;
+  const previous = Number(entry.previousAmount);
+  const diff = Number(entry.amount) - previous;
+  return {
+    up: diff >= 0,
+    amount: String(Math.abs(diff)),
+    percent: previous ? Math.round((Math.abs(diff) / previous) * 100) : 0,
+  };
+}

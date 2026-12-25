@@ -23,7 +23,6 @@ import { CatalogItemAdditionalInfoSection } from './catalog-item-additional-info
 import { CatalogItemCompositionSection } from './catalog-item-composition-section';
 import { CatalogItemInformationSection } from './catalog-item-information-section';
 import { CatalogItemPricingSection } from './catalog-item-pricing-section';
-import { CatalogItemSaveSummarySection } from './catalog-item-save-summary-section';
 import { CatalogItemVariantsSection } from './catalog-item-variants-section';
 import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import { variantPriceState } from '../../model/catalog-price-history';
@@ -427,6 +426,9 @@ export function CatalogItemDialog({
             fresh={fresh}
             storedLifecycle={item?.lifecycle}
             canSellProducts={canSellProducts}
+            canManageProducts={canManageProducts}
+            canSellServices={canSellServices}
+            categoryOptions={categoryOptions}
             canManageImage={canManageImage}
             existingImage={existingImage.data}
           />
@@ -438,14 +440,13 @@ export function CatalogItemDialog({
             ariaLabel={copy('Item settings')}
             tabs={[
               ...(!pricingOnly
-                ? [{ value: 'additional' as const, label: copy('Additional information') }]
+                ? [{ value: 'additional' as const, label: copy('Other settings') }]
                 : []),
               ...(showSellingSection
                 ? [
                     {
                       value: 'pricing' as const,
                       label: copy('Pricing & variants'),
-                      count: editor.form.variants.length,
                     },
                   ]
                 : []),
@@ -505,13 +506,10 @@ export function CatalogItemDialog({
             <div role="tabpanel" aria-label={copy('Additional information')}>
               <CatalogItemAdditionalInfoSection
                 editor={editor}
-                fresh={fresh}
-                categoryOptions={categoryOptions}
                 validDefaultDuration={validDefaultDuration}
                 model={model}
                 canSellProducts={canSellProducts}
                 canManageProducts={canManageProducts}
-                canSellServices={canSellServices}
                 canViewLoyalty={canViewLoyalty}
                 loyaltyRule={loyaltyRule}
                 loyaltyConfiguration={loyaltyConfiguration.data}
@@ -562,15 +560,6 @@ export function CatalogItemDialog({
                     placeholder={copy('Select the date the price takes effect')}
                   />
                 </div>
-              ) : null}
-
-              {fresh && hasVariants && canEditPrice ? (
-                <CatalogItemSaveSummarySection
-                  editor={editor}
-                  model={model}
-                  currency={currency}
-                  formatMoney={formatMoney}
-                />
               ) : null}
             </div>
           )}

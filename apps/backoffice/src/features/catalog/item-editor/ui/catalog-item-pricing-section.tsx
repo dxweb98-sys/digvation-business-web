@@ -1,8 +1,10 @@
-import { DBadge, DCurrencyInput } from '@digvation/ui';
+import { DCurrencyInput, DSelect } from '@digvation/ui';
+import type { ReactNode } from 'react';
+
+import type { VariantSelectionMode } from '../../api/catalog-api';
 
 import { useCatalogLocalization } from '../../localization/use-catalog-localization';
 import { sellingModelCopy, sellsItemItself, type SellingModel } from '../../model/catalog-selling';
-import { SellingModeChoice } from '../../ui/catalog-selling';
 import type { useCatalogItemEditor } from '../model/use-catalog-item-editor';
 
 type CatalogItemEditor = ReturnType<typeof useCatalogItemEditor>;
@@ -36,33 +38,36 @@ export function CatalogItemPricingSection({
   const { copy } = useCatalogLocalization();
 
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
-          {copy('Choose how the item is sold')}
-        </p>
-        <SellingModeChoice
+    <div className="divide-y divide-[var(--color-border)]">
+      <PricingRow
+        title={copy('How it is sold')}
+        description={copy(
+          variantSelectionMode === 'OPTIONAL'
+            ? 'The item can be sold directly at the base price. Variants are an extra choice.'
+            : 'The cashier must choose a variant. The price is set per variant.',
+        )}
+      >
+        <DSelect
+          aria-label={copy('How it is sold')}
           value={variantSelectionMode}
-          onChange={(value) => setFormField('variantSelectionMode', value)}
+          onChange={(value) => setFormField('variantSelectionMode', value as VariantSelectionMode)}
           disabled={!canEditPrice || !canEditSellingMode || saving}
+          options={[
+            { label: copy('Optional variants'), value: 'OPTIONAL' },
+            { label: copy('Required variants'), value: 'REQUIRED' },
+          ]}
+          clearable={false}
+          containerClassName="w-52"
         />
-      </div>
+      </PricingRow>
 
       {sellsItemItself(model) ? (
-        <div className="grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/30 p-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <DBadge variant="secondary">{copy('Primary')}</DBadge>
-              <p className="text-sm font-semibold text-[var(--color-text)]">{copy('Base price')}</p>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-              {copy('The item can be sold without choosing a variant. Variants are extra options.')}
-            </p>
-          </div>
-
+        <PricingRow
+          title={copy('Base price')}
+          description={copy('Price of the item without choosing a variant.')}
+        >
           {canEditPrice ? (
             <DCurrencyInput
-              label={copy('Base price')}
               aria-label={`${copy('Price without variant')} (${currency})`}
               value={defaultPrice}
               onValueChange={(value) => setFormField('defaultPrice', value)}
@@ -71,29 +76,24 @@ export function CatalogItemPricingSection({
               hint={
                 !fresh && currentPriceLoading ? copy('Loading the current price...') : undefined
               }
+              containerClassName="w-52"
             />
           ) : (
-            <div className="md:text-right">
-              <p className="text-xs text-[var(--color-text-muted)]">{copy('Base price')}</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--color-text)]">
-                {defaultPrice
-                  ? formatMoney(defaultPrice, currency)
-                  : storedItemPrice
-                    ? formatMoney(storedItemPrice, currency)
-                    : copy('Not set')}
-              </p>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/30 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <DBadge variant="info">{copy('Variant required')}</DBadge>
-            <p className="text-sm font-semibold text-[var(--color-text)]">
-              {copy('Price is set per variant')}
+            <p className="text-lg font-semibold tabular-nums text-[var(--color-text)]">
+              {defaultPrice
+                ? formatMoney(defaultPrice, currency)
+                : storedItemPrice
+                  ? formatMoney(storedItemPrice, currency)
+                  : copy('Not set')}
             </p>
-          </div>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+          )}
+        </PricingRow>
+      ) : (
+        <div className="py-3">
+          <p className="text-sm font-semibold text-[var(--color-text)]">
+            {copy('Price is set per variant')}
+          </p>
+          <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">
             {copy(sellingModelCopy.VARIANT_REQUIRED.description)}
             {storedItemPrice
               ? ` ${copy(
@@ -103,6 +103,26 @@ export function CatalogItemPricingSection({
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+export function PricingRow({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-4 first:pt-0">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-[var(--color-text)]">{title}</p>
+        <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">{description}</p>
+      </div>
+      {children}
     </div>
   );
 }

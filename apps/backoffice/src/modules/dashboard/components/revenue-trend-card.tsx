@@ -93,12 +93,12 @@ export function RevenueTrendCard({
       ...(compared
         ? {
             previous: {
-              text: row.previous === null ? '—' : formatMoney(row.previous),
+              text: row.previous === null ? '-' : formatMoney(row.previous),
               tone: 'muted' as const,
             },
             difference:
               row.change === null
-                ? { text: '—', tone: 'muted' as const }
+                ? { text: '-', tone: 'muted' as const }
                 : {
                     text: `${Math.abs(row.change).toFixed(0)}%`,
                     tone:
@@ -123,7 +123,7 @@ export function RevenueTrendCard({
         />
       ) : (
         <span className="text-xl font-semibold leading-6 text-(--color-text)">
-          {value === null ? '—' : <DNumberTicker value={value} format={formatMoney} />}
+          {value === null ? '-' : <DNumberTicker value={value} format={formatMoney} />}
         </span>
       )}
       {note ? (
@@ -143,7 +143,7 @@ export function RevenueTrendCard({
       aria-busy={loading || undefined}
       error={
         failed ? (
-          <span className="flex min-h-[390px] items-center">{text('revenueTrendError')}</span>
+          <span className="flex min-h-[24.5rem] items-center">{text('revenueTrendError')}</span>
         ) : undefined
       }
       footerDivider={false}
