@@ -115,7 +115,7 @@ export function accountDestinationSummary(
   account: Pick<FinancialAccount, 'type' | 'institutionName' | 'accountReference'>,
 ) {
   if (account.type === 'CASH') return null;
-  return [account.institutionName, account.accountReference].filter(Boolean).join(' · ') || null;
+  return [account.institutionName, account.accountReference].filter(Boolean).join(' - ') || null;
 }
 
 /** Quiet placeholder for absent identifiers, e.g. legacy accounts created without a code. */

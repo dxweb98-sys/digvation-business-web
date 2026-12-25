@@ -4,11 +4,7 @@ import { useState } from 'react';
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
 import { useFormState } from '../../../shared/forms/use-form-state';
-import {
-  RecordDialogFooter,
-  RecordPanel,
-  RecordSectionLabel,
-} from '../../../shared/ui/record-dialog';
+import { RecordDialogFooter, RecordPanel } from '../../../shared/ui/record-dialog';
 import type {
   FinancialAccount,
   FinancialAccountsApi,
@@ -27,7 +23,7 @@ import {
   FINANCIAL_ACCOUNT_TYPES,
 } from '../model/financial-account-model';
 import { provisionDefaultCheckoutRoute } from '../model/payment-route-model';
-import { FinancialDialogTitle } from './financial-accounts-shared';
+import { FinancialSectionTitle } from './financial-accounts-shared';
 
 export function FinancialAccountDialog({
   account,
@@ -116,12 +112,7 @@ export function FinancialAccountDialog({
       open={account !== undefined}
       onClose={onClose}
       size="lg"
-      title={
-        <FinancialDialogTitle
-          title={copy(fresh ? 'Add account' : 'Edit account')}
-          {...(account ? { code: account.code, status: account.status } : {})}
-        />
-      }
+      title={copy(fresh ? 'Add account' : 'Edit account')}
       footer={
         <RecordDialogFooter
           onClose={onClose}
@@ -132,7 +123,7 @@ export function FinancialAccountDialog({
     >
       <div className="space-y-4">
         <RecordPanel ariaLabel={copy('Account identity')}>
-          <RecordSectionLabel>{copy('Account identity')}</RecordSectionLabel>
+          <FinancialSectionTitle>{copy('Account identity')}</FinancialSectionTitle>
           <div className="mt-4 space-y-3">
             <DInput
               label={copy('Account name')}
@@ -147,7 +138,7 @@ export function FinancialAccountDialog({
               disabled={saving}
               autoFocus
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
               <DInput
                 label={copy('Account code')}
                 value={code}
@@ -194,9 +185,9 @@ export function FinancialAccountDialog({
         </RecordPanel>
 
         <RecordPanel ariaLabel={copy('Destination details')}>
-          <RecordSectionLabel>{copy('Destination details')}</RecordSectionLabel>
+          <FinancialSectionTitle>{copy('Destination details')}</FinancialSectionTitle>
           {destination ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 space-y-3">
               <DInput
                 label={copy(destination.institution)}
                 value={institutionName}

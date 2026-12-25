@@ -61,11 +61,7 @@ describe('FinancialAccountStatementDialog', () => {
     expect(dialog.getByRole('status', { name: 'Memuat ringkasan...' })).toBeTruthy();
     expect(dialog.queryByText('Selisih mutasi')).toBeNull();
     expect(dialog.getByText('Mutasi akun')).toBeTruthy();
-    expect(dialog.getByText('Kas di lokasi')).toBeTruthy();
-    expect(dialog.getByRole('heading', { name: 'Akun CASH' })).toBeTruthy();
-    expect(dialog.getAllByText('CASH_MAIN').length).toBeGreaterThan(0);
-    expect(dialog.getByText('IDR')).toBeTruthy();
-    expect(dialog.getByText('Aktif')).toBeTruthy();
+    expect(dialog.getByText(/^Akun CASH - CASH_MAIN - .* - IDR$/)).toBeTruthy();
     expect(await dialog.findByText(rupiah('180.350'))).toBeTruthy();
     expect(dialog.queryByText(rupiah('999.999'))).toBeNull();
     expect(dialog.getAllByText(rupiah('205.350')).length).toBeGreaterThanOrEqual(2);

@@ -1,9 +1,11 @@
 export const financialAccountsCopy: Record<string, { id: string; en: string }> = {
   'Configure settlement destinations and location-specific payment routing.': {
-    id: 'Konfigurasikan tujuan penyelesaian dan perutean pembayaran khusus lokasi.',
+    id: 'Atur tujuan penyelesaian dan perutean pembayaran per lokasi.',
     en: 'Configure settlement destinations and location-specific payment routing.',
   },
+  'Financial Accounts': { id: 'Akun Keuangan', en: 'Financial Accounts' },
   Accounts: { id: 'Akun', en: 'Accounts' },
+  Type: { id: 'Jenis', en: 'Type' },
   'Payment routing': { id: 'Perutean pembayaran', en: 'Payment routing' },
 
   // Account types
@@ -142,7 +144,7 @@ export const financialAccountsCopy: Record<string, { id: string; en: string }> =
   },
 
   // Account detail
-  'Financial account details': { id: 'Detail akun keuangan', en: 'Financial account details' },
+  'Financial account details': { id: 'Detail akun', en: 'Financial account details' },
   'Account information': { id: 'Informasi akun', en: 'Account information' },
 
   // Account movements

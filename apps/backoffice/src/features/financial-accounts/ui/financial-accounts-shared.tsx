@@ -138,3 +138,12 @@ export function useApiErrorToast() {
     });
   };
 }
+
+/** Card heading: bold title with a thin rule beneath, as in the Backoffice dialog family. */
+export function FinancialSectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="border-b border-[var(--color-border)] pb-3 text-sm font-semibold text-[var(--color-text)]">
+      {children}
+    </h3>
+  );
+}

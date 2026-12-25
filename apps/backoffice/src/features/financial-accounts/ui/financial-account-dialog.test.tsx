@@ -131,7 +131,7 @@ describe('FinancialAccountDialog', () => {
     const { api, dialog } = renderEditor(account);
 
     expect(dialog.getByText('Ubah akun')).toBeTruthy();
-    expect(dialog.getByText('MAIN_BANK')).toBeTruthy();
+    expect((dialog.getByLabelText('Kode akun') as HTMLInputElement).value).toBe('MAIN_BANK');
     expect(dialog.getByLabelText('Kode akun').hasAttribute('disabled')).toBe(true);
     expect(dialog.getByLabelText('Mata uang').hasAttribute('disabled')).toBe(true);
     fireEvent.change(dialog.getByLabelText('Nama akun'), { target: { value: 'Bank Utama' } });
@@ -146,10 +146,10 @@ describe('FinancialAccountDialog', () => {
     });
   });
 
-  it('shows a legacy account without a code quietly in the title', () => {
+  it('shows a legacy account without a code as an empty locked field', () => {
     const { dialog } = renderEditor(testAccount('CASH', { code: null }));
 
-    expect(dialog.getByText('-')).toBeTruthy();
+    expect((dialog.getByLabelText('Kode akun') as HTMLInputElement).value).toBe('');
     expect(dialog.queryByText('null')).toBeNull();
   });
 });
@@ -167,10 +167,9 @@ describe('FinancialAccountDetailDialog', () => {
     const account = testAccount('QRIS', { code: 'ACC-000007' });
     const { dialog, onEdit } = renderDetail(account);
 
-    expect(dialog.getByText('Detail akun keuangan')).toBeTruthy();
-    expect(dialog.getByRole('heading', { name: 'Akun QRIS' })).toBeTruthy();
+    expect(dialog.getByText('Detail akun')).toBeTruthy();
+    expect(dialog.getAllByText('Akun QRIS').length).toBeGreaterThan(0);
     expect(dialog.getAllByText('ACC-000007').length).toBeGreaterThan(0);
-    expect(dialog.getByText('Aktif')).toBeTruthy();
     expect(dialog.getByText('Detail QRIS')).toBeTruthy();
     expect(dialog.getByText('Penyedia / institusi QRIS')).toBeTruthy();
     expect(dialog.getByText('Merchant ID / referensi QRIS')).toBeTruthy();
@@ -188,7 +187,6 @@ describe('FinancialAccountDetailDialog', () => {
       false,
     );
 
-    expect(dialog.getAllByText('-').length).toBeGreaterThan(0);
     expect(dialog.queryByText('null')).toBeNull();
     expect(dialog.queryByRole('button', { name: 'Ubah akun' })).toBeNull();
   });
