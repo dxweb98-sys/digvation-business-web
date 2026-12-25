@@ -1,26 +1,18 @@
-import { DButton, DDialog, DSkeleton } from '@digvation/ui';
+import {
+  DButton,
+  DDataTable,
+  DDialog,
+  DInfoNote,
+  DSkeleton,
+  type TableColumn,
+} from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CalendarDays,
-  CircleDot,
-  Coins,
-  Hash,
-  Pencil,
-  Phone,
-  SlidersHorizontal,
-  UserRound,
-} from 'lucide-react';
+import { Image as ImageIcon, Pencil } from 'lucide-react';
 
-import type { Member, MembersApi } from './members-api';
+import { RecordPanel } from '../../shared/ui/record-dialog';
+import type { Ledger, Member, MembersApi } from './members-api';
 import { membershipCopy } from './membership-copy';
-import {
-  MemberDialogTitle,
-  MemberInfoTile,
-  MemberNumberBadge,
-  MemberPanel,
-  MemberSectionLabel,
-  MemberStatusBadge,
-} from './membership-surfaces';
+import { MemberStatusBadge } from './membership-surfaces';
 import { toNationalMemberPhone } from './member-phone';
 
 export const memberQueryKeys = {
@@ -73,27 +65,44 @@ export function MemberDetailDialog({
   });
   const member = detail.data;
 
+  const columns: TableColumn<Ledger>[] = [
+    {
+      key: 'type',
+      label: copy.historyType,
+      render: (entry) =>
+        entry.type === 'Opening balance'
+          ? copy.ledgerOpeningBalance
+          : entry.type === 'Imported points'
+            ? copy.ledgerImportPoints
+            : entry.type === 'Manual adjustment'
+              ? copy.ledgerManualAdjustment
+              : entry.type,
+    },
+    { key: 'createdAt', label: copy.historyDate, render: (entry) => formatDate(entry.createdAt) },
+    { key: 'reason', label: copy.ledgerReason, render: (entry) => entry.reason || '-' },
+    {
+      key: 'pointsDelta',
+      label: copy.historyPoints,
+      render: (entry) =>
+        entry.pointsDelta.startsWith('-') ? entry.pointsDelta : `+${entry.pointsDelta}`,
+    },
+    { key: 'balanceAfter', label: copy.balanceAfter, render: (entry) => entry.balanceAfter },
+  ];
+
   return (
     <DDialog
       open
       onClose={onClose}
-      size="lg"
-      title={
-        <MemberDialogTitle
-          title={copy.detailTitle}
-          badges={
-            member ? (
-              <>
-                <MemberNumberBadge memberNumber={member.memberNumber} />
-                <MemberStatusBadge status={member.status} />
-              </>
-            ) : null
-          }
-        />
-      }
+      size="xl"
+      title={copy.detailTitle}
       footer={
-        <div className="flex justify-end gap-2">
-          <DButton variant="secondary" onClick={onClose}>
+        <div className="flex flex-wrap justify-end gap-2">
+          {canAdjustPoints && onAdjustPoints && member ? (
+            <DButton variant="outline" onClick={() => onAdjustPoints(member)}>
+              {copy.adjustPoints}
+            </DButton>
+          ) : null}
+          <DButton variant="outline" onClick={onClose}>
             {copy.close}
           </DButton>
           {canEdit && member ? (
@@ -105,129 +114,74 @@ export function MemberDetailDialog({
       }
     >
       {member ? (
-        <div className="space-y-4">
-          <MemberPanel className="p-5">
-            <div className="flex min-w-0 items-center gap-4">
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--color-brand)]/10 text-[var(--color-brand)]">
-                <UserRound className="size-6" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                  {member.customer.name}
-                </h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
-                  <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-text)]">
+        <div className="space-y-5">
+          <RecordPanel className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-5">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="grid size-20 shrink-0 place-items-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
+                  <ImageIcon aria-hidden="true" className="size-8 text-[var(--color-text-muted)]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="rounded-md bg-[var(--color-brand)]/10 px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--color-brand)]">
                     {member.memberNumber}
                   </span>
-                  <span>•</span>
-                  <span>{toNationalMemberPhone(member.customer.phoneE164)}</span>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
+                      {member.customer.name}
+                    </h2>
+                    <MemberStatusBadge status={member.status} />
+                  </div>
+                  <p className="mt-1 text-sm text-[var(--color-text)]">
+                    {toNationalMemberPhone(member.customer.phoneE164)}
+                  </p>
                 </div>
               </div>
+              {canViewLoyalty ? (
+                <div className="flex min-w-[9.5rem] flex-col items-center rounded-2xl border border-[var(--color-brand)]/20 bg-[var(--color-brand)]/[0.07] px-4 py-3 text-center">
+                  <p className="text-xs text-[var(--color-text-muted)]">{copy.pointBalance}</p>
+                  <p className="text-3xl font-bold tabular-nums tracking-tight text-[var(--color-brand)]">
+                    {balance.data ? balance.data.pointsBalance : '-'}
+                  </p>
+                </div>
+              ) : null}
             </div>
-          </MemberPanel>
-
-          <MemberPanel className="p-5" ariaLabel={copy.membership}>
-            <MemberSectionLabel>{copy.membership}</MemberSectionLabel>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <MemberInfoTile
-                label={copy.memberNumber}
-                icon={<Hash className="size-3.5" aria-hidden="true" />}
-                value={<span className="font-mono">{member.memberNumber}</span>}
-              />
-              <MemberInfoTile
-                label={copy.phone}
-                icon={<Phone className="size-3.5" aria-hidden="true" />}
-                value={toNationalMemberPhone(member.customer.phoneE164)}
-              />
-              <MemberInfoTile
-                label={copy.status}
-                icon={<CircleDot className="size-3.5" aria-hidden="true" />}
-                value={<MemberStatusBadge status={member.status} />}
-              />
-              <MemberInfoTile
-                label={copy.joinedAt}
-                icon={<CalendarDays className="size-3.5" aria-hidden="true" />}
-                value={formatDate(member.joinedAt)}
-              />
-            </div>
-          </MemberPanel>
+          </RecordPanel>
 
           {canViewLoyalty ? (
-            <MemberPanel ariaLabel={copy.loyalty}>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <Coins className="size-4 text-[var(--color-brand)]" aria-hidden="true" />
-                  <h3 className="text-sm font-semibold text-[var(--color-text)]">{copy.loyalty}</h3>
-                </div>
-                <div className="flex items-center gap-4">
-                  {canAdjustPoints && onAdjustPoints ? (
-                    <DButton
-                      variant="secondary"
-                      size="sm"
-                      leftIcon={<SlidersHorizontal className="size-4" />}
-                      onClick={() => onAdjustPoints(member)}
-                    >
-                      {copy.adjustPoints}
-                    </DButton>
-                  ) : null}
-                  <div className="text-right">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
-                      {copy.pointBalance}
-                    </p>
-                    <p className="text-2xl font-semibold tabular-nums text-[var(--color-text)]">
-                      {balance.data ? balance.data.pointsBalance : '—'}
-                    </p>
-                  </div>
+            <RecordPanel padded={false}>
+              <div className="border-b border-[var(--color-border)] px-4 pt-2">
+                <div role="tablist" aria-label={copy.pointHistory} className="flex">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    className="border-b-2 border-[var(--color-brand)] px-3 py-2 text-sm font-medium text-[var(--color-brand)]"
+                  >
+                    {copy.pointHistory}
+                  </button>
                 </div>
               </div>
-              <div className="px-5 py-4">
-                <MemberSectionLabel>{copy.pointHistory}</MemberSectionLabel>
-                {history.data?.length ? (
-                  <ul className="mt-3 divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)]">
-                    {history.data.map((entry) => (
-                      <li
-                        key={entry.id}
-                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-medium text-[var(--color-text)]">
-                            {entry.type === 'Opening balance'
-                              ? copy.ledgerOpeningBalance
-                              : entry.type === 'Imported points'
-                                ? copy.ledgerImportPoints
-                                : entry.type === 'Manual adjustment'
-                                  ? copy.ledgerManualAdjustment
-                                  : entry.type}
-                          </p>
-                          <p className="text-xs text-[var(--color-text-muted)]">
-                            {formatDate(entry.createdAt)}
-                          </p>
-                          {entry.reason ? (
-                            <p className="mt-0.5 break-words text-xs text-[var(--color-text-muted)]">
-                              {copy.ledgerReason}: {entry.reason}
-                            </p>
-                          ) : null}
-                        </div>
-                        <div className="text-right tabular-nums">
-                          <p className="font-semibold text-[var(--color-text)]">
-                            {entry.pointsDelta.startsWith('-')
-                              ? entry.pointsDelta
-                              : `+${entry.pointsDelta}`}
-                          </p>
-                          <p className="text-xs text-[var(--color-text-muted)]">
-                            {copy.balanceAfter} {entry.balanceAfter}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+              <div role="tabpanel" aria-label={copy.pointHistory} className="p-3">
+                {history.isError ? (
+                  <div role="alert" className="space-y-3">
+                    <DInfoNote variant="danger" title={copy.historyError}>
+                      {copy.historyErrorHint}
+                    </DInfoNote>
+                    <DButton variant="outline" onClick={() => void history.refetch()}>
+                      {copy.retry}
+                    </DButton>
+                  </div>
                 ) : (
-                  <p className="mt-2 text-sm italic text-[var(--color-text-muted)]">
-                    {history.isLoading ? copy.loadingDetail : copy.noPointHistory}
-                  </p>
+                  <DDataTable
+                    columns={columns}
+                    data={history.data ?? []}
+                    loading={history.isLoading}
+                    rowKey="id"
+                    emptyMessage={copy.noPointHistory}
+                  />
                 )}
               </div>
-            </MemberPanel>
+            </RecordPanel>
           ) : null}
         </div>
       ) : (

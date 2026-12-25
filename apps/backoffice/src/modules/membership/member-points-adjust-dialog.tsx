@@ -15,7 +15,7 @@ import {
 } from './member-points-model';
 import type { Member, MembersApi } from './members-api';
 import { membershipCopy } from './membership-copy';
-import { MemberDialogTitle, MemberNumberBadge, MemberPanel } from './membership-surfaces';
+import { MemberNumberBadge, MemberPanel } from './membership-surfaces';
 
 const REASON_MAX_LENGTH = 500;
 
@@ -78,13 +78,7 @@ export function MemberPointsAdjustDialog({
     <DDialog
       open
       onClose={busy ? () => undefined : onClose}
-      size="md"
-      title={
-        <MemberDialogTitle
-          title={copy.adjustPoints}
-          badges={<MemberNumberBadge memberNumber={member.memberNumber} />}
-        />
-      }
+      title={copy.adjustPoints}
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" disabled={busy} onClick={onClose}>
@@ -97,8 +91,14 @@ export function MemberPointsAdjustDialog({
       }
     >
       <div className="space-y-4">
-        <p className="text-sm font-semibold text-[var(--color-text)]">{member.customer.name}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="min-w-0">
+          <MemberNumberBadge memberNumber={member.memberNumber} />
+          <h2 className="mt-1.5 break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
+            {member.customer.name}
+          </h2>
+        </div>
+        <DInfoNote variant="info">{copy.adjustAppendOnly}</DInfoNote>
+        <div className="space-y-3">
           <DSelect
             label={copy.adjustType}
             value={direction}
@@ -133,7 +133,7 @@ export function MemberPointsAdjustDialog({
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-[var(--color-text-muted)]">{copy.adjustAdjustment}</dt>
-                <dd className="font-medium">{preview ? format(preview.adjustment, true) : '—'}</dd>
+                <dd className="font-medium">{preview ? format(preview.adjustment, true) : '-'}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-1.5">
                 <dt className="font-semibold">{copy.adjustResult}</dt>
@@ -142,7 +142,7 @@ export function MemberPointsAdjustDialog({
                     preview?.wouldBeNegative ? 'text-[var(--color-danger)]' : ''
                   }`}
                 >
-                  {preview ? format(preview.result) : '—'}
+                  {preview ? format(preview.result) : '-'}
                 </dd>
               </div>
             </dl>
@@ -158,7 +158,6 @@ export function MemberPointsAdjustDialog({
             {copy.adjustNegative}
           </p>
         ) : null}
-        <DInfoNote variant="info">{copy.adjustAppendOnly}</DInfoNote>
       </div>
     </DDialog>
   );

@@ -50,7 +50,7 @@ describe('MemberEditor enrollment', () => {
   it('asks only for name and phone: no NIK field or hint', () => {
     renderEditor();
     expect(field('Nama')).toBeTruthy();
-    expect(field('No. HP')).toBeTruthy();
+    expect(field('Telepon')).toBeTruthy();
     expect(screen.queryByLabelText(/NIK/i)).toBeNull();
     expect(screen.queryByText(/NIK/i)).toBeNull();
   });
@@ -60,9 +60,9 @@ describe('MemberEditor enrollment', () => {
     expect(save().disabled).toBe(true);
     type('Nama', 'Budi');
     expect(save().disabled).toBe(true);
-    type('No. HP', '08');
+    type('Telepon', '08');
     expect(save().disabled).toBe(true);
-    type('No. HP', '0811 1111 111');
+    type('Telepon', '0811 1111 111');
     expect(save().disabled).toBe(false);
   });
 
@@ -71,7 +71,7 @@ describe('MemberEditor enrollment', () => {
     async (typed) => {
       const { api, done, close } = renderEditor();
       type('Nama', 'Budi');
-      type('No. HP', typed);
+      type('Telepon', typed);
       fireEvent.click(save());
       await waitFor(() => expect(api.enroll).toHaveBeenCalled());
       expect(api.enroll).toHaveBeenCalledWith({ name: 'Budi', phone: '+6281111111111' });
@@ -84,7 +84,7 @@ describe('MemberEditor enrollment', () => {
   it('never blocks a name that already exists: only the phone decides', async () => {
     const { api } = renderEditor();
     type('Nama', existing.customer.name);
-    type('No. HP', '0822 2222 222');
+    type('Telepon', '0822 2222 222');
     expect(save().disabled).toBe(false);
     fireEvent.click(save());
     await waitFor(() => expect(api.enroll).toHaveBeenCalled());
@@ -100,7 +100,7 @@ describe('MemberEditor enrollment', () => {
     const { api, done, close } = renderEditor();
     api.enroll.mockRejectedValueOnce({ status: 409, code });
     type('Nama', 'Budi');
-    type('No. HP', '081111111111');
+    type('Telepon', '081111111111');
     fireEvent.click(save());
     expect(await screen.findByText(message)).toBeTruthy();
     expect(done).not.toHaveBeenCalled();
@@ -118,20 +118,18 @@ describe('MemberEditor phone UX', () => {
   it('marks an invalid phone and keeps saving disabled', () => {
     renderEditor();
     type('Nama', 'Budi');
-    type('No. HP', '08');
+    type('Telepon', '08');
     expect(screen.getByText('Masukkan nomor HP yang valid, contoh 081234567890.')).toBeTruthy();
     expect(save().disabled).toBe(true);
   });
 });
 
 describe('MemberEditor editing an existing Member', () => {
-  it('shows the Catalog-family identity: title, Member number and status', () => {
+  it('shows the title and the read-only Member number', () => {
     renderEditor(existing);
-    expect(screen.getByText('Edit Pelanggan')).toBeTruthy();
-    expect(screen.getAllByText('MBR-1').length).toBeGreaterThan(0);
-    expect(screen.getByText('Aktif')).toBeTruthy();
-    expect(screen.getByText('Identitas Member')).toBeTruthy();
-    expect(screen.getByText('Data Pelanggan')).toBeTruthy();
+    expect(screen.getByText('Ubah pelanggan')).toBeTruthy();
+    expect(field('Nomor member').value).toBe('MBR-1');
+    expect(field('Nomor member').disabled).toBe(true);
   });
 
   it('saving an untouched phone sends exactly the stored canonical phone', async () => {
@@ -146,7 +144,7 @@ describe('MemberEditor editing an existing Member', () => {
 
   it('shows the stored phone nationally and re-saves the same canonical phone without a NIK', async () => {
     const { api } = renderEditor(existing);
-    expect(field('No. HP').value).toBe('08111111111');
+    expect(field('Telepon').value).toBe('08111111111');
     type('Nama', 'Budi Santoso');
     fireEvent.click(save());
     await waitFor(() => expect(api.updateCustomer).toHaveBeenCalled());
@@ -162,8 +160,8 @@ describe('MemberEditor editing an existing Member', () => {
     ['6281234567890', '081234567890'],
   ])('keeps Member editor input %s as national digits %s', (entered, expected) => {
     renderEditor(existing);
-    type('No. HP', entered);
-    expect(field('No. HP').value).toBe(expected);
+    type('Telepon', entered);
+    expect(field('Telepon').value).toBe(expected);
   });
 });
 
@@ -204,7 +202,7 @@ describe('MemberEditor existing Customer continuation', () => {
       </DToastProvider>,
     );
     type('Nama', 'Nama Yang Diketik');
-    type('No. HP', typed);
+    type('Telepon', typed);
     fireEvent.click(save());
     return { api, done, close };
   }
@@ -299,7 +297,7 @@ describe('MemberEditor existing Customer continuation', () => {
       </DToastProvider>,
     );
     type('Nama', 'Budi');
-    type('No. HP', '0811 1111 111');
+    type('Telepon', '0811 1111 111');
     fireEvent.click(save());
     expect(
       await screen.findByText('Nomor telepon ini sudah terdaftar sebagai member.'),
@@ -322,7 +320,7 @@ describe('MemberEditor opening points (Poin awal)', () => {
   it('sends no opening points by default', async () => {
     const { api } = renderEditor(null, true);
     type('Nama', 'Budi');
-    type('No. HP', '081111111111');
+    type('Telepon', '081111111111');
     fireEvent.click(save());
     await waitFor(() => expect(api.enroll).toHaveBeenCalled());
     expect(api.enroll).toHaveBeenCalledWith({ name: 'Budi', phone: '+6281111111111' });
@@ -331,7 +329,7 @@ describe('MemberEditor opening points (Poin awal)', () => {
   it('sends a positive opening balance as typed', async () => {
     const { api } = renderEditor(null, true);
     type('Nama', 'Budi');
-    type('No. HP', '081111111111');
+    type('Telepon', '081111111111');
     type('Poin awal (opsional)', '1250,5');
     fireEvent.click(save());
     await waitFor(() => expect(api.enroll).toHaveBeenCalled());
@@ -345,7 +343,7 @@ describe('MemberEditor opening points (Poin awal)', () => {
   it('treats zero as none and blocks an unusable value', () => {
     renderEditor(null, true);
     type('Nama', 'Budi');
-    type('No. HP', '081111111111');
+    type('Telepon', '081111111111');
     type('Poin awal (opsional)', '0');
     expect(save().disabled).toBe(true);
     expect(screen.getByText('Masukkan angka poin, contoh 1250.')).toBeTruthy();
