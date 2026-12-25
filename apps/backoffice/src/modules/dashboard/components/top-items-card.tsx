@@ -5,7 +5,7 @@ import { useSeeAllLink } from './dashboard-card-header';
 // No sales yet: the list keeps its shape with empty rows and no figures.
 const placeholderItems: BarListItem[] = [0, 1, 2, 3, 4].map((index) => ({
   id: `none-${index}`,
-  label: '—',
+  label: '-',
   value: 0,
 }));
 
@@ -30,7 +30,8 @@ export function TopItemsCard({
 
   return (
     <DChartFrame
-      className="h-full"
+      // Rows fade in without sliding: a slide overflows the list for a moment and flashes the scroll hint.
+      className="h-full [&_.ds-row-in]:[animation-name:ds-chart-fade]!"
       title={title}
       period={subtitle}
       action={seeAll}
@@ -41,7 +42,7 @@ export function TopItemsCard({
         animate
         aria-label={title}
         items={items.length ? items : placeholderItems}
-        maxHeight={160}
+        maxHeight={128}
         highlightLabel={highlightLabel}
         valueFormat={formatCompact}
       />

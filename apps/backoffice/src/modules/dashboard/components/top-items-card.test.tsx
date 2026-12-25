@@ -54,7 +54,7 @@ describe('TopItemsCard', () => {
 
   it('keeps the list drawn, with no figures, when there are no items', () => {
     render(<TopItemsCard {...props} items={[]} />);
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('-').length).toBeGreaterThan(0);
     expect(screen.queryByText('Tidak ada data')).toBeNull();
   });
 });
