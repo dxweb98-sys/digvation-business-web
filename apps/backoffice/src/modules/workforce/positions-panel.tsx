@@ -202,6 +202,7 @@ function PositionEditor({
   const [serviceAssignmentEnabled, setServiceAssignmentEnabled] = useState(
     position?.serviceAssignmentEnabled ?? false,
   );
+  const [active, setActive] = useState((position?.status ?? 'ACTIVE') === 'ACTIVE');
 
   const save = async () => {
     if (!name.trim()) return;
@@ -216,6 +217,9 @@ function PositionEditor({
         await api.updatePosition(position, {
           name: name.trim(),
           serviceAssignmentEnabled,
+          ...(active !== (position.status === 'ACTIVE')
+            ? { status: active ? ('ACTIVE' as const) : ('INACTIVE' as const) }
+            : {}),
         });
       }
       onSaved();
@@ -239,9 +243,6 @@ function PositionEditor({
       open
       onClose={onClose}
       title={copy(fresh ? 'Add position' : 'Edit position')}
-      description={copy(
-        'Existing historical assignments remain unchanged. New service assignments require an active eligible position.',
-      )}
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={onClose}>
@@ -253,40 +254,60 @@ function PositionEditor({
         </div>
       }
     >
-      <div className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <DInput
-            label={copy('Position code')}
-            value={code}
-            onChange={setCode}
-            disabled={!fresh}
-            placeholder={fresh ? 'THERAPIST' : undefined}
-          />
-          <DInput
-            label={copy('Position name')}
-            value={name}
-            onChange={setName}
-            placeholder="Therapist"
+      <div className="space-y-3">
+        <DInput
+          label={copy('Position code')}
+          value={code}
+          onChange={setCode}
+          disabled={!fresh}
+          placeholder={fresh ? copy('Automatic') : undefined}
+        />
+        <DInput
+          label={copy('Position name')}
+          value={name}
+          onChange={setName}
+          placeholder={copy('For example, Therapist')}
+          autoFocus
+        />
+        <div className="divide-y divide-[var(--color-border)] border-t border-[var(--color-border)]">
+          {fresh ? null : (
+            <PositionToggleRow
+              checked={active}
+              onChange={setActive}
+              title={copy('Active position')}
+              hint={copy('Inactive: employees in this position cannot be assigned to services.')}
+            />
+          )}
+          <PositionToggleRow
+            checked={serviceAssignmentEnabled}
+            onChange={setServiceAssignmentEnabled}
+            title={copy('Can perform services')}
+            hint={copy('Allow employees in this position to be assigned to service work.')}
           />
         </div>
-        <section className="border-t border-[var(--color-border)] pt-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[var(--color-text)]">
-                {copy('Can perform services')}
-              </p>
-              <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                {copy('Allow employees in this position to be assigned to service work.')}
-              </p>
-            </div>
-            <DToggle
-              checked={serviceAssignmentEnabled}
-              onChange={setServiceAssignmentEnabled}
-              ariaLabel={copy('Can perform services')}
-            />
-          </div>
-        </section>
       </div>
     </DDialog>
+  );
+}
+
+function PositionToggleRow({
+  checked,
+  onChange,
+  title,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-6 py-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-[var(--color-text)]">{title}</p>
+        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{hint}</p>
+      </div>
+      <DToggle checked={checked} onChange={onChange} ariaLabel={title} />
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { DBadge } from '@digvation/ui';
+import { Briefcase, Image as ImageIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import {
@@ -39,7 +40,7 @@ export function WorkforcePanelHeader({
 }) {
   return (
     <div className="border-b border-[var(--color-border)] px-5 py-4">
-      <h3 className="text-sm font-semibold text-[var(--color-text)]">{title}</h3>
+      <h3 className="text-sm font-bold text-[var(--color-text)]">{title}</h3>
       {description ? (
         <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">{description}</p>
       ) : null}
@@ -47,11 +48,49 @@ export function WorkforcePanelHeader({
   );
 }
 
-export function WorkforceDialogTitle({ title, badges }: { title: string; badges?: ReactNode }) {
+/** Photo tile, code, name with status and position: the identity block of Detail and the status dialog. */
+export function EmployeeIdentity({
+  employee,
+  size = 'md',
+}: {
+  employee: Pick<Employee, 'code' | 'displayName' | 'status' | 'position'>;
+  size?: 'md' | 'lg';
+}) {
+  const { copy } = useWorkforceLocalization();
+  const large = size === 'lg';
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span>{title}</span>
-      {badges}
+    <div className="flex min-w-0 items-center gap-4">
+      <div
+        className={`grid shrink-0 place-items-center border border-[var(--color-border)] bg-[var(--color-surface-muted)] ${
+          large ? 'size-20 rounded-2xl' : 'size-14 rounded-xl'
+        }`}
+      >
+        <ImageIcon
+          aria-hidden="true"
+          className={`text-[var(--color-text-muted)] ${large ? 'size-8' : 'size-6'}`}
+        />
+      </div>
+      <div className="min-w-0">
+        <span className="rounded-md bg-[var(--color-brand)]/10 px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--color-brand)]">
+          {employee.code}
+        </span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <h2
+            className={`break-words font-semibold tracking-tight text-[var(--color-text)] ${
+              large ? 'text-xl' : 'text-lg'
+            }`}
+          >
+            {employee.displayName}
+          </h2>
+          <EmployeeStatusBadge status={employee.status} />
+        </div>
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+          <Briefcase className="size-3.5" aria-hidden="true" />
+          <span className="min-w-0 break-words">
+            {employee.position?.name ?? copy('Position not set')}
+          </span>
+        </p>
+      </div>
     </div>
   );
 }
@@ -87,10 +126,8 @@ export function ServiceEligibilityStatus({
       <DBadge variant={eligible ? 'success' : 'secondary'}>
         {copy(eligible ? 'Can perform services' : 'Cannot perform services')}
       </DBadge>
-      {!eligible && blocker ? (
-        <p
-          className={`mt-1 text-[var(--color-text-muted)] ${compact ? 'text-xs' : 'text-xs leading-5'}`}
-        >
+      {!eligible && blocker && !compact ? (
+        <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
           {copy(serviceEligibilityBlockerCopy[blocker as ServiceEligibilityBlocker])}
         </p>
       ) : null}

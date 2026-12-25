@@ -1,6 +1,54 @@
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
 
 export const workforceCopy: Record<string, { id: string; en: string }> = {
+  'Manage employees available to POS operations.': {
+    id: 'Kelola karyawan yang tersedia untuk operasional kasir.',
+    en: 'Manage employees available to POS operations.',
+  },
+  Event: { id: 'Kejadian', en: 'Event' },
+  'Date / Time': { id: 'Tanggal', en: 'Date' },
+  Tenure: { id: 'Lama bekerja', en: 'Tenure' },
+  Automatic: { id: 'Otomatis', en: 'Automatic' },
+  'This employee remains in historical records but cannot be selected for new POS assignments.': {
+    id: 'Tetap ada di riwayat, tetapi tidak bisa dipilih untuk penugasan baru.',
+    en: 'Stays in history but cannot be selected for new assignments.',
+  },
+  'This employee can be selected for POS assignments again.': {
+    id: 'Bisa dipilih lagi untuk penugasan baru.',
+    en: 'Can be selected for new assignments again.',
+  },
+  'After deactivating': { id: 'Setelah dinonaktifkan', en: 'After deactivating' },
+  'After reactivating': { id: 'Setelah diaktifkan', en: 'After reactivating' },
+  'Not shown in Service performer and Product seller selection. History stays intact. Can be reactivated anytime.':
+    {
+      id: 'Tidak muncul di pilihan jasa dan penjual produk. Riwayat tetap utuh. Bisa diaktifkan kembali kapan saja.',
+      en: 'Not shown in Service performer and Product seller selection. History stays intact. Can be reactivated anytime.',
+    },
+  'Shown again in Service performer and Product seller selection, based on its eligibility settings.':
+    {
+      id: 'Muncul lagi di pilihan jasa dan penjual produk sesuai pengaturan kelayakannya.',
+      en: 'Shown again in Service performer and Product seller selection, based on its eligibility settings.',
+    },
+  'Reason is optional and will be recorded in employee history.': {
+    id: 'Opsional. Tercatat di riwayat karyawan.',
+    en: 'Optional. Recorded in employee history.',
+  },
+  'Optional reason for this status change': {
+    id: 'Alasan perubahan status (opsional)',
+    en: 'Reason for this status change (optional)',
+  },
+  'Employee data': { id: 'Data karyawan', en: 'Employee data' },
+  'Active employee': { id: 'Karyawan aktif', en: 'Active employee' },
+  'Inactive: not shown in Service performer and Product seller selection.': {
+    id: 'Nonaktif: tidak muncul di pilihan jasa dan penjual produk.',
+    en: 'Inactive: not shown in Service performer and Product seller selection.',
+  },
+  'Active position': { id: 'Jabatan aktif', en: 'Active position' },
+  'Inactive: employees in this position cannot be assigned to services.': {
+    id: 'Nonaktif: karyawan dengan jabatan ini tidak bisa ditugaskan mengerjakan jasa.',
+    en: 'Inactive: employees in this position cannot be assigned to services.',
+  },
+  'For example, Therapist': { id: 'Contoh: Terapis', en: 'For example, Therapist' },
   Position: { id: 'Jabatan', en: 'Position' },
   Positions: { id: 'Jabatan', en: 'Positions' },
   Attendance: { id: 'Absensi', en: 'Attendance' },
@@ -39,19 +87,19 @@ export const workforceCopy: Record<string, { id: string; en: string }> = {
   'Service assignment': { id: 'Penugasan jasa', en: 'Service assignment' },
   'Work eligibility': { id: 'Kelayakan kerja', en: 'Work eligibility' },
   'Eligible as Service performer': {
-    id: 'Dapat menjadi pelaksana jasa',
+    id: 'Pelaksana jasa',
     en: 'Eligible as Service performer',
   },
   'The employee can be assigned to service work when the position allows it.': {
-    id: 'Karyawan dapat ditugaskan pada jasa jika jabatannya mengizinkan.',
+    id: 'Bisa ditugaskan mengerjakan jasa jika jabatannya mengizinkan.',
     en: 'The employee can be assigned to service work when the position allows it.',
   },
   'Eligible for Product sales attribution': {
-    id: 'Dapat dicatat sebagai penjual produk',
+    id: 'Penjual produk',
     en: 'Eligible for Product sales attribution',
   },
   'The employee can be chosen as the seller of a Product in a sale.': {
-    id: 'Karyawan dapat dipilih sebagai penjual produk pada transaksi.',
+    id: 'Bisa dipilih sebagai penjual produk di transaksi.',
     en: 'The employee can be chosen as the seller of a Product in a sale.',
   },
   'Product sales': { id: 'Penjualan produk', en: 'Product sales' },
@@ -188,7 +236,7 @@ export const workforceCopy: Record<string, { id: string; en: string }> = {
   },
   'Identity & employment': { id: 'Identitas & kepegawaian', en: 'Identity & employment' },
   'Service work and Product sales attribution are set separately.': {
-    id: 'Pekerjaan jasa dan atribusi penjualan produk diatur terpisah.',
+    id: 'Pekerjaan jasa dan penjualan produk diatur terpisah.',
     en: 'Service work and Product sales attribution are set separately.',
   },
   'Shown in Operational Service performer selection.': {

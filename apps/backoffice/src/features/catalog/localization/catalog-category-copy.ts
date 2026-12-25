@@ -1,5 +1,9 @@
 export const catalogCategoryCopy: Record<string, { id: string; en: string }> = {
-  'Category information': { id: 'Informasi kategori', en: 'Category information' },
+  'Active category': { id: 'Kategori aktif', en: 'Active category' },
+  'Inactive: category is not shown in item selection.': {
+    id: 'Nonaktif: kategori tidak muncul di pilihan item.',
+    en: 'Inactive: category is not shown in item selection.',
+  },
   'Category name': { id: 'Nama kategori', en: 'Category name' },
   'Category code': { id: 'Kode kategori', en: 'Category code' },
   'For example, Beverages': { id: 'Contoh: Minuman', en: 'For example: Beverages' },
