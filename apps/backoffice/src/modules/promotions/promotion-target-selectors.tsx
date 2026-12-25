@@ -205,12 +205,14 @@ export function TargetSelector({
   selected,
   onChange,
   emptyLabel,
+  hideLabel = false,
 }: {
   label: string;
   options: PromotionReferenceOption[];
   selected: string[];
   onChange: (ids: string[]) => void;
   emptyLabel: string;
+  hideLabel?: boolean;
 }) {
   const selectedSet = new Set(selected);
   const toggle = (id: string) => {
@@ -219,7 +221,11 @@ export function TargetSelector({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium text-[var(--color-text)]">{label}</legend>
+      <legend
+        className={hideLabel ? 'sr-only' : 'mb-2 text-sm font-medium text-[var(--color-text)]'}
+      >
+        {label}
+      </legend>
       <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2">
         {options.length ? (
           options.map((option) => {

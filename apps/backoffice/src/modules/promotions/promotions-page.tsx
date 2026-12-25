@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 
 import { BackofficePage, BackofficePageHeader } from '../../app/layout/backoffice-page';
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
+import { useBusinessLocation } from '../../app/providers/business-location-context';
 import { canPerformBackofficeAction } from '../../auth/backoffice-access';
 import { useBackofficeAuth } from '../../auth/backoffice-auth-context';
 import { PromotionDialog } from './promotion-dialog';
@@ -32,6 +33,8 @@ export function PromotionsPage() {
 
   const canCreate = Boolean(session && canPerformBackofficeAction(session, 'createPromotion'));
   const canUpdate = Boolean(session && canPerformBackofficeAction(session, 'updatePromotion'));
+  // Already limited to one location without MULTI_BRANCH, so this follows the contract.
+  const multiLocation = useBusinessLocation().locations.length > 1;
   const membershipAvailable = Boolean(session?.access.capabilities.includes('MEMBERSHIP'));
 
   const promotions = useQuery({
@@ -50,18 +53,18 @@ export function PromotionsPage() {
       key: 'name',
       label: promotionCopy('name'),
       render: (row) => (
-        <div className="min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <p className="font-medium text-[var(--color-text)]">{row.name}</p>
-            {row.audience === 'MEMBERS_ONLY' ? (
-              <DBadge variant="info">{promotionCopy('audienceMembersOnly')}</DBadge>
-            ) : null}
-          </div>
-          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-            {row.mode === 'CODE' ? row.code : promotionCopy('automatic')}
-          </p>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <p className="font-medium text-[var(--color-text)]">{row.name}</p>
+          {row.audience === 'MEMBERS_ONLY' ? (
+            <DBadge variant="info">{promotionCopy('audienceMembersOnly')}</DBadge>
+          ) : null}
         </div>
       ),
+    },
+    {
+      key: 'code',
+      label: promotionCopy('code'),
+      render: (row) => (row.mode === 'CODE' ? row.code : promotionCopy('automatic')),
     },
     {
       key: 'scope',
@@ -85,21 +88,34 @@ export function PromotionsPage() {
     {
       key: 'effectiveFrom',
       label: promotionCopy('effectivity'),
-      render: (row) => {
-        const from = row.effectiveFrom
-          ? formatDate(new Date(row.effectiveFrom), { dateStyle: 'medium' })
-          : promotionCopy('immediate');
-        const until = row.effectiveUntil
-          ? formatDate(new Date(row.effectiveUntil), { dateStyle: 'medium' })
-          : promotionCopy('noEnd');
-        return `${from} → ${until}`;
-      },
+      render: (row) => (
+        <div>
+          <p>
+            {row.effectiveFrom
+              ? formatDate(new Date(row.effectiveFrom), { dateStyle: 'medium' })
+              : promotionCopy('immediate')}
+          </p>
+          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            {row.effectiveUntil
+              ? `${promotionCopy('until')} ${formatDate(new Date(row.effectiveUntil), { dateStyle: 'medium' })}`
+              : promotionCopy('noEnd')}
+          </p>
+        </div>
+      ),
     },
     {
       key: 'status',
       label: promotionCopy('status'),
       render: (row) => (
-        <DBadge variant={row.status === 'ACTIVE' ? 'success' : 'secondary'}>
+        <DBadge
+          variant={
+            row.status === 'ACTIVE'
+              ? 'success'
+              : row.status === 'SCHEDULED'
+                ? 'warning'
+                : 'secondary'
+          }
+        >
           {promotionCopy(
             row.status === 'ACTIVE'
               ? 'active'
@@ -125,7 +141,7 @@ export function PromotionsPage() {
   return (
     <BackofficePage>
       <BackofficePageHeader
-        eyebrow={promotionCopy('title')}
+        eyebrow={promotionCopy('eyebrow')}
         title={promotionCopy('title')}
         description={promotionCopy('description')}
       />
@@ -171,6 +187,7 @@ export function PromotionsPage() {
           options={referenceOptions}
           api={api}
           membershipAvailable={membershipAvailable}
+          multiLocation={multiLocation}
           onClose={() => setEditing(undefined)}
           onChanged={() => {
             void queryClient.invalidateQueries({ queryKey: keys.list });
