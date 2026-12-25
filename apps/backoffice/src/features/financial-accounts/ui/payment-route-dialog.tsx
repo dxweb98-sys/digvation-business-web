@@ -3,11 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useFormState } from '../../../shared/forms/use-form-state';
-import {
-  RecordDialogFooter,
-  RecordPanel,
-  RecordSectionLabel,
-} from '../../../shared/ui/record-dialog';
+import { RecordDialogFooter, RecordPanel } from '../../../shared/ui/record-dialog';
 import type {
   FinancialAccountsApi,
   PaymentMethod,
@@ -28,7 +24,12 @@ import {
   isPaymentRouteEditorFormValid,
   savePaymentRoute,
 } from '../model/payment-route-model';
-import { FinancialDialogTitle, PagedSelect, useApiErrorToast } from './financial-accounts-shared';
+import {
+  FinancialDialogTitle,
+  PagedSelect,
+  useApiErrorToast,
+  FinancialSectionTitle,
+} from './financial-accounts-shared';
 
 const OPTION_PAGE_SIZE = 20;
 
@@ -123,8 +124,8 @@ export function PaymentRouteDialog({
     >
       <div className="space-y-4">
         <RecordPanel ariaLabel={copy('Route')}>
-          <RecordSectionLabel>{copy('Route')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <FinancialSectionTitle>{copy('Route')}</FinancialSectionTitle>
+          <div className="mt-4 space-y-3">
             {route ? (
               <DInput
                 label={copy('Selling location')}
@@ -172,8 +173,8 @@ export function PaymentRouteDialog({
         </RecordPanel>
 
         <RecordPanel ariaLabel={copy('Settlement destination')}>
-          <RecordSectionLabel>{copy('Settlement destination')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <FinancialSectionTitle>{copy('Settlement destination')}</FinancialSectionTitle>
+          <div className="mt-4 space-y-3">
             <PagedSelect
               label={copy('Financial account')}
               value={financialAccountId}

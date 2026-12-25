@@ -1,15 +1,11 @@
 import { DButton, DDialog } from '@digvation/ui';
-import { Building2, CalendarClock, Coins, Hash, Landmark, Pencil, UserRound } from 'lucide-react';
+import { Building2, Coins, Hash, Landmark, Pencil, UserRound } from 'lucide-react';
 
-import { RecordInfoTile, RecordPanel, RecordSectionLabel } from '../../../shared/ui/record-dialog';
+import { RecordInfoTile, RecordPanel } from '../../../shared/ui/record-dialog';
 import type { FinancialAccount } from '../api/financial-accounts-api';
 import { useFinancialAccountsLocalization } from '../localization/use-financial-accounts-localization';
-import {
-  ACCOUNT_TYPE_LABELS,
-  accountDestinationSummary,
-  destinationFieldCopy,
-} from '../model/financial-account-model';
-import { CodeChip, FinancialDialogTitle, RecordStatusBadge } from './financial-accounts-shared';
+import { ACCOUNT_TYPE_LABELS, destinationFieldCopy } from '../model/financial-account-model';
+import { FinancialSectionTitle } from './financial-accounts-shared';
 
 export function FinancialAccountDetailDialog({
   account,
@@ -22,7 +18,7 @@ export function FinancialAccountDetailDialog({
   onClose: () => void;
   onEdit: (account: FinancialAccount) => void;
 }) {
-  const { copy, formatDate } = useFinancialAccountsLocalization();
+  const { copy } = useFinancialAccountsLocalization();
   if (!account) return null;
   const destination = destinationFieldCopy(account.type);
   const typeLabel = copy(ACCOUNT_TYPE_LABELS[account.type]);
@@ -33,7 +29,7 @@ export function FinancialAccountDetailDialog({
       open
       onClose={onClose}
       size="lg"
-      title={<FinancialDialogTitle title={copy('Financial account details')} />}
+      title={copy('Financial account details')}
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={onClose}>
@@ -49,27 +45,13 @@ export function FinancialAccountDetailDialog({
     >
       <div className="space-y-4">
         <RecordPanel>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="break-words text-xl font-semibold tracking-tight text-[var(--color-text)]">
-              {account.name}
-            </h2>
-            <RecordStatusBadge status={account.status} />
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
-            <CodeChip code={account.code} />
-            <span aria-hidden="true">•</span>
-            <span className="font-medium text-[var(--color-brand)]">{typeLabel}</span>
-            <span aria-hidden="true">•</span>
-            <span>{account.currency}</span>
-          </div>
-          <p className="mt-3 text-sm text-[var(--color-text-muted)]">
-            {accountDestinationSummary(account) ?? copy('On-site cash')}
-          </p>
-        </RecordPanel>
-
-        <RecordPanel>
-          <RecordSectionLabel>{copy('Account information')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <FinancialSectionTitle>{copy('Account information')}</FinancialSectionTitle>
+          <div className="mt-4 space-y-3">
+            <RecordInfoTile
+              label={copy('Account name')}
+              icon={<Building2 className={iconClass} aria-hidden="true" />}
+              value={account.name}
+            />
             <RecordInfoTile
               label={copy('Account code')}
               icon={<Hash className={iconClass} aria-hidden="true" />}
@@ -86,23 +68,15 @@ export function FinancialAccountDetailDialog({
               icon={<Coins className={iconClass} aria-hidden="true" />}
               value={account.currency}
             />
-            <RecordInfoTile
-              label={copy('Updated')}
-              icon={<CalendarClock className={iconClass} aria-hidden="true" />}
-              value={formatDate(new Date(account.updatedAt), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            />
           </div>
         </RecordPanel>
 
         <RecordPanel>
-          <RecordSectionLabel>
+          <FinancialSectionTitle>
             {copy(destination ? destination.section : 'Destination details')}
-          </RecordSectionLabel>
+          </FinancialSectionTitle>
           {destination ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 space-y-3">
               <RecordInfoTile
                 label={copy(destination.institution)}
                 icon={<Building2 className={iconClass} aria-hidden="true" />}
@@ -118,7 +92,6 @@ export function FinancialAccountDetailDialog({
                 label={copy(destination.holder)}
                 icon={<UserRound className={iconClass} aria-hidden="true" />}
                 value={account.accountHolderName}
-                className="sm:col-span-2"
               />
             </div>
           ) : (

@@ -10,25 +10,18 @@ import {
   DSkeleton,
   type TableColumn,
 } from '@digvation/ui';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, RotateCcw } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { RotateCcw } from 'lucide-react';
 
-import { AnalyticsKpiCard } from '../../../components/analytics/analytics-kpi-card';
 import { useFormState } from '../../../shared/forms/use-form-state';
 import { useListQuery } from '../../../shared/query/use-list-query';
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
-import { RecordPanel } from '../../../shared/ui/record-dialog';
 import type {
   FinancialAccount,
   FinancialAccountsApi,
   FinancialAccountStatementMovement,
 } from '../api/financial-accounts-api';
 import { useFinancialAccountsLocalization } from '../localization/use-financial-accounts-localization';
-import {
-  ACCOUNT_TYPE_LABELS,
-  accountDestinationSummary,
-  EMPTY_VALUE,
-} from '../model/financial-account-model';
+import { ACCOUNT_TYPE_LABELS, EMPTY_VALUE } from '../model/financial-account-model';
 import {
   EMPTY_STATEMENT_FILTERS,
   hasStatementFilters,
@@ -37,7 +30,7 @@ import {
   toStatementFilterQuery,
   type StatementFilterState,
 } from '../model/financial-account-statement-filters';
-import { CodeChip, FinancialDialogTitle, RecordStatusBadge } from './financial-accounts-shared';
+import { FinancialDialogTitle } from './financial-accounts-shared';
 
 /**
  * Recorded movements of one Financial Account. Statement data is requested only while this
@@ -151,26 +144,11 @@ export function FinancialAccountStatementDialog({
       }
     >
       <div className="space-y-5">
-        <RecordPanel flat ariaLabel={copy('Account')}>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="wrap-break-word text-xl font-semibold tracking-tight text-(--color-text)">
-              {account.name}
-            </h2>
-            <RecordStatusBadge status={account.status} />
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--color-text-muted)">
-            <CodeChip code={account.code} />
-            <span aria-hidden="true">•</span>
-            <span className="font-medium text-(--color-brand)">
-              {copy(ACCOUNT_TYPE_LABELS[account.type])}
-            </span>
-            <span aria-hidden="true">•</span>
-            <span>{account.currency}</span>
-          </div>
-          <p className="mt-3 text-sm text-(--color-text-muted)">
-            {accountDestinationSummary(account) ?? copy('On-site cash')}
-          </p>
-        </RecordPanel>
+        <p className="text-sm text-(--color-text-muted)">
+          {[account.name, account.code, copy(ACCOUNT_TYPE_LABELS[account.type]), account.currency]
+            .filter(Boolean)
+            .join(' - ')}
+        </p>
 
         {statement.isError ? (
           <DConnectionError
@@ -182,42 +160,21 @@ export function FinancialAccountStatementDialog({
         ) : (
           <section aria-label={copy('Summary')} className="space-y-2">
             {data ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <AnalyticsKpiCard
-                  flat
-                  label={copy('Money in')}
-                  value={money(data.totalIncoming)}
-                  icon={<KpiIcon tone="success" icon={<ArrowDownLeft className="size-4" />} />}
+              <dl className="grid grid-cols-3 divide-x divide-(--color-border) rounded-xl border border-(--color-border)">
+                <SummaryFigure label={copy('Money in')} value={money(data.totalIncoming)} />
+                <SummaryFigure label={copy('Money out')} value={money(data.totalOutgoing)} />
+                <SummaryFigure
+                  label={copy('Movement difference')}
+                  value={money(subtractDecimalStrings(data.totalIncoming, data.totalOutgoing))}
+                  emphasis
                 />
-                <AnalyticsKpiCard
-                  flat
-                  label={copy('Money out')}
-                  value={money(data.totalOutgoing)}
-                  icon={<KpiIcon tone="danger" icon={<ArrowUpRight className="size-4" />} />}
-                />
-                <div className="col-span-2 sm:col-span-1">
-                  <AnalyticsKpiCard
-                    flat
-                    label={copy('Movement difference')}
-                    value={money(subtractDecimalStrings(data.totalIncoming, data.totalOutgoing))}
-                    icon={<KpiIcon tone="brand" icon={<ArrowLeftRight className="size-4" />} />}
-                  />
-                </div>
-              </div>
+              </dl>
             ) : (
-              <div
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3"
-                role="status"
-                aria-label={copy('Loading summary...')}
-              >
-                <DSkeleton height={108} rounded="lg" />
-                <DSkeleton height={108} rounded="lg" />
-                <div className="col-span-2 sm:col-span-1">
-                  <DSkeleton height={108} rounded="lg" />
-                </div>
+              <div role="status" aria-label={copy('Loading summary...')}>
+                <DSkeleton height={74} rounded="lg" />
               </div>
             )}
-            <p className="text-xs leading-5 text-(--color-text-muted) sm:text-right">
+            <p className="text-xs leading-5 text-(--color-text-muted) ">
               {copy(
                 'Money in minus money out recorded in the system. This is not the current account balance.',
               )}
@@ -322,19 +279,25 @@ export function FinancialAccountStatementDialog({
   );
 }
 
-const KPI_TONES = {
-  success: 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
-  danger: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
-  brand: 'bg-[var(--color-accent-sky)] text-[var(--color-brand)]',
-};
-
-function KpiIcon({ tone, icon }: { tone: keyof typeof KPI_TONES; icon: ReactNode }) {
+function SummaryFigure({
+  label,
+  value,
+  emphasis = false,
+}: {
+  label: string;
+  value: string;
+  emphasis?: boolean;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      className={`flex size-8 items-center justify-center rounded-lg ${KPI_TONES[tone]}`}
-    >
-      {icon}
-    </span>
+    <div className="px-5 py-4">
+      <dt className="text-xs text-(--color-text-muted)">{label}</dt>
+      <dd
+        className={`mt-1 text-xl font-bold tabular-nums ${
+          emphasis ? 'text-(--color-brand)' : 'text-(--color-text)'
+        }`}
+      >
+        {value}
+      </dd>
+    </div>
   );
 }
