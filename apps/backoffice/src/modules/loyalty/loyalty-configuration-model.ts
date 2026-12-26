@@ -131,7 +131,7 @@ function formatAmount(value: bigint | string, currency: string, locale: string):
     maximumFractionDigits: 0,
   })
     .format(number)
-    .replace(/[\u00a0\u202f]/g, '');
+    .replace(/[\u00a0\u202f]/g, ' ');
 }
 
 /**
@@ -145,18 +145,21 @@ export function transactionEarningExample(input: {
   locale?: string;
   /** Localized word for points, e.g. "poin". */
   pointsWord?: string;
-}): { rule: string; multiple: string | null } | null {
+}): { rule: string; sample: { amount: string; points: string } | null } | null {
   const amount = input.amountPerStep.trim();
   const points = input.pointsPerStep.trim();
   if (!POSITIVE_DECIMAL.test(amount) || !POSITIVE_INTEGER.test(points)) return null;
   const locale = input.locale ?? 'id-ID';
   const pointsWord = input.pointsWord ?? 'poin';
   const rule = `${formatAmount(amount, input.currency, locale)} → ${points} ${pointsWord}`;
-  if (!/^\d+$/.test(amount)) return { rule, multiple: null };
-  const doubledAmount = BigInt(amount) * 2n;
-  const doubledPoints = BigInt(points) * 2n;
+  if (!/^\d+$/.test(amount) || BigInt(amount) % 2n !== 0n) return { rule, sample: null };
+  // Three full steps and half a step: shows that the remainder earns nothing.
+  const sampleAmount = BigInt(amount) * 3n + BigInt(amount) / 2n;
   return {
     rule,
-    multiple: `${formatAmount(doubledAmount, input.currency, locale)} → ${doubledPoints} ${pointsWord}`,
+    sample: {
+      amount: formatAmount(sampleAmount, input.currency, locale),
+      points: String(BigInt(points) * 3n),
+    },
   };
 }

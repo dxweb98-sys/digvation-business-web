@@ -6,7 +6,7 @@ import {
   useToast,
   type TableColumn,
 } from '@digvation/ui';
-import { CircleOff, MapPinPlus, Pencil } from 'lucide-react';
+import { CircleCheck, CircleOff, MapPinPlus, Pencil } from 'lucide-react';
 import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
@@ -14,7 +14,7 @@ import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
 import type { BusinessSettingsApi, SellingLocation } from '../api/business-settings-api';
 import { useBusinessLocalization } from '../localization/use-business-localization';
 import { BusinessLocationDialog } from './business-location-dialog';
-import { BusinessListHeading } from './business-section-layout';
+import { RecordEmptyState } from '../../../shared/ui/record-dialog';
 
 export function BusinessLocationsSection({
   items,
@@ -71,6 +71,21 @@ export function BusinessLocationsSection({
     },
   ];
 
+  const activate = async (item: SellingLocation) => {
+    try {
+      await api.updateLocation(item, { status: 'ACTIVE' });
+      onChanged();
+      showToast({ variant: 'success', title: copy('Selling location activated.') });
+    } catch (error) {
+      if (!isSessionExpiredError(error))
+        showToast({
+          variant: 'danger',
+          title: normalizeBackofficeApiError(error, copy('Could not save selling location.'))
+            .safeMessage,
+        });
+    }
+  };
+
   const deactivate = async () => {
     if (!deactivating) return;
     try {
@@ -90,18 +105,17 @@ export function BusinessLocationsSection({
 
   return (
     <section aria-label={copy('Selling locations')} className="space-y-3">
-      <BusinessListHeading
-        title={copy('Selling locations')}
-        description={copy(
-          'Branches where sales take place. Deactivated locations stay in history.',
-        )}
-      />
       <DDataTable
         columns={columns}
         data={items}
         loading={loading}
         rowKey="id"
-        emptyMessage={copy('No selling locations have been created yet.')}
+        emptyMessage={
+          <RecordEmptyState
+            title={copy('No locations yet')}
+            description={copy('Add the first location with the Add location button.')}
+          />
+        }
         headerActions={
           canCreate ? (
             <DButton leftIcon={<MapPinPlus className="size-4" />} onClick={() => setEditing(null)}>
@@ -116,6 +130,12 @@ export function BusinessLocationsSection({
                   label: copy('Edit selling location'),
                   icon: <Pencil className="size-4" />,
                   onClick: (item) => setEditing(item),
+                },
+                {
+                  label: copy('Activate selling location'),
+                  icon: <CircleCheck className="size-4" />,
+                  onClick: (item) => void activate(item),
+                  show: (item) => item.status !== 'ACTIVE',
                 },
                 {
                   label: copy('Deactivate selling location'),
@@ -143,9 +163,18 @@ export function BusinessLocationsSection({
         onClose={() => setDeactivating(null)}
         onConfirm={() => void deactivate()}
         title={copy('Deactivate selling location?')}
-        message={copy(
-          'This location remains in historical records but cannot be used for new operations.',
-        )}
+        message={
+          <>
+            <span className="block font-semibold text-(--color-text)">
+              {deactivating?.name} {copy('will be deactivated')}
+            </span>
+            <span className="mt-1 block">
+              {copy(
+                'It stays in transaction history but cannot be used for new operations. You can activate it again at any time.',
+              )}
+            </span>
+          </>
+        }
         confirmLabel={copy('Deactivate')}
         variant="danger"
       />

@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import type { BusinessSettingsApi, NumberingPreference } from '../api/business-settings-api';
 import { useBusinessLocalization } from '../localization/use-business-localization';
-import { NAMESPACE_LABELS } from '../model/business-numbering';
+import { NAMESPACE_LABELS, formatNumberingSerial } from '../model/business-numbering';
 import { BusinessNumberingDialog } from './business-numbering-dialog';
-import { BusinessListHeading } from './business-section-layout';
+import { RecordEmptyState } from '../../../shared/ui/record-dialog';
 
 export function BusinessNumberingSection({
   preferences,
@@ -41,36 +41,37 @@ export function BusinessNumberingSection({
     {
       key: 'prefix',
       label: copy('Prefix'),
-      render: (item) => <span className="font-mono text-sm">{item.prefix}</span>,
+      render: (item) => <span className="text-sm">{item.prefix}</span>,
     },
     {
       key: 'padding',
       label: copy('Padding'),
-      align: 'right',
       render: (item) => <span className="tabular-nums">{item.padding}</span>,
     },
     {
       key: 'currentSequence',
       label: copy('Current sequence'),
-      align: 'right',
-      render: (item) => <span className="font-mono tabular-nums">{item.currentSequence}</span>,
+      render: (item) => (
+        <span className="tabular-nums">
+          {formatNumberingSerial(item.currentSequence, item.padding)}
+        </span>
+      ),
     },
   ];
 
   return (
     <section aria-label={copy('Automatic numbering')} className="space-y-3">
-      <BusinessListHeading
-        title={copy('Automatic numbering')}
-        description={copy(
-          'Used when a code is left empty. Changes apply to future codes only; existing codes and the current number never change.',
-        )}
-      />
       <DDataTable
         columns={columns}
         data={visible}
         loading={loading}
         rowKey="namespace"
-        emptyMessage={copy('No automatic numbering is applicable to the enabled features.')}
+        emptyMessage={
+          <RecordEmptyState
+            title={copy('No automatic numbering yet')}
+            description={copy('No numbering applies to the enabled features.')}
+          />
+        }
         actions={
           canUpdate
             ? [

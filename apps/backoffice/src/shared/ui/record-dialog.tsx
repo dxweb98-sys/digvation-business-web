@@ -1,4 +1,5 @@
 import { DButton } from '@digvation/ui';
+import { SquarePen } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
@@ -204,5 +205,89 @@ export function RecordInfoTile({
         <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{hint}</p>
       ) : null}
     </div>
+  );
+}
+
+/** Card with a quiet header strip: bold title on the left, an optional action on the right. */
+export function RecordCard({
+  title,
+  trailing,
+  children,
+}: {
+  title: string;
+  trailing?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+    >
+      <div className="flex min-h-14 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-5 py-2.5">
+        <h3 className="text-sm font-semibold text-[var(--color-text)]">{title}</h3>
+        {trailing}
+      </div>
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
+/** A small label over its value, for summary grids. */
+export function RecordFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-[var(--color-text-muted)]">{label}</dt>
+      <dd className="mt-1 text-sm font-semibold text-[var(--color-text)]">{children}</dd>
+    </div>
+  );
+}
+
+/** Blue result box of a form: the rule in one line, an example, then a quiet note. */
+export function RecordCallout({
+  rule,
+  example,
+  note,
+}: {
+  rule: string;
+  example?: string | null | undefined;
+  note: string;
+}) {
+  return (
+    <div
+      role="note"
+      className="rounded-xl border border-[#CFE0FD] bg-[#F5F8FF] px-4 py-3.5 text-[var(--color-text)]"
+    >
+      <p className="text-lg font-bold text-[#1D4ED8]">{rule}</p>
+      {example ? <p className="mt-1.5 text-sm font-medium">{example}</p> : null}
+      <p
+        className={`text-xs leading-5 text-[var(--color-text-muted)] ${example ? 'mt-2.5 border-t border-[#CFE0FD] pt-2.5' : 'mt-2'}`}
+      >
+        {note}
+      </p>
+    </div>
+  );
+}
+
+/** Centered empty state of a list page: what is missing, then what to do about it. */
+export function RecordEmptyState({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="py-10 text-center">
+      <p className="text-sm font-semibold text-(--color-text)">{title}</p>
+      <p className="mt-1 text-sm text-(--color-text-muted)">{description}</p>
+    </div>
+  );
+}
+
+/** The blue-tinted edit action of a summary card: "Ubah pajak", "Ubah informasi". */
+export function RecordEditButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#B9CEF7] bg-[#EAF1FF] px-3.5 text-[13px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DCE8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand)"
+    >
+      <SquarePen className="size-4" aria-hidden="true" />
+      {label}
+    </button>
   );
 }

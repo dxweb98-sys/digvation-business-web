@@ -97,8 +97,8 @@ describe('Product commission configuration', () => {
       ],
     });
     expect(await screen.findAllByText('Shampoo Premium')).toBeTruthy();
-    expect(screen.getAllByText('Rp5.000 / item').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Rp7.500 / item').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Rp 5.000').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Rp 7.500').length).toBeGreaterThan(0);
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
@@ -217,10 +217,10 @@ describe('Product commission configuration', () => {
 
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText('Hentikan komisi?')).toBeTruthy();
-    expect(dialog.getByText('SHAMPOO')).toBeTruthy();
+    expect(dialog.getByText('Hentikan komisi Shampoo Premium?')).toBeTruthy();
     expect(
       dialog.getByText(
-        'Produk ini tidak memberi komisi pada transaksi berikutnya. Komisi dari transaksi sebelumnya tetap tersimpan.',
+        'Produk ini tidak memberi komisi pada transaksi berikutnya. Komisi dari transaksi sebelumnya tetap tercatat.',
       ),
     ).toBeTruthy();
     expect(dialog.queryByText(/Hapus|dihapus/)).toBeNull();
@@ -239,8 +239,8 @@ describe('Product commission configuration', () => {
     fireEvent.click((await screen.findAllByText('Ubah nominal')).at(-1)!);
 
     const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('Ubah komisi produk')).toBeTruthy();
-    expect(dialog.getByText('Shampoo Premium')).toBeTruthy();
+    expect(dialog.getByText('Ubah nominal komisi')).toBeTruthy();
+    expect(dialog.getByText(/Shampoo Premium/)).toBeTruthy();
     expect(dialog.queryByRole('combobox')).toBeNull();
     fireEvent.change(dialog.getByLabelText(/Komisi per item/), { target: { value: '6000' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));

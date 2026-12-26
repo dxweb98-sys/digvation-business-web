@@ -1726,31 +1726,31 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
   'Commission product': { id: 'Produk komisi', en: 'Commission product' },
   'Earn points while using points': {
     id: 'Tetap dapat poin saat memakai poin',
-    en: 'Earn points while using points',
+    en: 'Still earn points when using points',
   },
   'Earns points': { id: 'Dapat poin', en: 'Earns points' },
-  'Edit product commission': { id: 'Ubah komisi produk', en: 'Edit product commission' },
+  'Edit product commission': { id: 'Ubah nominal komisi', en: 'Change commission amount' },
   Every: { id: 'Setiap', en: 'Every' },
   Example: { id: 'Contoh', en: 'Example' },
   'Full steps only; the remainder is not counted. The transaction amount is counted before tax and point redemption, after promotions and discounts.':
     {
-      id: 'Hanya kelipatan penuh; sisa nominal tidak dihitung. Nilai transaksi dihitung sebelum pajak dan penukaran poin, setelah promo dan diskon.',
-      en: 'Full steps only; the remainder is not counted. The transaction amount is counted before tax and point redemption, after promotions and discounts.',
+      id: 'Hanya kelipatan penuh; sisanya tidak dihitung. Total dihitung sebelum pajak dan penukaran poin, setelah promo dan diskon.',
+      en: 'Full steps only; the remainder is not counted. The total is counted before tax and point redemption, after promotions and discounts.',
     },
-  'How points are earned': { id: 'Cara mendapatkan poin', en: 'How points are earned' },
+  'How points are earned': { id: 'Cara poin didapat', en: 'How points are earned' },
   'In {currency}. Every full multiple of this amount earns points.': {
     id: 'Dalam {currency}. Setiap kelipatan penuh nominal ini menghasilkan poin.',
     en: 'In {currency}. Every full multiple of this amount earns points.',
   },
   'Item point rules are still set in Catalog and do not change when you switch methods.': {
-    id: 'Aturan poin tiap item tetap diatur di Katalog dan tidak berubah saat Anda berpindah cara.',
+    id: 'Aturan poin per item tetap diatur di Katalog dan tidak berubah saat metode diganti.',
     en: 'Item point rules are still set in Catalog and do not change when you switch methods.',
   },
   'Item point rules stay saved in Catalog but are not used while this method is active.': {
-    id: 'Aturan poin per item tetap tersimpan di Katalog, tetapi tidak dipakai selama cara ini aktif.',
+    id: 'Aturan poin per item tetap tersimpan di Katalog, tetapi tidak dipakai selama metode ini aktif.',
     en: 'Item point rules stay saved in Catalog but are not used while this method is active.',
   },
-  'No new points': { id: 'Tidak dapat poin baru', en: 'No new points' },
+  'No new points': { id: 'Tidak mendapat poin baru', en: 'No new points' },
   'No points': { id: 'Tidak dapat poin', en: 'No points' },
   'No points unless an item has its own rule': {
     id: 'Tidak dapat poin kecuali item punya aturan sendiri',
@@ -1765,8 +1765,8 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     en: 'Off: a transaction that uses points earns no new points.',
   },
   'On: redeeming points does not stop the transaction from earning new points.': {
-    id: 'Aktif: menukarkan poin tidak menghalangi transaksi mendapat poin baru.',
-    en: 'On: redeeming points does not stop the transaction from earning new points.',
+    id: 'Aktif: memakai poin tidak menghentikan transaksi mendapat poin baru.',
+    en: 'On: using points does not stop the transaction from earning new points.',
   },
   point: { id: 'poin', en: 'point' },
   'Point earning example': { id: 'Contoh perolehan poin', en: 'Point earning example' },
@@ -1787,10 +1787,10 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     en: 'Points earned for every full step.',
   },
   'Points for every unit of a product or service.': {
-    id: 'Jumlah poin untuk setiap unit produk atau jasa.',
+    id: 'Poin untuk setiap unit produk atau jasa.',
     en: 'Points for every unit of a product or service.',
   },
-  'Points per step': { id: 'Poin per langkah', en: 'Points per step' },
+  'Points per step': { id: 'Poin per kelipatan', en: 'Points per step' },
   'Points per transaction': { id: 'Perolehan poin per transaksi', en: 'Points per transaction' },
   'Points per unit': { id: 'Poin per unit', en: 'Points per unit' },
   'Product commission': { id: 'Komisi produk', en: 'Product commission' },
@@ -1814,7 +1814,7 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     },
   'Search products': { id: 'Cari produk', en: 'Search products' },
   'Standard point earning': { id: 'Perolehan poin standar', en: 'Standard point earning' },
-  'Still earns points': { id: 'Tetap dapat poin', en: 'Still earns points' },
+  'Still earns points': { id: 'Tetap mendapat poin', en: 'Still earns points' },
   'Stop commission': { id: 'Hentikan komisi', en: 'Stop commission' },
   'Stop commission?': { id: 'Hentikan komisi?', en: 'Stop commission?' },
   'The value of a point when it is redeemed in a transaction. Separate from how points are earned.':
@@ -1828,11 +1828,11 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
   },
   'This product gives no commission on later transactions. Commissions from earlier transactions stay recorded.':
     {
-      id: 'Produk ini tidak memberi komisi pada transaksi berikutnya. Komisi dari transaksi sebelumnya tetap tersimpan.',
+      id: 'Produk ini tidak memberi komisi pada transaksi berikutnya. Komisi dari transaksi sebelumnya tetap tercatat.',
       en: 'This product gives no commission on later transactions. Commissions from earlier transactions stay recorded.',
     },
   'Transaction amount per step': {
-    id: 'Nominal transaksi per langkah',
+    id: 'Nilai per kelipatan',
     en: 'Transaction amount per step',
   },
   unit: { id: 'unit', en: 'unit' },
@@ -1846,13 +1846,13 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
   },
   'Per item': { id: 'Per item', en: 'Per item' },
   'Points are counted for every product or service by its points-per-unit rule.': {
-    id: 'Poin dihitung dari setiap produk atau jasa sesuai aturan poin per unit.',
-    en: 'Points are counted for every product or service by its points-per-unit rule.',
+    id: 'Poin dihitung tiap produk atau jasa.',
+    en: 'Points are counted for each product or service.',
   },
-  'By transaction total': { id: 'Berdasarkan total transaksi', en: 'By transaction total' },
+  'By transaction total': { id: 'Dari total transaksi', en: 'From transaction total' },
   'Points are counted from the transaction total, for every full step amount.': {
-    id: 'Poin dihitung dari total transaksi, untuk setiap kelipatan nominal tertentu.',
-    en: 'Points are counted from the transaction total, for every full step amount.',
+    id: 'Poin dihitung dari total, tiap kelipatan penuh.',
+    en: 'Points are counted from the total, for every full step.',
   },
   'Enter the point value.': { id: 'Isi nilai poin.', en: 'Enter the point value.' },
   'Enter an amount greater than 0.': {
@@ -1869,4 +1869,50 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     en: 'Enter an amount greater than 0, with up to 4 decimal places.',
   },
   'Back to dashboard': { id: 'Kembali ke dasbor', en: 'Back to dashboard' },
+  'Loyalty points': { id: 'Poin loyalitas', en: 'Loyalty points' },
+  'Point redemption': { id: 'Penukaran poin', en: 'Point redemption' },
+  'Earning points': { id: 'Perolehan poin', en: 'Earning points' },
+  'When points are used': { id: 'Saat poin dipakai', en: 'When points are used' },
+  'The rupiah value of 1 point when redeemed.': {
+    id: 'Nilai rupiah untuk 1 poin saat ditukar.',
+    en: 'The rupiah value of 1 point when redeemed.',
+  },
+  'From transaction value': { id: 'Dari nilai transaksi', en: 'From transaction value' },
+  'Default earning': { id: 'Perolehan standar', en: 'Default earning' },
+  'Gets points': { id: 'Mendapat poin', en: 'Gets points' },
+  'Gets no points': { id: 'Tidak mendapat poin', en: 'Gets no points' },
+  'In rupiah.': { id: 'Dalam Rupiah.', en: 'In rupiah.' },
+  'Points for every full step.': {
+    id: 'Poin untuk tiap kelipatan penuh.',
+    en: 'Points for every full step.',
+  },
+  transaction: { id: 'transaksi', en: 'transaction' },
+  earns: { id: 'mendapat', en: 'earns' },
+  'Choose a product': { id: 'Pilih produk', en: 'Choose a product' },
+  'Only active products that have no commission yet.': {
+    id: 'Hanya produk aktif yang belum punya komisi.',
+    en: 'Only active products that have no commission yet.',
+  },
+  'Paid for every item sold.': {
+    id: 'Dibayarkan untuk setiap item yang terjual.',
+    en: 'Paid for every item sold.',
+  },
+  'per item sold': { id: 'per item terjual', en: 'per item sold' },
+  'items sold earn a commission of': {
+    id: 'item terjual menghasilkan komisi',
+    en: 'items sold earn a commission of',
+  },
+  'Applies to later transactions. Commission from earlier transactions does not change.': {
+    id: 'Berlaku untuk transaksi berikutnya. Komisi dari transaksi sebelumnya tidak berubah.',
+    en: 'Applies to later transactions. Commission from earlier transactions does not change.',
+  },
+  Commission: { id: 'Komisi', en: 'Commission' },
+  'No products with commission yet': {
+    id: 'Belum ada produk dengan komisi',
+    en: 'No products with commission yet',
+  },
+  'Add a product to give commission for every item sold.': {
+    id: 'Tambahkan produk untuk memberi komisi per item yang terjual.',
+    en: 'Add a product to give commission for every item sold.',
+  },
 };

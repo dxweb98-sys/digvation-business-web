@@ -1,1 +1,1 @@
-export { BusinessPage } from './ui/business-page';
+export { BusinessPage, type BusinessView } from './ui/business-page';

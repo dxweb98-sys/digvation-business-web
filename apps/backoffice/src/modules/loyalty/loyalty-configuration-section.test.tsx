@@ -40,8 +40,10 @@ const openDialog = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Ubah pengaturan' }));
   return within(await screen.findByRole('dialog', { name: 'Pengaturan poin' }));
 };
-const modeRadio = (dialog: ReturnType<typeof within>, name: string | RegExp) =>
-  dialog.getByRole('radio', { name }) as HTMLInputElement;
+const chooseMode = (dialog: ReturnType<typeof within>, name: string) => {
+  fireEvent.click(dialog.getByLabelText('Cara poin didapat'));
+  fireEvent.click(screen.getByRole('option', { name }));
+};
 const save = (dialog: ReturnType<typeof within>) =>
   dialog.getByRole('button', { name: 'Simpan' }) as HTMLButtonElement;
 
@@ -53,16 +55,16 @@ describe('Loyalty configuration: summary', () => {
     expect(screen.getByText('Perolehan poin standar')).toBeTruthy();
     expect(screen.getByText('2 poin / unit')).toBeTruthy();
     expect(screen.getByText('Saat transaksi memakai poin')).toBeTruthy();
-    expect(screen.getByText('Tidak dapat poin baru')).toBeTruthy();
+    expect(screen.getByText('Tidak mendapat poin baru')).toBeTruthy();
     expect(screen.getByText('Nilai penukaran poin')).toBeTruthy();
-    expect(screen.getByText('1 poin = Rp1.000')).toBeTruthy();
+    expect(screen.getByText('1 poin = Rp 1.000')).toBeTruthy();
     expect(screen.queryByText(/\.0000|IDR/)).toBeNull();
   });
 
   it('keeps a meaningful fraction of the point value instead of rounding it away', async () => {
     renderSection({ ...perItem, pointValue: '0.5000' });
 
-    expect(await screen.findByText('1 poin = Rp0,5')).toBeTruthy();
+    expect(await screen.findByText('1 poin = Rp 0,5')).toBeTruthy();
   });
 
   it('marks an unset point value quietly instead of showing a fake amount', async () => {
@@ -81,9 +83,9 @@ describe('Loyalty configuration: summary', () => {
       earnWhileRedeemingPolicy: 'EARN_WHEN_REDEEMING',
     });
 
-    expect(await screen.findByText('Berdasarkan total transaksi')).toBeTruthy();
-    expect(screen.getByText('Setiap Rp200.000 → 1 poin')).toBeTruthy();
-    expect(screen.getByText('Tetap dapat poin')).toBeTruthy();
+    expect(await screen.findByText('Dari nilai transaksi')).toBeTruthy();
+    expect(screen.getByText('Rp 200.000 = 1 poin')).toBeTruthy();
+    expect(screen.getByText('Tetap mendapat poin')).toBeTruthy();
   });
 
   it('offers no edit action without the configure permission', async () => {
@@ -99,45 +101,44 @@ describe('Loyalty configuration: dialog', () => {
     renderSection();
     const dialog = await openDialog();
 
-    expect(modeRadio(dialog, /Per item/).checked).toBe(true);
-    expect(modeRadio(dialog, /Berdasarkan total transaksi/).checked).toBe(false);
+    expect(dialog.getByLabelText('Cara poin didapat').textContent).toContain('Per item');
     expect((dialog.getByLabelText('Poin per unit') as HTMLInputElement).value).toBe('2');
-    expect(dialog.getByText('Perolehan poin standar')).toBeTruthy();
-    expect(dialog.queryByLabelText('Nominal transaksi per langkah')).toBeNull();
-    expect(dialog.queryByLabelText('Poin per langkah')).toBeNull();
+    expect(dialog.getByText('Perolehan standar')).toBeTruthy();
+    expect(dialog.queryByLabelText(/Nilai per kelipatan/)).toBeNull();
+    expect(dialog.queryByLabelText('Poin per kelipatan')).toBeNull();
   });
 
   it('shows only the transaction fields and a readable example when Total Transaksi is chosen', async () => {
     renderSection();
     const dialog = await openDialog();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
-    fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
+    chooseMode(dialog, 'Dari total transaksi');
+    fireEvent.change(dialog.getByLabelText(/Nilai per kelipatan/), {
       target: { value: '200000' },
     });
-    fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1' } });
+    fireEvent.change(dialog.getByLabelText('Poin per kelipatan'), { target: { value: '1' } });
 
     expect(dialog.queryByLabelText('Poin per unit')).toBeNull();
-    expect(dialog.queryByText('Perolehan poin standar')).toBeNull();
-    expect(dialog.getByText('Setiap Rp200.000 → 1 poin')).toBeTruthy();
-    expect(dialog.getByText('Contoh: Rp400.000 → 2 poin')).toBeTruthy();
+    expect(dialog.queryByText('Perolehan standar')).toBeNull();
+    expect(dialog.getByText('Setiap Rp 200.000 → 1 poin')).toBeTruthy();
+    expect(dialog.getByText('Contoh: transaksi Rp 700.000 mendapat 3 poin')).toBeTruthy();
   });
 
   it('blocks saving a non-positive amount or a non-integer points step', async () => {
     renderSection();
     const dialog = await openDialog();
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
+    chooseMode(dialog, 'Dari total transaksi');
 
     expect(save(dialog).disabled).toBe(true);
-    fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1.5' } });
-    fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
+    fireEvent.change(dialog.getByLabelText('Poin per kelipatan'), { target: { value: '1.5' } });
+    fireEvent.change(dialog.getByLabelText(/Nilai per kelipatan/), {
       target: { value: '0' },
     });
     expect(save(dialog).disabled).toBe(true);
     expect(dialog.getByText('Isi angka bulat lebih dari 0.')).toBeTruthy();
 
-    fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1' } });
-    fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
+    fireEvent.change(dialog.getByLabelText('Poin per kelipatan'), { target: { value: '1' } });
+    fireEvent.change(dialog.getByLabelText(/Nilai per kelipatan/), {
       target: { value: '200000' },
     });
     expect(save(dialog).disabled).toBe(false);
@@ -148,17 +149,17 @@ describe('Loyalty configuration: dialog', () => {
     const dialog = await openDialog();
 
     fireEvent.change(dialog.getByLabelText('Poin per unit'), { target: { value: '5' } });
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
-    fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '2' } });
-    fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
+    chooseMode(dialog, 'Dari total transaksi');
+    fireEvent.change(dialog.getByLabelText('Poin per kelipatan'), { target: { value: '2' } });
+    fireEvent.change(dialog.getByLabelText(/Nilai per kelipatan/), {
       target: { value: '50000' },
     });
-    fireEvent.click(modeRadio(dialog, /Per item/));
+    chooseMode(dialog, 'Per item');
     expect((dialog.getByLabelText('Poin per unit') as HTMLInputElement).value).toBe('5');
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
-    expect((dialog.getByLabelText('Poin per langkah') as HTMLInputElement).value).toBe('2');
-    expect(dialog.getByText('Setiap Rp50.000 → 2 poin')).toBeTruthy();
+    chooseMode(dialog, 'Dari total transaksi');
+    expect((dialog.getByLabelText('Poin per kelipatan') as HTMLInputElement).value).toBe('2');
+    expect(dialog.getByText('Setiap Rp 50.000 → 2 poin')).toBeTruthy();
   });
 
   it('toggles earning while redeeming independently of the mode, with clear copy for both states', async () => {
@@ -170,10 +171,10 @@ describe('Loyalty configuration: dialog', () => {
       dialog.getByText(/Nonaktif: transaksi yang memakai poin tidak mendapat poin baru/),
     ).toBeTruthy();
     fireEvent.click(toggle());
-    expect(dialog.getByText(/Aktif: menukarkan poin tidak menghalangi/)).toBeTruthy();
+    expect(dialog.getByText(/Aktif: memakai poin tidak menghentikan/)).toBeTruthy();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
-    expect(dialog.getByText(/Aktif: menukarkan poin tidak menghalangi/)).toBeTruthy();
+    chooseMode(dialog, 'Dari total transaksi');
+    expect(dialog.getByText(/Aktif: memakai poin tidak menghentikan/)).toBeTruthy();
     expect(toggle().getAttribute('aria-checked')).toBe('true');
   });
 
@@ -181,25 +182,25 @@ describe('Loyalty configuration: dialog', () => {
     renderSection();
     const dialog = await openDialog();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
-    fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
+    chooseMode(dialog, 'Dari total transaksi');
+    fireEvent.change(dialog.getByLabelText(/Nilai per kelipatan/), {
       target: { value: '200000' },
     });
 
-    expect((dialog.getByLabelText('1 poin = (IDR)') as HTMLInputElement).value).toMatch(
-      /^1[.,]?000$/,
-    );
+    expect(
+      (dialog.getByLabelText(/Nilai penukaran poin \(Rp\)/) as HTMLInputElement).value,
+    ).toMatch(/^1[.,]?000$/);
   });
 
   it('saves the complete configuration with the Runtime version', async () => {
     const api = renderSection();
     const dialog = await openDialog();
 
-    fireEvent.click(modeRadio(dialog, /Berdasarkan total transaksi/));
-    fireEvent.change(dialog.getByLabelText('Nominal transaksi per langkah'), {
+    chooseMode(dialog, 'Dari total transaksi');
+    fireEvent.change(dialog.getByLabelText(/Nilai per kelipatan/), {
       target: { value: '200000' },
     });
-    fireEvent.change(dialog.getByLabelText('Poin per langkah'), { target: { value: '1' } });
+    fireEvent.change(dialog.getByLabelText('Poin per kelipatan'), { target: { value: '1' } });
     fireEvent.click(dialog.getByRole('switch', { name: 'Tetap dapat poin saat memakai poin' }));
     fireEvent.click(save(dialog));
 

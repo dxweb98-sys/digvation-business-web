@@ -1,23 +1,30 @@
 import { useRuntime } from '@digvation/business-runtime';
 import { hasSessionFeature } from '@digvation/business-auth';
-import { DTabs, DTabsContent, DTabsList, DTabsTrigger } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 
 import { BackofficePage, BackofficePageHeader } from '../../../app/layout/backoffice-page';
 import { canPerformBackofficeAction } from '../../../auth/backoffice-access';
 import { useBackofficeAuth } from '../../../auth/backoffice-auth-context';
+import { commissionAmountLabel } from '../../../modules/commission/product-commission-model';
 import { ProductCommissionApi } from '../../../modules/commission/product-commission-api';
 import { ProductCommissionSection } from '../../../modules/commission/product-commission-section';
 import { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import { LoyaltyConfigurationSection } from '../../../modules/loyalty/loyalty-configuration-section';
 import { CatalogApi } from '../../catalog/api/catalog-api';
 import { BusinessSettingsApi } from '../api/business-settings-api';
+import { NAMESPACE_LABELS, formatNumberingSerial } from '../model/business-numbering';
 import { useBusinessLocalization } from '../localization/use-business-localization';
-import { BusinessLocalizationSection } from './business-localization-section';
+import { BusinessInformationDialog } from './business-information-dialog';
 import { BusinessLocationsSection } from './business-locations-section';
 import { BusinessNumberingSection } from './business-numbering-section';
-import { BusinessProfileSection } from './business-profile-section';
+import {
+  BusinessPreviewCard,
+  BusinessProfileHero,
+  BusinessSectionHeading,
+} from './business-overview';
 import { BusinessTaxSection } from './business-tax-section';
 
 const keys = {
@@ -26,10 +33,14 @@ const keys = {
   numbering: ['business-settings', 'numbering'] as const,
 };
 
-export function BusinessPage() {
+export type BusinessView = 'overview' | 'locations' | 'numbering' | 'commission';
+
+/** The Business overview, or one of the list pages opened from it. */
+export function BusinessPage({ view = 'overview' }: { view?: BusinessView }) {
   const { session, createApiClient } = useBackofficeAuth();
   const runtime = useRuntime();
   const queryClient = useQueryClient();
+  const [editingInformation, setEditingInformation] = useState(false);
   const { copy } = useBusinessLocalization();
   const api = useMemo(
     () => new BusinessSettingsApi(createApiClient(runtime.apiBaseUrl)),
@@ -87,88 +98,80 @@ export function BusinessPage() {
     session && canPerformBackofficeAction(session, 'updateSellingLocation'),
   );
 
+  const overview = view === 'overview';
   const configuration = useQuery({
     queryKey: keys.configuration,
     queryFn: () => api.getConfiguration(),
-    enabled: canViewProfile,
+    enabled: canViewProfile && overview,
   });
   const locations = useQuery({
     queryKey: keys.locations,
     queryFn: () => api.listLocations({ limit: 100, offset: 0 }),
-    enabled: canViewLocations,
+    enabled: canViewLocations && (overview || view === 'locations'),
   });
   const numbering = useQuery({
     queryKey: keys.numbering,
     queryFn: () => api.getNumbering(),
-    enabled: canViewProfile,
+    enabled: canViewProfile && (overview || view === 'numbering'),
+  });
+  const commissionPreview = useQuery({
+    queryKey: ['business-settings', 'commission-preview'] as const,
+    queryFn: () => commissionApi.listRules({ limit: 3, offset: 0 }),
+    enabled: canViewCommission && overview,
   });
 
   if (!session) return null;
 
   const invalidate = (queryKey: readonly string[]) =>
     void queryClient.invalidateQueries({ queryKey });
-  const firstTab = canViewProfile
-    ? 'profile'
-    : canViewLocations
-      ? 'locations'
-      : canViewLoyalty
-        ? 'loyalty'
-        : canViewCommission
-          ? 'commission'
-          : 'profile';
+  const invoiceApplicable = session.effectiveEntitlements.products.includes('POS');
+  const visibleNumbering = (numbering.data ?? []).filter(
+    (item) => item.namespace !== 'INVOICE' || invoiceApplicable,
+  );
+  const config = configuration.data;
 
-  return (
-    <BackofficePage>
-      <BackofficePageHeader
-        eyebrow={copy('Configuration')}
-        title={copy('Business')}
-        description={copy(
-          'Manage the business profile, locations, tax, numbering, and business programs.',
-        )}
-      />
-
-      <DTabs defaultValue={firstTab} className="mt-6">
-        {/* Six tabs outgrow a phone; the list scrolls on its own, never the page. */}
-        <div className="max-w-full overflow-x-auto pb-1">
-          <DTabsList>
-            {canViewProfile ? <DTabsTrigger value="profile">{copy('Profile')}</DTabsTrigger> : null}
-            {canViewLocations ? (
-              <DTabsTrigger value="locations">{copy('Locations')}</DTabsTrigger>
-            ) : null}
-            {canViewProfile && hasTaxCapability ? (
-              <DTabsTrigger value="tax">{copy('Tax')}</DTabsTrigger>
-            ) : null}
-            {canViewProfile ? (
-              <DTabsTrigger value="numbering">{copy('Numbering')}</DTabsTrigger>
-            ) : null}
-            {canViewLoyalty ? <DTabsTrigger value="loyalty">{copy('Loyalty')}</DTabsTrigger> : null}
-            {canViewCommission ? (
-              <DTabsTrigger value="commission">{copy('Product commission')}</DTabsTrigger>
-            ) : null}
-          </DTabsList>
+  if (!overview) {
+    const titles = {
+      locations: {
+        title: copy('Selling locations'),
+        description: copy(
+          'Branches where sales take place. Deactivated locations stay in history.',
+        ),
+      },
+      numbering: {
+        title: copy('Numbering'),
+        description: copy(
+          'Used when a code is left empty. Changes apply to future codes only; existing codes and the current number never change.',
+        ),
+      },
+      commission: {
+        title: copy('Product commission'),
+        description: copy('Commission per item for selected products.'),
+      },
+    }[view];
+    return (
+      <BackofficePage>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-(--color-brand)">
+            {copy('Business')}
+          </p>
+          <div className="mt-2 flex items-center justify-between gap-4">
+            <h1 className="text-2xl font-bold tracking-[-0.02em]">{titles.title}</h1>
+            <Link
+              to="/business"
+              aria-label={copy('Back to Business')}
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-(--color-border) bg-(--color-surface) px-3.5 text-sm font-semibold text-(--color-text) transition-colors hover:bg-(--color-surface-muted)"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {copy('Back')}
+            </Link>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-(--color-text-muted)">
+            {titles.description}
+          </p>
         </div>
-
-        {canViewProfile ? (
-          <DTabsContent value="profile" className="mt-5 space-y-5">
-            <BusinessProfileSection
-              profile={configuration.data?.profile}
-              loading={configuration.isLoading}
-              canUpdate={canUpdateProfile}
-              api={api}
-              onChanged={() => invalidate(keys.configuration)}
-            />
-            <BusinessLocalizationSection
-              preferences={configuration.data?.preferences}
-              loading={configuration.isLoading}
-              canUpdate={canUpdateProfile}
-              api={api}
-              onChanged={() => invalidate(keys.configuration)}
-            />
-          </DTabsContent>
-        ) : null}
-
-        {canViewLocations ? (
-          <DTabsContent value="locations" className="mt-5">
+        <div className="mt-6">
+          {view === 'locations' && canViewLocations ? (
             <BusinessLocationsSection
               items={locations.data?.items ?? []}
               loading={locations.isLoading}
@@ -181,42 +184,18 @@ export function BusinessPage() {
               api={api}
               onChanged={() => invalidate(keys.locations)}
             />
-          </DTabsContent>
-        ) : null}
-
-        {canViewProfile && hasTaxCapability ? (
-          <DTabsContent value="tax" className="mt-5">
-            <BusinessTaxSection
-              tax={configuration.data?.tax}
-              loading={configuration.isLoading}
-              canUpdate={canUpdateProfile}
-              api={api}
-              onChanged={() => invalidate(keys.configuration)}
-            />
-          </DTabsContent>
-        ) : null}
-
-        {canViewProfile ? (
-          <DTabsContent value="numbering" className="mt-5">
+          ) : null}
+          {view === 'numbering' && canViewProfile ? (
             <BusinessNumberingSection
               preferences={numbering.data ?? []}
               loading={numbering.isLoading}
               canUpdate={canUpdateProfile}
-              invoiceApplicable={session.effectiveEntitlements.products.includes('POS')}
+              invoiceApplicable={invoiceApplicable}
               api={api}
               onChanged={() => invalidate(keys.numbering)}
             />
-          </DTabsContent>
-        ) : null}
-
-        {canViewLoyalty ? (
-          <DTabsContent value="loyalty" className="mt-5">
-            <LoyaltyConfigurationSection api={loyaltyApi} canConfigure={canConfigureLoyalty} />
-          </DTabsContent>
-        ) : null}
-
-        {canViewCommission ? (
-          <DTabsContent value="commission" className="mt-5">
+          ) : null}
+          {view === 'commission' && canViewCommission ? (
             <ProductCommissionSection
               api={commissionApi}
               canConfigure={canConfigureCommission}
@@ -229,9 +208,151 @@ export function BusinessPage() {
                 })
               }
             />
-          </DTabsContent>
+          ) : null}
+        </div>
+      </BackofficePage>
+    );
+  }
+
+  const showTax = canViewProfile && hasTaxCapability;
+  return (
+    <BackofficePage>
+      <BackofficePageHeader
+        eyebrow={copy('Configuration')}
+        title={copy('Business')}
+        description={copy(
+          'Manage the business profile, locations, tax, numbering, and business programs.',
+        )}
+      />
+
+      <div className="mt-6 space-y-8">
+        {canViewProfile ? (
+          <BusinessProfileHero
+            profile={config?.profile}
+            preferences={config?.preferences}
+            loading={configuration.isLoading}
+            onEdit={canUpdateProfile ? () => setEditingInformation(true) : undefined}
+          />
         ) : null}
-      </DTabs>
+
+        {showTax || canViewLoyalty ? (
+          <section className="space-y-4">
+            <BusinessSectionHeading
+              title={copy('Transactions and loyalty')}
+              description={copy('Rules that apply to every new transaction.')}
+            />
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+              {showTax ? (
+                <BusinessTaxSection
+                  tax={config?.tax}
+                  loading={configuration.isLoading}
+                  canUpdate={canUpdateProfile}
+                  api={api}
+                  onChanged={() => invalidate(keys.configuration)}
+                />
+              ) : null}
+              {canViewLoyalty ? (
+                <LoyaltyConfigurationSection api={loyaltyApi} canConfigure={canConfigureLoyalty} />
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {canViewLocations || canViewProfile || canViewCommission ? (
+          <section className="space-y-4">
+            <BusinessSectionHeading
+              title={copy('Business data')}
+              description={copy(
+                'Lists used across all transactions. Open to view and change all of them.',
+              )}
+            />
+            <div className="grid gap-5 lg:grid-cols-3">
+              {canViewLocations ? (
+                <BusinessPreviewCard
+                  title={copy('Selling locations')}
+                  description={copy('Branches where sales take place.')}
+                  to="/business/locations"
+                  loading={locations.isLoading}
+                  total={locations.data?.total ?? 0}
+                  unit={copy('locations')}
+                  emptyText={copy('No locations yet')}
+                  tip={copy('Add or change branches on the Locations page.')}
+                  rows={(locations.data?.items ?? []).map((item) => ({
+                    key: item.id,
+                    primary: item.name,
+                    secondary: item.address || copy('Not set'),
+                    trailing: item.isMain ? (
+                      <span className="text-xs font-medium text-(--color-brand)">
+                        {copy('Main branch')}
+                      </span>
+                    ) : (
+                      <span
+                        className={`text-xs font-medium ${item.status === 'ACTIVE' ? 'text-(--color-success)' : 'text-(--color-text-muted)'}`}
+                      >
+                        {copy(item.status === 'ACTIVE' ? 'Active' : 'Inactive')}
+                      </span>
+                    ),
+                  }))}
+                />
+              ) : null}
+              {canViewProfile ? (
+                <BusinessPreviewCard
+                  title={copy('Numbering')}
+                  description={copy('Prefix and digits of automatic codes.')}
+                  to="/business/numbering"
+                  loading={numbering.isLoading}
+                  total={visibleNumbering.length}
+                  unit={copy('types')}
+                  emptyText={copy('No automatic numbering yet')}
+                  tip={copy('Change the prefix and digits on the Numbering page.')}
+                  rows={visibleNumbering.map((item) => ({
+                    key: item.namespace,
+                    primary: copy(NAMESPACE_LABELS[item.namespace]),
+                    secondary: `${copy('Prefix')} ${item.prefix} · ${item.padding} ${copy('digits')}`,
+                    trailing: (
+                      <span className="tabular-nums text-(--color-text-muted)">
+                        {item.prefix}-{formatNumberingSerial(item.currentSequence, item.padding)}
+                      </span>
+                    ),
+                  }))}
+                />
+              ) : null}
+              {canViewCommission ? (
+                <BusinessPreviewCard
+                  title={copy('Product commission')}
+                  description={copy('Commission per item for selected products.')}
+                  to="/business/commission"
+                  loading={commissionPreview.isLoading}
+                  total={commissionPreview.data?.total ?? 0}
+                  unit={copy('products')}
+                  emptyText={copy('No products with commission yet.')}
+                  tip={copy('Set commission per product on the Product commission page.')}
+                  rows={(commissionPreview.data?.items ?? []).map((rule) => ({
+                    key: rule.catalogItemId,
+                    primary: rule.itemName,
+                    secondary: `${copy('Product')} · ${rule.itemCode}`,
+                    trailing: (
+                      <span className="tabular-nums text-(--color-text-muted)">
+                        {commissionAmountLabel(rule.commissionPerUnit, rule.currency)}
+                      </span>
+                    ),
+                  }))}
+                />
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+      </div>
+
+      {editingInformation && config ? (
+        <BusinessInformationDialog
+          profile={config.profile}
+          preferences={config.preferences}
+          api={api}
+          onClose={() => setEditingInformation(false)}
+          onSaved={() => invalidate(keys.configuration)}
+        />
+      ) : null}
     </BackofficePage>
   );
 }

@@ -212,22 +212,22 @@ describe('updateInputFromDraft (the save request)', () => {
 
 // The UI prefixes the rule with copy('Every') ("Setiap").
 describe('transactionEarningExample', () => {
-  it('states the rule and an exact multiple in plain language', () => {
+  it('states the rule and a sample where the remainder earns nothing', () => {
     expect(
-      transactionEarningExample({ amountPerStep: '200000', pointsPerStep: '1', currency: 'IDR' }),
-    ).toEqual({ rule: 'Rp200.000 → 1 poin', multiple: 'Rp400.000 → 2 poin' });
+      transactionEarningExample({ amountPerStep: '10000', pointsPerStep: '1', currency: 'IDR' }),
+    ).toEqual({ rule: 'Rp 10.000 → 1 poin', sample: { amount: 'Rp 35.000', points: '3' } });
   });
 
-  it('scales both amount and points by exact integer math', () => {
+  it('scales the sample points by exact integer math', () => {
     expect(
       transactionEarningExample({ amountPerStep: '50000', pointsPerStep: '2', currency: 'IDR' }),
-    ).toEqual({ rule: 'Rp50.000 → 2 poin', multiple: 'Rp100.000 → 4 poin' });
+    ).toEqual({ rule: 'Rp 50.000 → 2 poin', sample: { amount: 'Rp 175.000', points: '6' } });
   });
 
-  it('shows only the rule for a fractional step, and nothing for invalid input', () => {
+  it('shows only the rule for a step that cannot be halved, and nothing for invalid input', () => {
     expect(
       transactionEarningExample({ amountPerStep: '0.5', pointsPerStep: '1', currency: 'IDR' })
-        ?.multiple,
+        ?.sample,
     ).toBeNull();
     expect(
       transactionEarningExample({ amountPerStep: '0', pointsPerStep: '1', currency: 'IDR' }),
