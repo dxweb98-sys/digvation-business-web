@@ -34,12 +34,15 @@ export function ExpenseFilters({
   api,
   value,
   rows,
+  multiLocation,
   onChange,
 }: {
   api: Pick<ExpenseApi, 'listLocations' | 'listFilterAccounts'>;
   value: ExpenseFilterState;
   /** Loaded rows keep a referenced location/account labelled even when the list omits it. */
   rows: readonly Expense[];
+  /** The location filter only exists for businesses with more than one selling location. */
+  multiLocation: boolean;
   onChange: (change: Partial<ExpenseFilterState>) => void;
 }) {
   const { copy, labels } = useExpensesLocalization();
@@ -66,18 +69,20 @@ export function ExpenseFilters({
           label: expenseStatusLabel(status, copy),
         }))}
       />
-      <DSelectFilter
-        label={copy('Selling location')}
-        value={value.sellingLocationId || null}
-        clearable
-        searchable
-        onChange={(id) => onChange({ sellingLocationId: String(id ?? '') })}
-        options={expenseReferenceOptions(
-          locations.data?.items ?? [],
-          rows.map((row) => ({ id: row.sellingLocationId, name: row.sellingLocationName })),
-          inactive,
-        )}
-      />
+      {multiLocation ? (
+        <DSelectFilter
+          label={copy('Selling location')}
+          value={value.sellingLocationId || null}
+          clearable
+          searchable
+          onChange={(id) => onChange({ sellingLocationId: String(id ?? '') })}
+          options={expenseReferenceOptions(
+            locations.data?.items ?? [],
+            rows.map((row) => ({ id: row.sellingLocationId, name: row.sellingLocationName })),
+            inactive,
+          )}
+        />
+      ) : null}
       <DSelectFilter
         label={copy('Category')}
         value={value.categoryCode || null}

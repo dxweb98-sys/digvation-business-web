@@ -47,7 +47,7 @@ export function isExpenseSourceAccountType(type: string): type is ExpenseSourceA
   return EXPENSE_SOURCE_ACCOUNT_TYPES.includes(type);
 }
 
-export const EMPTY_VALUE = '—';
+export const EMPTY_VALUE = '-';
 
 export interface ExpenseLabelContext {
   copy: (value: string) => string;

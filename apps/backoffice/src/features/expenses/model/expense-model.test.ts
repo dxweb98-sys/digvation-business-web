@@ -74,8 +74,8 @@ describe('Expense presentation', () => {
   });
 
   it('shows an intentional empty description', () => {
-    expect(expenseDescription(null)).toBe('—');
-    expect(expenseDescription('   ')).toBe('—');
+    expect(expenseDescription(null)).toBe('-');
+    expect(expenseDescription('   ')).toBe('-');
     expect(expenseDescription('Bensin')).toBe('Bensin');
   });
 

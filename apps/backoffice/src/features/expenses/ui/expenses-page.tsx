@@ -1,5 +1,5 @@
 import { DButton, DConnectionError, DDataTable, useToast, type TableColumn } from '@digvation/ui';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Eye, Pencil, Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useRuntime } from '@digvation/business-runtime';
@@ -19,7 +19,7 @@ import {
   isExpenseEditable,
 } from '../model/expense-model';
 import { ExpenseDetailDialog } from './expense-detail-dialog';
-import { ExpenseDialog } from './expense-dialog';
+import { ExpenseDialog, expenseEditorKeys } from './expense-dialog';
 import {
   EMPTY_EXPENSE_FILTERS,
   ExpenseFilters,
@@ -56,6 +56,13 @@ export function ExpensesPage() {
     pagination: { page: pagination.page, pageSize: pagination.pageSize },
     queryFn: (page) => api.list({ ...toExpenseQuery(query), ...(page ?? pagination.request) }),
   });
+
+  const locations = useQuery({
+    queryKey: expenseEditorKeys.locations,
+    queryFn: () => api.listLocations(),
+  });
+  const multiLocation =
+    (locations.data?.items ?? []).filter((location) => location.status === 'ACTIVE').length > 1;
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: expenseKeys.list });
   const changeFilter = (change: Partial<ExpenseFilterState>) => {
@@ -101,11 +108,15 @@ export function ExpensesPage() {
         </span>
       ),
     },
-    {
-      key: 'location',
-      label: copy('Selling location'),
-      render: (expense) => expense.sellingLocationName,
-    },
+    ...(multiLocation
+      ? [
+          {
+            key: 'location',
+            label: copy('Selling location'),
+            render: (expense: Expense) => expense.sellingLocationName,
+          },
+        ]
+      : []),
     {
       key: 'account',
       label: copy('Source account'),
@@ -175,6 +186,7 @@ export function ExpensesPage() {
                 api={api}
                 value={query}
                 rows={expenses.data?.items ?? []}
+                multiLocation={multiLocation}
                 onChange={changeFilter}
               />
             }
@@ -236,7 +248,11 @@ export function ExpensesPage() {
         onClose={() => setEditor(undefined)}
         onSaved={refresh}
       />
-      <ExpenseDetailDialog expense={detail} onClose={() => setDetail(null)} />
+      <ExpenseDetailDialog
+        expense={detail}
+        multiLocation={multiLocation}
+        onClose={() => setDetail(null)}
+      />
       <ExpenseRejectDialog
         key={`reject-${rejecting?.id ?? 'closed'}`}
         expense={rejecting}

@@ -32,7 +32,6 @@ export function ExpenseRejectDialog({
       open={Boolean(expense)}
       onClose={onClose}
       title={copy('Reject expense?')}
-      description={copy('This expense will not be realized. A rejection note is required.')}
       footer={
         <div className="flex justify-end gap-2">
           <DButton variant="secondary" onClick={onClose} disabled={saving}>
@@ -49,13 +48,18 @@ export function ExpenseRejectDialog({
         </div>
       }
     >
-      <DTextarea
-        label={copy('Rejection note')}
-        value={note}
-        onChange={setNote}
-        placeholder={copy('For example, Supporting receipt is incomplete')}
-        disabled={saving}
-      />
+      <div className="space-y-3">
+        <p className="text-sm text-[var(--color-text-muted)]">
+          {copy('This expense will not be realized. A rejection note is required.')}
+        </p>
+        <DTextarea
+          label={copy('Rejection note')}
+          value={note}
+          onChange={setNote}
+          placeholder={copy('For example, Supporting receipt is incomplete')}
+          disabled={saving}
+        />
+      </div>
     </DDialog>
   );
 }

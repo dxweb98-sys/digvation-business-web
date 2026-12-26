@@ -7,9 +7,8 @@ import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
 import { useFormState } from '../../../shared/forms/use-form-state';
 import {
   RecordDialogFooter,
-  RecordDialogTitle,
   RecordPanel,
-  RecordSectionLabel,
+  RecordSectionTitle,
 } from '../../../shared/ui/record-dialog';
 import type { Expense, ExpenseApi } from '../api/expense-api';
 import { useExpensesLocalization } from '../localization/use-expenses-localization';
@@ -19,7 +18,6 @@ import {
   validateExpenseEditorForm,
 } from '../model/expense-editor-form';
 import { expenseCategoryOptions, isExpenseSourceAccountType } from '../model/expense-model';
-import { ExpenseStatusBadge } from './expense-presentation';
 
 export const expenseEditorKeys = {
   locations: ['expense-locations'] as const,
@@ -52,10 +50,8 @@ export function ExpenseDialog({
   const { copy, labels } = useExpensesLocalization();
   const { showToast } = useToast();
   const form = useFormState(() => createExpenseEditorForm(expense));
-  const { sellingLocationId, financialAccountId, categoryCode, amount, note, occurredAt } =
-    form.values;
+  const { financialAccountId, categoryCode, amount, note, occurredAt } = form.values;
   const [saving, setSaving] = useState(false);
-  const validation = validateExpenseEditorForm(form.values);
 
   const locations = useQuery({
     queryKey: expenseEditorKeys.locations,
@@ -81,11 +77,21 @@ export function ExpenseDialog({
     expense ? { value: expense.financialAccountId, label: expense.financialAccountName } : null,
   );
 
+  // A single-location business never picks a location; its only location is used.
+  const multiLocation = locationOptions.length > 1;
+  const values = {
+    ...form.values,
+    sellingLocationId:
+      form.values.sellingLocationId || (multiLocation ? '' : (locationOptions[0]?.value ?? '')),
+  };
+  const sellingLocationId = values.sellingLocationId;
+  const validation = validateExpenseEditorForm(values);
+
   const save = async () => {
     if (!validation.valid || saving) return;
     setSaving(true);
     try {
-      const input = toExpenseInput(form.values);
+      const input = toExpenseInput(values);
       if (expense) await api.update(expense, input);
       else await api.create(input);
       onSaved();
@@ -111,11 +117,7 @@ export function ExpenseDialog({
       open={open}
       onClose={onClose}
       size="lg"
-      title={
-        <RecordDialogTitle title={copy(fresh ? 'Record expense' : 'Edit expense')}>
-          {expense ? <ExpenseStatusBadge status={expense.status} /> : null}
-        </RecordDialogTitle>
-      }
+      title={copy(fresh ? 'Record expense' : 'Edit expense')}
       footer={
         <RecordDialogFooter
           onClose={onClose}
@@ -127,17 +129,19 @@ export function ExpenseDialog({
     >
       <div className="space-y-4">
         <RecordPanel ariaLabel={copy('Expense context')}>
-          <RecordSectionLabel>{copy('Expense context')}</RecordSectionLabel>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <DSelect
-              label={copy('Selling location')}
-              value={sellingLocationId}
-              placeholder={copy('Select selling location')}
-              options={locationOptions}
-              loading={locations.isLoading}
-              disabled={saving}
-              onChange={(value) => form.setField('sellingLocationId', String(value ?? ''))}
-            />
+          <RecordSectionTitle>{copy('Expense context')}</RecordSectionTitle>
+          <div className="mt-4 space-y-3">
+            {multiLocation ? (
+              <DSelect
+                label={copy('Selling location')}
+                value={sellingLocationId}
+                placeholder={copy('Select selling location')}
+                options={locationOptions}
+                loading={locations.isLoading}
+                disabled={saving}
+                onChange={(value) => form.setField('sellingLocationId', String(value ?? ''))}
+              />
+            ) : null}
             <DDatePicker
               label={copy('Date')}
               value={occurredAt}
@@ -149,7 +153,7 @@ export function ExpenseDialog({
         </RecordPanel>
 
         <RecordPanel ariaLabel={copy('Payment source')}>
-          <RecordSectionLabel>{copy('Payment source')}</RecordSectionLabel>
+          <RecordSectionTitle>{copy('Payment source')}</RecordSectionTitle>
           <div className="mt-4 space-y-3">
             <DSelect
               label={copy('Source financial account')}
@@ -160,34 +164,29 @@ export function ExpenseDialog({
               disabled={saving}
               onChange={(value) => form.setField('financialAccountId', String(value ?? ''))}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <DSelect
-                label={copy('Category')}
-                value={categoryCode}
-                placeholder={copy('Select expense category')}
-                options={expenseCategoryOptions(labels, expense?.categoryCode)}
-                disabled={saving}
-                onChange={(value) => form.setField('categoryCode', String(value ?? ''))}
-              />
-              <DCurrencyInput
-                label={copy('Amount')}
-                value={amount}
-                onValueChange={(value) => form.setField('amount', value)}
-                placeholder={copy('For example, 150000')}
-                disabled={saving}
-              />
-            </div>
+            <DSelect
+              label={copy('Category')}
+              value={categoryCode}
+              placeholder={copy('Select expense category')}
+              options={expenseCategoryOptions(labels, expense?.categoryCode)}
+              disabled={saving}
+              onChange={(value) => form.setField('categoryCode', String(value ?? ''))}
+            />
+            <DCurrencyInput
+              label={copy('Amount')}
+              value={amount}
+              onValueChange={(value) => form.setField('amount', value)}
+              placeholder={copy('For example, 150000')}
+              disabled={saving}
+            />
+            <DTextarea
+              label={`${copy('Description')} ${copy('(optional)')}`}
+              value={note}
+              onChange={(value) => form.setField('note', value)}
+              placeholder={copy('For example, Operational supplies purchase')}
+              disabled={saving}
+            />
           </div>
-        </RecordPanel>
-
-        <RecordPanel ariaLabel={copy('Description')}>
-          <DTextarea
-            label={`${copy('Description')} ${copy('(optional)')}`}
-            value={note}
-            onChange={(value) => form.setField('note', value)}
-            placeholder={copy('For example, Operational supplies purchase')}
-            disabled={saving}
-          />
         </RecordPanel>
       </div>
     </DDialog>
