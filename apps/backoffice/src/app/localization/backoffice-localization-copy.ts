@@ -1188,6 +1188,8 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
       id: 'Tautan sekali pakai dikirim melalui WhatsApp ke nomor yang terdaftar untuk pengguna ini. Kata sandi dan sesi mereka tetap berlaku sampai tautan dipakai.',
       en: 'A one-time link is sent via WhatsApp to the number registered for this user. Their current password and sessions stay valid until they use the link.',
     },
+  'Role details': { id: 'Detail peran', en: 'Role details' },
+  'Password link': { id: 'Tautan kata sandi', en: 'Password link' },
   'Password link sent.': { id: 'Tautan kata sandi dikirim.', en: 'Password link sent.' },
   'Could not send the password link.': {
     id: 'Tautan kata sandi belum berhasil dikirim.',

@@ -218,11 +218,9 @@ describe('RoleEditorDialog', () => {
     expect(text()).toContain('1/3 izin');
     expect(button('Simpan peran')).toBeUndefined();
     expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();
-    await press(button('Lihat detail izin'));
-    const box = checkbox('Lihat pengguna');
-    expect(box.checked).toBe(true);
-    expect(box.disabled).toBe(true);
-    expect(button('Pilih semua')).toBeUndefined();
+    await press(button(/^Backoffice/));
+    expect(text()).toContain('Lihat pengguna');
+    expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();
     expect(replacePermissions).not.toHaveBeenCalled();
   });
 });
