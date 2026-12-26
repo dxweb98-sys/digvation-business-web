@@ -122,6 +122,15 @@ export function RecordSectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
+/** Card heading: bold title with a thin rule beneath. */
+export function RecordSectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="border-b border-[var(--color-border)] pb-3 text-sm font-semibold text-[var(--color-text)]">
+      {children}
+    </h3>
+  );
+}
+
 export function RecordInfoTile({
   label,
   value,

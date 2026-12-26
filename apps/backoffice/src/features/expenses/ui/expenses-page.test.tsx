@@ -21,6 +21,7 @@ const references = vi.hoisted(() => ({
   locations: [
     { id: 'location-1', code: 'PUSAT', name: 'Toko Pusat', status: 'ACTIVE', version: 1 },
     { id: 'location-2', code: 'LAMA', name: 'Toko Lama', status: 'INACTIVE', version: 1 },
+    { id: 'location-3', code: 'KEDUA', name: 'Toko Kedua', status: 'ACTIVE', version: 1 },
   ],
   accounts: [
     { id: 'bca-account', code: 'BCA_MAIN', name: 'BCA', type: 'BANK', status: 'ACTIVE' },
@@ -113,7 +114,7 @@ describe('ExpensesPage', () => {
     expect(screen.getAllByText('Rekening bank').length).toBeGreaterThan(0);
     expect(screen.getAllByText('CASH').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Akun kas').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('-').length).toBeGreaterThan(0);
     expect(client.get).toHaveBeenCalledWith('/api/v1/expenses?limit=20&offset=0');
   });
 
@@ -238,6 +239,23 @@ describe('ExpensesPage filters', () => {
   });
 });
 
+describe('single-location business', () => {
+  it('hides the location column and filter', async () => {
+    const saved = references.locations;
+    references.locations = saved.slice(0, 1);
+    try {
+      auth.permissions = ['backoffice:access', 'expenses:read'];
+      rows.items = [testExpense({ id: 'e1' })];
+      renderWithProviders(<ExpensesPage />);
+      expect((await screen.findAllByText('Transportasi')).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('columnheader', { name: 'Lokasi' })).toBeNull();
+      expect(screen.queryAllByRole('button', { name: /Lokasi/ })).toHaveLength(0);
+    } finally {
+      references.locations = saved;
+    }
+  });
+});
+
 describe('ExpenseDetailDialog', () => {
   it('keeps readable actor names and the decision audit', () => {
     renderWithProviders(
@@ -250,6 +268,7 @@ describe('ExpenseDetailDialog', () => {
           rejectedBy: { id: 'user-2', kind: 'user', displayName: 'Budi' },
           rejectionNote: 'Bukti belum lengkap',
         })}
+        multiLocation
         onClose={() => undefined}
       />,
     );
@@ -258,7 +277,7 @@ describe('ExpenseDetailDialog', () => {
     expect(dialog.getByText('Rina')).toBeTruthy();
     expect(dialog.getByText('Budi')).toBeTruthy();
     expect(dialog.getByText('Bukti belum lengkap')).toBeTruthy();
-    expect(dialog.getAllByText('Operasional').length).toBeGreaterThan(0);
+    expect(dialog.getByText('Toko Pusat')).toBeTruthy();
     expect(dialog.queryByText('user-1')).toBeNull();
     expect(dialog.queryByText('OPERATIONAL')).toBeNull();
   });
