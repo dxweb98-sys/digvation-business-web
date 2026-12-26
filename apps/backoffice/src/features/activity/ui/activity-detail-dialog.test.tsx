@@ -63,11 +63,10 @@ describe('Activity detail', () => {
     expect(dialog.getByRole('heading', { level: 2 })).toBeTruthy();
     expect(dialog.getByText('Berhasil')).toBeTruthy();
     expect(dialog.getByText('Dewi Pemilik')).toBeTruthy();
-    expect(dialog.getByText('@dewi · Owner')).toBeTruthy();
+    expect(dialog.getByText(/@dewi · Owner/)).toBeTruthy();
     expect(dialog.getByText(/TRX-20261021-000007/)).toBeTruthy();
     expect(dialog.getByText(longLocation)).toBeTruthy();
     expect(dialog.getByText('Backoffice')).toBeTruthy();
-    expect(dialog.getByText('Riwayat aktivitas tidak dapat diubah.')).toBeTruthy();
   });
 
   it('keeps the request ID as secondary technical information', () => {

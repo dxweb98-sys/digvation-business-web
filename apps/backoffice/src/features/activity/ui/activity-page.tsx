@@ -114,21 +114,13 @@ export function ActivityPage() {
     {
       key: 'category',
       label: text.category,
-      render: (item) => (
-        <DBadge variant="outline">{activityCategoryLabel(item.category, locale)}</DBadge>
-      ),
+      render: (item) => activityCategoryLabel(item.category, locale),
     },
     {
       key: 'location',
       label: `${text.source} / ${text.location}`,
-      render: (item) => (
-        <div className="flex flex-wrap items-center gap-2">
-          <DBadge variant="outline">{sourceLabel(item.source, locale)}</DBadge>
-          {item.locationName ? (
-            <span className="text-xs text-[var(--color-text-muted)]">· {item.locationName}</span>
-          ) : null}
-        </div>
-      ),
+      render: (item) =>
+        [sourceLabel(item.source, locale), item.locationName].filter(Boolean).join(' · '),
     },
     {
       key: 'outcome',
@@ -155,7 +147,11 @@ export function ActivityPage() {
   const filtered = Boolean(from || to || actorUserId || category || locationId || source);
   return (
     <BackofficePage>
-      <BackofficePageHeader eyebrow={text.audit} title={t('activity')} />
+      <BackofficePageHeader
+        eyebrow={text.audit}
+        title={t('activity')}
+        description={text.readOnly}
+      />
       <section className="mt-6">
         <DDataTable
           columns={columns}
