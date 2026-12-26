@@ -357,7 +357,7 @@ describe('payment correction composition editor', () => {
   const type = (dialog: ReturnType<typeof within>, name: string, value: string) =>
     fireEvent.change(amount(dialog, name), { target: { value } });
   const reasonOk = (dialog: ReturnType<typeof within>) =>
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Alasan' }), {
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Alasan koreksi' }), {
       target: { value: 'Salah memasukkan nominal pembayaran' },
     });
   const save = (dialog: ReturnType<typeof within>) =>
@@ -365,7 +365,7 @@ describe('payment correction composition editor', () => {
 
   it('uses the composition editor, not a transfer between accounts', async () => {
     const { dialog } = await open();
-    for (const heading of ['Pencatatan saat ini', 'Pencatatan yang benar', 'Perubahan'])
+    for (const heading of ['Tercatat sekarang', 'Metode pembayaran', 'Perubahan'])
       expect(dialog.getByRole('region', { name: heading })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Pindahkan dari|Nominal yang dipindahkan/);
     expect(dialog.queryByLabelText('Ke')).toBeNull();
@@ -373,7 +373,7 @@ describe('payment correction composition editor', () => {
 
   it('shows only routes that hold money now; zero-value eligible routes stay hidden', async () => {
     const { dialog } = await open();
-    const current = dialog.getByRole('region', { name: 'Pencatatan saat ini' });
+    const current = dialog.getByRole('region', { name: 'Tercatat sekarang' });
     expect(current.textContent).toMatch(/Tunai.*5\.000/);
     expect(current.textContent).toMatch(/QRIS BRI.*200\.350/);
     expect(current.textContent).not.toMatch(/BCA|BNI|AKUN1/);
@@ -398,11 +398,11 @@ describe('payment correction composition editor', () => {
   it('adds only a route not yet selected, and a three-route mismatch blocks Save', async () => {
     const { dialog } = await open();
     fireEvent.click(dialog.getByRole('button', { name: 'Tambah metode pembayaran' }));
-    const offered = within(dialog.getByRole('list', { name: 'Tambah metode pembayaran' }));
-    expect(offered.queryByRole('button', { name: /Tunai/ })).toBeNull();
-    expect(offered.queryByRole('button', { name: /QRIS BRI/ })).toBeNull();
-    expect(offered.getByRole('button', { name: /AKUN1/ })).toBeTruthy();
-    fireEvent.click(offered.getByRole('button', { name: /BCA/ }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Tambah metode pembayaran' }));
+    expect(screen.queryByRole('option', { name: /Tunai/ })).toBeNull();
+    expect(screen.queryByRole('option', { name: /QRIS BRI/ })).toBeNull();
+    expect(await screen.findByRole('option', { name: /AKUN1/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('option', { name: /BCA/ }));
     type(dialog, 'BCA', '1000');
     // Three routes: nothing is redistributed, the excess is reported.
     expect(amount(dialog, 'Tunai').value).toBe('5.000');
@@ -467,9 +467,7 @@ describe('payment correction composition editor', () => {
       expect(amount(dialog, 'BCA').value).toBe('105.350');
       expect(amount(dialog, 'Tunai').value).toBe('100.000');
       expect(
-        within(dialog.getByRole('region', { name: 'Pencatatan yang benar' })).getAllByRole(
-          'textbox',
-        ),
+        within(dialog.getByRole('region', { name: 'Metode pembayaran' })).getAllByRole('textbox'),
       ).toHaveLength(2);
       expect(dialog.getByRole('region', { name: 'Perubahan' }).textContent).toContain(
         'Belum ada perubahan.',
@@ -507,20 +505,20 @@ describe('payment correction composition editor', () => {
 
     it('keeps the current recording read-only and apart from the editable target', async () => {
       const { dialog } = await open();
-      const current = region(dialog, 'Pencatatan saat ini');
+      const current = region(dialog, 'Tercatat sekarang');
       expect(current.queryByRole('textbox')).toBeNull();
       expect(current.queryByRole('button')).toBeNull();
-      const target = region(dialog, 'Pencatatan yang benar');
+      const target = region(dialog, 'Metode pembayaran');
       expect(target.getAllByRole('textbox')).toHaveLength(2);
       expect(current.getByText('Total dibayar')).toBeTruthy();
     });
 
     it('offers Add payment method inside the editable target, even in Backoffice', async () => {
       const { dialog } = await open();
-      const target = region(dialog, 'Pencatatan yang benar');
+      const target = region(dialog, 'Metode pembayaran');
       expect(target.getByRole('button', { name: 'Tambah metode pembayaran' })).toBeTruthy();
       expect(
-        region(dialog, 'Pencatatan saat ini').queryByRole('button', {
+        region(dialog, 'Tercatat sekarang').queryByRole('button', {
           name: 'Tambah metode pembayaran',
         }),
       ).toBeNull();
@@ -529,27 +527,21 @@ describe('payment correction composition editor', () => {
     it('explains the automatic balance only while exactly two routes are selected', async () => {
       const { dialog } = await open();
       const hint = /Ubah salah satu nominal, metode lainnya akan menyesuaikan otomatis/;
-      expect(region(dialog, 'Pencatatan yang benar').getByText(hint)).toBeTruthy();
+      expect(region(dialog, 'Metode pembayaran').getByText(hint)).toBeTruthy();
       fireEvent.click(dialog.getByRole('button', { name: 'Tambah metode pembayaran' }));
-      fireEvent.click(
-        within(dialog.getByRole('list', { name: 'Tambah metode pembayaran' })).getByRole('button', {
-          name: /BCA/,
-        }),
-      );
+      fireEvent.click(dialog.getByRole('button', { name: 'Tambah metode pembayaran' }));
+      fireEvent.click(await screen.findByRole('option', { name: /BCA/ }));
       expect(dialog.queryByText(hint)).toBeNull();
     });
 
     it('shows allocation feedback inside the target composition', async () => {
       const { dialog } = await open();
       fireEvent.click(dialog.getByRole('button', { name: 'Tambah metode pembayaran' }));
-      fireEvent.click(
-        within(dialog.getByRole('list', { name: 'Tambah metode pembayaran' })).getByRole('button', {
-          name: /BCA/,
-        }),
-      );
+      fireEvent.click(dialog.getByRole('button', { name: 'Tambah metode pembayaran' }));
+      fireEvent.click(await screen.findByRole('option', { name: /BCA/ }));
       type(dialog, 'BCA', '1000');
       const status = dialog.getByRole('status');
-      expect(region(dialog, 'Pencatatan yang benar').getByRole('status')).toBe(status);
+      expect(region(dialog, 'Metode pembayaran').getByRole('status')).toBe(status);
       expect(status.textContent).toMatch(/Alokasi melebihi total dibayar.*1\.000/);
     });
 
@@ -560,18 +552,19 @@ describe('payment correction composition editor', () => {
       expect(changes.queryAllByRole('listitem')).toHaveLength(0);
       expect(dialog.queryByRole('status')).toBeNull();
       type(dialog, 'Tunai', '10000');
-      const items = changes.getAllByRole('listitem');
+      const filled = region(dialog, 'Perubahan');
+      const items = filled.getAllByRole('listitem');
       expect(items.map((item) => item.textContent)).toEqual([
         expect.stringMatching(/Tunai.*\+\s?Rp\s?5\.000/),
         expect.stringMatching(/QRIS BRI.*−\s?Rp\s?5\.000/),
       ]);
-      expect(changes.getByText('Total perubahan').parentElement?.textContent).toMatch(/Rp\s?0/);
-      expect(changes.queryByText('Total dibayar')).toBeNull();
+      expect(filled.getByText('Total perubahan').parentElement?.textContent).toMatch(/Rp\s?0/);
+      expect(filled.queryByText('Total dibayar')).toBeNull();
     });
 
     it('places the reason after the financial sections', async () => {
       const { dialog } = await open();
-      const reason = dialog.getByRole('textbox', { name: 'Alasan' });
+      const reason = dialog.getByRole('textbox', { name: 'Alasan koreksi' });
       const last = dialog.getByRole('region', { name: 'Perubahan' });
       expect(last.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

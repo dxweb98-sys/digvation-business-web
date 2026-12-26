@@ -1,18 +1,18 @@
-import { DButton, DDialog, DSkeleton, useToast } from '@digvation/ui';
+import { DBadge, DButton, DDialog, DSkeleton, useToast } from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Info, RotateCcw, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
+import { RecordDialogTitle, RecordInfoTile } from '../../../shared/ui/record-dialog';
 import {
-  RecordDialogTitle,
-  RecordInfoTile,
-  RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
-  RecordSectionLabel,
-} from '../../../shared/ui/record-dialog';
+  RecordCard,
+  RecordDetailBody,
+  RecordFact,
+  RecordSummaryCard,
+  RecordTimeline,
+} from '../../../shared/ui/record-detail';
 import type { Sale, TransactionHistoryApi } from '../api/transaction-history-api';
 import { useTransactionHistoryLocalization } from '../localization/use-transaction-history-localization';
 import {
@@ -23,8 +23,9 @@ import {
 import { discountBreakdown } from '../model/transaction-adjustments';
 import { membershipPresentation } from '../model/transaction-loyalty';
 import { paymentSummary, transactionStatusSummary } from '../model/transaction-summary';
-import { TransactionDiscountBreakdown } from './transaction-discount-breakdown';
+import { transactionEvents } from '../model/transaction-timeline';
 import { TransactionFinancialSummary } from './transaction-financial-summary';
+import { eventSteps, TransactionHistoryDialog } from './transaction-history-dialog';
 import { TransactionItemsSection } from './transaction-items-section';
 import { TransactionMembershipSection } from './transaction-membership-section';
 import { TransactionPaymentsSection } from './transaction-payments-section';
@@ -42,6 +43,9 @@ const REVERSE_BLOCK_COPY: Record<ReverseBlock, string> = {
   REFUND_REQUIRED:
     'Money that was really received must be refunded before this transaction can be reversed. A payment entered by mistake cannot be removed here yet.',
 };
+
+/** Latest events shown in the detail; the rest open from "View all history". */
+const RECENT_EVENT_COUNT = 3;
 
 type ActionDialog = 'refund' | 'reverse' | 'correct' | null;
 
@@ -71,6 +75,7 @@ export function TransactionDetailDialog({
   const { copy } = useTransactionHistoryLocalization();
   const { showToast } = useToast();
   const [action, setAction] = useState<ActionDialog>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   // A new session per opening resets the action dialog form without remounting it on close.
   const [actionSession, setActionSession] = useState(0);
   const detail = useQuery({
@@ -100,6 +105,7 @@ export function TransactionDetailDialog({
   };
   const close = () => {
     setAction(null);
+    setHistoryOpen(false);
     onClose();
   };
 
@@ -124,14 +130,10 @@ export function TransactionDetailDialog({
       onClose={close}
       ariaLabel={copy('Transaction details')}
       // A nested refund/reversal dialog owns Escape and outside clicks while it is open.
-      closeOnEscape={action === null}
-      closeOnOverlay={action === null}
-      size="xl"
-      title={
-        <RecordDialogTitle title={copy('Transaction details')}>
-          {sale ? <SummaryBadge summary={transactionStatusSummary(sale)} /> : null}
-        </RecordDialogTitle>
-      }
+      closeOnEscape={action === null && !historyOpen}
+      closeOnOverlay={action === null && !historyOpen}
+      size="lg"
+      title={<RecordDialogTitle title={copy('Transaction details')} />}
       footer={
         <div className="space-y-2.5">
           {actions?.reverseBlock ? (
@@ -181,6 +183,7 @@ export function TransactionDetailDialog({
           onCorrectPayment={
             actions?.canCorrect && api.correctPayments ? () => openAction('correct') : undefined
           }
+          onShowHistory={() => setHistoryOpen(true)}
         />
       ) : detail.isError ? (
         <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
@@ -200,6 +203,11 @@ export function TransactionDetailDialog({
       )}
       {sale && actions ? (
         <>
+          <TransactionHistoryDialog
+            open={historyOpen}
+            sale={sale}
+            onClose={() => setHistoryOpen(false)}
+          />
           <TransactionRefundDialog
             key={`refund-${actionSession}`}
             open={action === 'refund'}
@@ -270,100 +278,138 @@ function TransactionDetailSkeleton({ label }: { label: string }) {
 function TransactionDetailBody({
   sale,
   onCorrectPayment,
+  onShowHistory,
 }: {
   sale: Sale;
   /** Opens the payment correction; omitted unless the viewer may correct this Sale. */
   onCorrectPayment?: (() => void) | undefined;
+  onShowHistory: () => void;
 }) {
   const { copy, formatDate, formatMoney, formatQuantity } = useTransactionHistoryLocalization();
   const dateTime = (value: string) =>
     formatDate(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
   const breakdown = discountBreakdown(sale);
   const membership = membershipPresentation(sale);
+  const events = transactionEvents(sale);
+  const recent = events.slice(-RECENT_EVENT_COUNT);
+  const code = <span>{sale.saleNumber}</span>;
 
   return (
-    <div className="space-y-4">
-      <RecordPanel>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="break-all font-mono text-lg font-semibold tracking-tight text-[var(--color-text)] sm:text-xl">
-              {sale.saleNumber}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              {dateTime(sale.createdAt)}
-              {sale.completedOnDifferentBusinessDate && sale.finalizedAt ? (
-                <>
-                  {' · '}
-                  {copy('Completed on')} {dateTime(sale.finalizedAt)}
-                </>
-              ) : null}
-              {sale.invoiceNumber ? (
-                <>
-                  {' · '}
-                  {copy('Invoice')} <span className="font-mono">{sale.invoiceNumber}</span>
-                </>
-              ) : null}
-            </p>
-            {sale.customer ? (
-              <p className="mt-1 break-words text-sm text-[var(--color-text-muted)]">
-                {copy('Customer')}:{' '}
-                <span className="font-medium text-[var(--color-text)]">{sale.customer.name}</span>
-                {sale.customer.type === 'MEMBER' ? ` · ${copy('Member')}` : ''}
-              </p>
+    <RecordDetailBody>
+      <RecordSummaryCard
+        ariaLabel={sale.saleNumber}
+        badge={<SummaryBadge summary={transactionStatusSummary(sale)} />}
+        title={sale.invoiceNumber ? <span>{sale.invoiceNumber}</span> : code}
+        subtitle={
+          <>
+            {dateTime(sale.createdAt)}
+            {sale.completedOnDifferentBusinessDate && sale.finalizedAt ? (
+              <>
+                {' · '}
+                {copy('Completed on')} {dateTime(sale.finalizedAt)}
+              </>
             ) : null}
-          </div>
-          <div className="text-left sm:text-right">
-            <RecordSectionLabel>{copy('Total')}</RecordSectionLabel>
-            <p className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums text-[var(--color-text)] sm:text-3xl">
-              {formatMoney(sale.totalAmount, sale.currency)}
-            </p>
-          </div>
-        </div>
-      </RecordPanel>
+            {sale.invoiceNumber ? (
+              <>
+                {' · '}
+                {copy('Code')} {code}
+              </>
+            ) : null}
+          </>
+        }
+        asideLabel={copy('Total')}
+        asideValue={formatMoney(sale.totalAmount, sale.currency)}
+        person={
+          sale.customer
+            ? {
+                label: copy('Customer'),
+                name: sale.customer.name,
+                trailing:
+                  sale.customer.type === 'MEMBER' ? (
+                    <DBadge variant="info">{copy('Member')}</DBadge>
+                  ) : null,
+              }
+            : undefined
+        }
+      />
 
-      <TransactionItemsSection sale={sale} adjustmentsByLine={breakdown.byLine} />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <RecordPanel ariaLabel={copy('Charges')} padded={false}>
-          <RecordPanelHeader title={copy('Charges')} />
-          <RecordPanelBody>
+      <TransactionItemsSection
+        sale={sale}
+        adjustmentsByLine={breakdown.byLine}
+        footer={
+          <div className="border-t border-[var(--color-border)]">
             <TransactionFinancialSummary
               sale={sale}
               copy={copy}
               formatMoney={formatMoney}
               formatQuantity={formatQuantity}
-              discountDetails={
-                <TransactionDiscountBreakdown breakdown={breakdown} currency={sale.currency} />
-              }
+              breakdown={breakdown}
             />
-          </RecordPanelBody>
-        </RecordPanel>
-        <TransactionPaymentsSection sale={sale} onCorrectPayment={onCorrectPayment} />
-      </div>
+          </div>
+        }
+      />
+
+      <TransactionPaymentsSection sale={sale} onCorrectPayment={onCorrectPayment} />
 
       {membership ? (
         <TransactionMembershipSection membership={membership} currency={sale.currency} />
       ) : null}
 
       {sale.reversal ? (
-        <RecordPanel ariaLabel={copy('Transaction cancellation')} padded={false}>
-          <RecordPanelHeader title={copy('Transaction cancellation')} />
-          <RecordPanelBody className="grid gap-3 sm:grid-cols-2">
+        <RecordCard title={copy('Transaction cancellation')}>
+          <div className="grid gap-3 sm:grid-cols-2">
             <RecordInfoTile label={copy('Reason')} value={sale.reversal.reason} />
             <RecordInfoTile
               label={copy('Cancelled on')}
               value={dateTime(sale.reversal.reversedAt)}
             />
-            <RecordInfoTile label={copy('Cancelled by')} value={sale.reversal.reversedBy ?? '—'} />
+            <RecordInfoTile label={copy('Cancelled by')} value={sale.reversal.reversedBy ?? '-'} />
             {/* Cancelling the Sale and returning money are separate facts; show what really happened. */}
             <RecordInfoTile
               label={copy('Money returned to the customer')}
               value={copy(reversalRefundOutcome(sale))}
             />
-          </RecordPanelBody>
-        </RecordPanel>
+          </div>
+        </RecordCard>
       ) : null}
-    </div>
+
+      <RecordCard title={copy('Details')} ariaLabel={copy('Details')}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <RecordFact label={copy('Transaction number')}>
+            <span className="font-mono">{sale.saleNumber}</span>
+          </RecordFact>
+          {sale.invoiceNumber ? (
+            <RecordFact label={copy('Invoice')}>
+              <span className="font-mono">{sale.invoiceNumber}</span>
+            </RecordFact>
+          ) : null}
+          <RecordFact label={copy('Created on')}>{dateTime(sale.createdAt)}</RecordFact>
+          {sale.finalizedAt ? (
+            <RecordFact label={copy('Completed on')}>{dateTime(sale.finalizedAt)}</RecordFact>
+          ) : null}
+          {sale.promotionCode ? (
+            <RecordFact label={copy('Promotion code')}>
+              <span className="font-mono">{sale.promotionCode}</span>
+            </RecordFact>
+          ) : null}
+        </dl>
+      </RecordCard>
+
+      <RecordCard title={copy('History')} flush aside={`${events.length} ${copy('events count')}`}>
+        <div className="p-4 pb-2">
+          <RecordTimeline steps={eventSteps(recent, copy, formatMoney, sale.currency, dateTime)} />
+        </div>
+        {events.length > recent.length ? (
+          <button
+            type="button"
+            onClick={onShowHistory}
+            className="w-full border-t border-[var(--color-border)] px-4 py-3 text-center text-[13px] font-semibold text-[var(--color-brand)] hover:underline"
+          >
+            {copy('View all history')}
+          </button>
+        ) : null}
+      </RecordCard>
+    </RecordDetailBody>
   );
 }
 

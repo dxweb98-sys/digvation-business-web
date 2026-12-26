@@ -277,7 +277,7 @@ describe('ExpenseDetailDialog', () => {
     expect(dialog.getByText('Rina')).toBeTruthy();
     expect(dialog.getByText('Budi')).toBeTruthy();
     expect(dialog.getByText('Bukti belum lengkap')).toBeTruthy();
-    expect(dialog.getByText('Toko Pusat')).toBeTruthy();
+    expect(dialog.getByText(/Toko Pusat/)).toBeTruthy();
     expect(dialog.queryByText('user-1')).toBeNull();
     expect(dialog.queryByText('OPERATIONAL')).toBeNull();
   });

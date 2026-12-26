@@ -6,8 +6,10 @@ import {
   type CorrectionRouteInfo,
 } from '@digvation/business-money';
 import { CorrectionCompositionEditor } from '@digvation/business-payment-correction-ui';
-import { DButton, DCurrencyInput, DDialog, DTextarea } from '@digvation/ui';
+import { DButton, DCurrencyInput, DDialog, DInfoNote, DTextarea } from '@digvation/ui';
 import { useState } from 'react';
+
+import { RecordCard } from '../../../shared/ui/record-detail';
 
 import type {
   CorrectionRoute,
@@ -116,11 +118,10 @@ export function TransactionPaymentCorrectionDialog({
       }
     >
       <div className="space-y-4">
-        <p className="text-sm text-[var(--color-text-muted)]">
-          {copy('Payment correction explanation')}
-        </p>
+        <DInfoNote>{copy('Payment correction explanation')}</DInfoNote>
 
         <CorrectionCompositionEditor
+          appearance="cards"
           baseline={baseline}
           draft={draft}
           routes={infos}
@@ -158,17 +159,19 @@ export function TransactionPaymentCorrectionDialog({
           )}
         />
 
-        <DTextarea
-          label={copy('Correction reason')}
-          value={reason}
-          onChange={(value) => {
-            setReason(value);
-            setError(null);
-          }}
-          placeholder={copy('For example, the payment amount was entered wrongly')}
-          error={error ?? undefined}
-          disabled={saving}
-        />
+        <RecordCard title={copy('Reason for correction')}>
+          <DTextarea
+            aria-label={copy('Reason for correction')}
+            value={reason}
+            onChange={(value) => {
+              setReason(value);
+              setError(null);
+            }}
+            placeholder={copy('For example, the payment amount was entered wrongly')}
+            error={error ?? undefined}
+            disabled={saving}
+          />
+        </RecordCard>
       </div>
     </DDialog>
   );

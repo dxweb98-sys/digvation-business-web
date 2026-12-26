@@ -1,4 +1,5 @@
-import { Check, Clock, X } from 'lucide-react';
+import { DBadge, DDropdown, type BadgeVariant } from '@digvation/ui';
+import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type RecordDetailTone = 'success' | 'warning' | 'danger' | 'brand' | 'neutral';
@@ -11,70 +12,124 @@ const TONE_COLOR: Record<RecordDetailTone, string> = {
   neutral: 'var(--color-text-muted)',
 };
 
-const TONE_ICON = {
-  success: Check,
-  warning: Clock,
-  danger: X,
-  brand: Check,
-  neutral: Clock,
-} as const;
-
-/** The record's current state as a sentence: coloured strip, marker, title and one detail line. */
-export function RecordStatusBanner({
-  tone,
+/**
+ * A detail card: bold title with an optional right-hand count or action, a thin rule, then the body.
+ * `lead` sits beside the title (a status chip); `flush` drops the body padding for edge-to-edge tables.
+ */
+export function RecordCard({
   title,
-  detail,
-  note,
+  ariaLabel,
+  lead,
+  aside,
+  flush = false,
+  bare = false,
+  children,
 }: {
-  tone: RecordDetailTone;
   title: string;
-  detail?: string;
-  note?: string;
+  ariaLabel?: string;
+  lead?: ReactNode;
+  aside?: ReactNode;
+  flush?: boolean;
+  /** No border or corners of its own: the caller wraps it in a card with more content. */
+  bare?: boolean;
+  children: ReactNode;
 }) {
-  const Icon = TONE_ICON[tone];
-  const color = TONE_COLOR[tone];
   return (
-    <div
-      className="flex items-center gap-3 rounded-xl px-4 py-3.5"
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)` }}
+    <section
+      aria-label={ariaLabel ?? title}
+      className={
+        bare
+          ? 'bg-[var(--color-surface)]'
+          : 'overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]'
+      }
     >
-      <span
-        className="flex size-8 shrink-0 items-center justify-center rounded-full text-white"
-        style={{ backgroundColor: color }}
-      >
-        <Icon className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm font-bold" style={{ color }}>
-          {title}
-        </p>
-        {detail ? <p className="text-xs text-[var(--color-text-muted)]">{detail}</p> : null}
-        {note ? <p className="mt-1 text-xs text-[var(--color-text)]">{note}</p> : null}
+      <div className="flex min-h-[46px] items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="text-sm font-bold text-[var(--color-text)]">{title}</h3>
+          {lead}
+        </div>
+        {aside ? (
+          <div className="shrink-0 text-xs text-[var(--color-text-muted)]">{aside}</div>
+        ) : null}
       </div>
-    </div>
-  );
-}
-
-/** A few headline facts side by side. */
-export function RecordStatTiles({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-3 gap-2.5">{children}</div>;
-}
-
-export function RecordStatTile({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-xl bg-[var(--color-surface-muted)] px-4 py-3">
-      <p className="text-xs text-[var(--color-text-muted)]">{label}</p>
-      <p className="mt-1 truncate text-base font-bold text-[var(--color-text)]">{value}</p>
-    </div>
-  );
-}
-
-export function RecordDetailSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h3 className="text-sm font-bold text-[var(--color-text)]">{title}</h3>
-      {children}
+      <div className={flush ? '' : 'p-4'}>{children}</div>
     </section>
+  );
+}
+
+/** The stack of detail cards inside a record dialog; the cards separate themselves with borders. */
+export function RecordDetailBody({ children }: { children: ReactNode }) {
+  return <div className="space-y-4">{children}</div>;
+}
+
+/**
+ * The record's headline card: state badge, title and one detail line on the left, one key figure on
+ * the right, and optionally the person it belongs to underneath.
+ */
+export function RecordSummaryCard({
+  ariaLabel,
+  badge,
+  title,
+  subtitle,
+  asideLabel,
+  asideValue,
+  person,
+}: {
+  ariaLabel: string;
+  badge: ReactNode;
+  title: ReactNode;
+  subtitle: ReactNode;
+  asideLabel: string;
+  asideValue: ReactNode;
+  person?: { label: string; name: string; trailing?: ReactNode } | undefined;
+}) {
+  return (
+    <section
+      aria-label={ariaLabel}
+      className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4 bg-[color-mix(in_srgb,var(--color-brand)_5%,transparent)] p-5">
+        <div className="min-w-0 space-y-1.5">
+          {badge}
+          <h2 className="break-words text-2xl font-bold tracking-tight text-[var(--color-text)]">
+            {title}
+          </h2>
+          <p className="text-xs text-[var(--color-text-muted)]">{subtitle}</p>
+        </div>
+        <div className="text-left sm:text-right">
+          <p className="text-xs text-[var(--color-text-muted)]">{asideLabel}</p>
+          <p className="mt-0.5 text-3xl font-bold tracking-tight tabular-nums text-[var(--color-text)]">
+            {asideValue}
+          </p>
+        </div>
+      </div>
+      {person ? (
+        <div className="flex items-center gap-3 border-t border-[var(--color-border)] px-5 py-3.5">
+          <RecordAvatar name={person.name} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-[var(--color-text-muted)]">{person.label}</p>
+            <p className="break-words text-sm font-bold text-[var(--color-text)]">{person.name}</p>
+          </div>
+          {person.trailing}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** A state as one badge with a leading dot, the way the record boards show it. */
+export function RecordStatusBadge({
+  variant,
+  children,
+}: {
+  variant: BadgeVariant;
+  children: ReactNode;
+}) {
+  return (
+    <DBadge variant={variant}>
+      <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 rounded-full bg-current" />
+      {children}
+    </DBadge>
   );
 }
 
@@ -104,17 +159,14 @@ function initials(name: string) {
     .join('');
 }
 
-/** A person with an initials avatar. */
-export function RecordPerson({ name }: { name: string }) {
+/** The round initials marker of a person. */
+export function RecordAvatar({ name }: { name: string }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="flex size-[26px] items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-brand)_12%,transparent)] text-[10px] font-bold text-[var(--color-brand)]"
-      >
-        {initials(name) || '-'}
-      </span>
-      {name}
+    <span
+      aria-hidden="true"
+      className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-brand)_12%,transparent)] text-[10px] font-bold text-[var(--color-brand)]"
+    >
+      {initials(name) || '-'}
     </span>
   );
 }
@@ -152,5 +204,52 @@ export function RecordTimeline({ steps }: { steps: readonly RecordTimelineStep[]
         </li>
       ))}
     </ol>
+  );
+}
+
+/** An (i) beside a card title: a title, then a few one-sentence points. */
+export function InfoPopover({
+  label,
+  title,
+  points,
+}: {
+  label: string;
+  title: string;
+  points: readonly string[];
+}) {
+  return (
+    <DDropdown
+      className="inline-flex items-center"
+      placement="bottom-start"
+      contentRole="dialog"
+      contentPadding={false}
+      minWidth={0}
+      trigger={() => (
+        <button
+          type="button"
+          aria-label={label}
+          className="inline-flex size-5 items-center justify-center rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-brand)]"
+        >
+          <Info aria-hidden="true" className="size-3.5" />
+        </button>
+      )}
+    >
+      <div className="w-max max-w-64 text-sm">
+        <p className="border-b border-[var(--color-border)] px-4 py-3 font-semibold text-[var(--color-text)]">
+          {title}
+        </p>
+        <ul className="space-y-2.5 px-4 py-3.5">
+          {points.map((point) => (
+            <li key={point} className="flex gap-2.5 leading-5 text-[var(--color-text)]">
+              <span
+                aria-hidden="true"
+                className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--color-text-muted)]/50"
+              />
+              {point}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </DDropdown>
   );
 }

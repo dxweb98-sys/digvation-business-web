@@ -1,6 +1,7 @@
 import { DButton, DCheckbox, DDialog, DInfoNote, DInput, DSelect, DTextarea } from '@digvation/ui';
 import { useState } from 'react';
 
+import { InfoPopover, RecordCard } from '../../../shared/ui/record-detail';
 import type { CorrectionRoute, RefundPayout } from '../api/transaction-history-api';
 import { useTransactionHistoryLocalization } from '../localization/use-transaction-history-localization';
 import { PAYMENT_METHOD_LABELS } from '../model/transaction-summary';
@@ -83,81 +84,103 @@ export function TransactionReverseDialog({
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         {refunds ? (
-          <>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              {copy('Received money to return')}:{' '}
-              <span className="font-medium text-[var(--color-text)]">
+          <RecordCard
+            title={copy('Money return')}
+            flush
+            lead={
+              <InfoPopover
+                label={copy('Money return')}
+                title={copy('About refunds')}
+                points={[
+                  copy('Refund point handed over'),
+                  copy('Refund point account'),
+                  copy('Refund point original'),
+                ]}
+              />
+            }
+          >
+            <div className="flex items-center justify-between gap-3 bg-[var(--color-surface-muted)] px-4 py-3 text-sm">
+              <span className="text-[var(--color-text-muted)]">
+                {copy('Received money to return')}
+              </span>
+              <span className="font-semibold tabular-nums text-[var(--color-text)]">
                 {formatMoney(refundAmount, currency)}
               </span>
-            </p>
-            <DSelect
-              label={copy('Return the money through')}
-              value={routeId}
-              placeholder={copy('Choose the account the money leaves from')}
-              options={payoutRoutes.map((route) => ({
-                value: route.id,
-                label: `${copy(
-                  PAYMENT_METHOD_LABELS[route.paymentMethod as keyof typeof PAYMENT_METHOD_LABELS],
-                )} · ${route.financialAccountName}`,
-              }))}
-              disabled={saving || routesLoading}
-              onChange={(value) => {
-                setRouteId(String(value ?? ''));
-                setError(null);
-              }}
-            />
-            {!routesLoading && payoutRoutes.length === 0 ? (
-              <DInfoNote>
-                {copy('No cash or bank transfer route is available for this location.')}
-              </DInfoNote>
-            ) : null}
-            {chosen?.paymentMethod === 'BANK_TRANSFER' ? (
-              <DInput
-                label={copy('Transfer reference')}
-                value={reference}
-                onChange={(value) => setReference(value)}
-                disabled={saving}
+            </div>
+            <div className="space-y-3 p-4">
+              <DSelect
+                label={copy('Return the money through')}
+                value={routeId}
+                placeholder={copy('Choose the account the money leaves from')}
+                options={payoutRoutes.map((route) => ({
+                  value: route.id,
+                  label: `${copy(
+                    PAYMENT_METHOD_LABELS[
+                      route.paymentMethod as keyof typeof PAYMENT_METHOD_LABELS
+                    ],
+                  )} · ${route.financialAccountName}`,
+                }))}
+                disabled={saving || routesLoading}
+                onChange={(value) => {
+                  setRouteId(String(value ?? ''));
+                  setError(null);
+                }}
               />
-            ) : null}
-          </>
+              {!routesLoading && payoutRoutes.length === 0 ? (
+                <DInfoNote>
+                  {copy('No cash or bank transfer route is available for this location.')}
+                </DInfoNote>
+              ) : null}
+              {chosen?.paymentMethod === 'BANK_TRANSFER' ? (
+                <DInput
+                  label={copy('Transfer reference')}
+                  value={reference}
+                  onChange={(value) => setReference(value)}
+                  disabled={saving}
+                />
+              ) : null}
+            </div>
+          </RecordCard>
         ) : null}
-        <DTextarea
-          label={copy('Reason')}
-          value={reason}
-          onChange={(value) => {
-            setReason(value);
-            setError(null);
-          }}
-          placeholder={copy('For example, Customer returned the item')}
-          maxLength={500}
-          error={error ?? undefined}
-          disabled={saving}
-        />
-        {refunds ? (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--color-border)] p-3">
-            <DCheckbox
-              checked={returned}
-              onChange={() => {
-                setReturned((value) => !value);
+        <RecordCard title={copy('Reason')}>
+          <div className="space-y-3">
+            <DTextarea
+              aria-label={copy('Reason')}
+              value={reason}
+              onChange={(value) => {
+                setReason(value);
                 setError(null);
               }}
+              placeholder={copy('For example, Customer returned the item')}
+              maxLength={500}
+              error={error ?? undefined}
               disabled={saving}
-              className="mt-0.5"
             />
-            <span className="text-sm">
-              <span className="block font-medium text-[var(--color-text)]">
-                {copy('The money was really returned to the customer.')}
-              </span>
-              <span className="block text-[var(--color-text-muted)]">
-                {copy(
-                  'Record a refund only when money was really returned to the customer. A payment entered by mistake is not a refund.',
-                )}
-              </span>
-            </span>
-          </label>
-        ) : null}
+            {refunds ? (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg bg-[var(--color-surface-muted)] px-3 py-3">
+                <DCheckbox
+                  checked={returned}
+                  onChange={() => {
+                    setReturned((value) => !value);
+                    setError(null);
+                  }}
+                  disabled={saving}
+                  className="mt-0.5"
+                />
+                <span className="flex flex-1 items-center justify-between gap-3 text-sm">
+                  <span className="text-[var(--color-text)]">
+                    {copy('The money was really returned to the customer.')}
+                  </span>
+                  <span className="font-semibold tabular-nums text-[var(--color-text)]">
+                    {formatMoney(refundAmount, currency)}
+                  </span>
+                </span>
+              </label>
+            ) : null}
+          </div>
+        </RecordCard>
       </div>
     </DDialog>
   );

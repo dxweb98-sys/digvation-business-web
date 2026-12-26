@@ -100,7 +100,7 @@ describe('FinancialAccountsTab', () => {
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText('Detail akun')).toBeTruthy();
     expect(dialog.getByRole('heading', { name: 'Akun BANK' })).toBeTruthy();
-    expect(dialog.getByText('Dapat dipakai untuk menerima pembayaran')).toBeTruthy();
+    expect(dialog.getByText('Aktif')).toBeTruthy();
     expect(dialog.getByText('Terakhir diperbarui')).toBeTruthy();
     expect(dialog.queryByText('Riwayat mutasi')).toBeNull();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
