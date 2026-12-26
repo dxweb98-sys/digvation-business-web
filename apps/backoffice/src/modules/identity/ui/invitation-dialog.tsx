@@ -9,7 +9,7 @@ import {
   RecordDialogFooter,
   RecordDialogTitle,
   RecordPanel,
-  RecordSectionLabel,
+  RecordSectionTitle,
 } from '../../../shared/ui/record-dialog';
 import type { AccessControlApi, AccessRole } from '../access-control-api';
 import {
@@ -122,7 +122,7 @@ export function InvitationDialog({
     >
       <div className="space-y-4">
         <RecordPanel>
-          <RecordSectionLabel>{copy('Account details')}</RecordSectionLabel>
+          <RecordSectionTitle>{copy('Account details')}</RecordSectionTitle>
           <div className="mt-4 space-y-4">
             <DInput
               label={copy('Display name')}
@@ -169,7 +169,7 @@ export function InvitationDialog({
         </RecordPanel>
 
         <RecordPanel>
-          <RecordSectionLabel>{copy('Invitation email')}</RecordSectionLabel>
+          <RecordSectionTitle>{copy('Invitation email')}</RecordSectionTitle>
           <div className="mt-4">
             <DInput
               label={copy('Email')}
@@ -194,7 +194,7 @@ export function InvitationDialog({
         </RecordPanel>
 
         <RecordPanel>
-          <RecordSectionLabel>{copy('Roles')}</RecordSectionLabel>
+          <RecordSectionTitle>{copy('Roles')}</RecordSectionTitle>
           <p className="mt-3 text-xs leading-5 text-[var(--color-text-muted)]">
             {copy(
               'A person can hold several roles. They receive everything every selected role allows.',

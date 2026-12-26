@@ -1,4 +1,14 @@
-import { DBadge, DConfirmDialog, DDialog, DInput, DButton, useToast } from '@digvation/ui';
+import { Pencil, RotateCcw } from 'lucide-react';
+import {
+  DAccordion,
+  DAccordionItem,
+  DBadge,
+  DConfirmDialog,
+  DDialog,
+  DInput,
+  DButton,
+  useToast,
+} from '@digvation/ui';
 import { useMemo, useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
@@ -8,7 +18,7 @@ import {
   RecordDialogFooter,
   RecordDialogTitle,
   RecordPanel,
-  RecordSectionLabel,
+  RecordSectionTitle,
 } from '../../../shared/ui/record-dialog';
 import type { AccessControlApi, AccessPermission, AccessRole } from '../access-control-api';
 import {
@@ -53,7 +63,6 @@ export function RoleEditorDialog({
   const [codeError, setCodeError] = useState<string | null>(null);
   const [name, setName] = useState(role?.name ?? '');
   const [selected, setSelected] = useState<string[]>(role?.permissions ?? []);
-  const [showDetails, setShowDetails] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
@@ -168,12 +177,7 @@ export function RoleEditorDialog({
     <DDialog
       open
       onClose={requestClose}
-      title={
-        <RecordDialogTitle title={copy(isNew ? 'Create role' : 'Manage role')}>
-          {role ? <DBadge variant="info">{role.code}</DBadge> : null}
-          {isSystemRole ? <DBadge variant="secondary">{copy('System role')}</DBadge> : null}
-        </RecordDialogTitle>
-      }
+      title={<RecordDialogTitle title={copy(isNew ? 'Create role' : 'Manage role')} />}
       size="xl"
       footer={
         canSave ? (
@@ -195,7 +199,8 @@ export function RoleEditorDialog({
     >
       <div className="space-y-4">
         <RecordPanel>
-          <div className="space-y-3">
+          <RecordSectionTitle>{copy('Role details')}</RecordSectionTitle>
+          <div className="mt-3 space-y-3">
             <DInput
               label={copy('Role name')}
               value={name}
@@ -225,7 +230,8 @@ export function RoleEditorDialog({
                   />
                   <DButton
                     size="sm"
-                    variant="ghost"
+                    variant="outline"
+                    leftIcon={<RotateCcw aria-hidden="true" className="size-4" />}
                     onClick={() => {
                       setCode('');
                       setCodeError(null);
@@ -241,7 +247,8 @@ export function RoleEditorDialog({
                   <DBadge variant="secondary">{effectiveCode || '—'}</DBadge>
                   <DButton
                     size="sm"
-                    variant="ghost"
+                    variant="outline"
+                    leftIcon={<Pencil aria-hidden="true" className="size-4" />}
                     onClick={() => {
                       setCode(effectiveCode);
                       setEditingCode(true);
@@ -251,7 +258,13 @@ export function RoleEditorDialog({
                   </DButton>
                 </div>
               )
-            ) : null}
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                <span>{copy('Role code')}</span>
+                <DBadge variant="secondary">{role.code}</DBadge>
+                {isSystemRole ? <DBadge variant="info">{copy('System role')}</DBadge> : null}
+              </div>
+            )}
           </div>
           {isSystemRole ? (
             <p className="mt-3 text-xs leading-5 text-[var(--color-text-muted)]">
@@ -261,52 +274,107 @@ export function RoleEditorDialog({
         </RecordPanel>
 
         <RecordPanel>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <RecordSectionLabel>{copy('Permissions')}</RecordSectionLabel>
-                <DBadge variant={selectedCount > 0 ? 'info' : 'secondary'}>
-                  {selectedCount}/{selectableCount} {copy('distinct permissions selected')}
-                </DBadge>
-              </div>
-              {!isSystemRole ? (
-                <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-                  {copy(
-                    'Choose an access area, then a category. Your selection is kept when you switch.',
-                  )}
-                </p>
-              ) : null}
+          <div className="mb-4 border-b border-[var(--color-border)] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                {copy('Permissions')}
+              </h3>
+              <DBadge variant={selectedCount > 0 ? 'info' : 'secondary'}>
+                {selectedCount}/{selectableCount} {copy('distinct permissions selected')}
+              </DBadge>
             </div>
-            {isSystemRole ? (
-              <DButton
-                size="sm"
-                variant="outline"
-                aria-expanded={showDetails}
-                onClick={() => setShowDetails((value) => !value)}
-              >
-                {copy(showDetails ? 'Hide permission details' : 'View permission details')}
-              </DButton>
+            {!isSystemRole ? (
+              <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+                {copy(
+                  'Choose an access area, then a category. Your selection is kept when you switch.',
+                )}
+              </p>
             ) : null}
           </div>
 
           {isSystemRole ? (
             <>
-              <ul className="grid gap-3 sm:grid-cols-2" aria-label={copy('Permissions')}>
+              <DAccordion
+                type="single"
+                variant="separator"
+                className="border-t border-[var(--color-border)] [&_button>span:first-child]:flex-1"
+              >
                 {summary.map((item) => (
-                  <li
+                  <DAccordionItem
                     key={item.key}
-                    className="rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 py-2.5"
-                  >
-                    <p className="text-xs text-[var(--color-text-muted)]">{item.label}</p>
-                    <p className="text-sm font-semibold tabular-nums text-[var(--color-text)]">
-                      {item.selected}/{item.total} {copy('permissions')}
-                      <span className="ml-2 text-xs font-normal text-[var(--color-text-muted)]">
-                        {item.areas} {copy('categories')}
+                    value={item.key}
+                    title={
+                      <span className="flex w-full items-center justify-between gap-4 pr-2">
+                        <span className="text-sm font-semibold text-[var(--color-text)]">
+                          {item.label}
+                        </span>
+                        <DBadge variant="secondary">
+                          {item.selected}/{item.total} {copy('permissions')} · {item.areas}{' '}
+                          {copy('categories')}
+                        </DBadge>
                       </span>
-                    </p>
-                  </li>
+                    }
+                  >
+                    <DAccordion
+                      type="single"
+                      variant="separator"
+                      className="border-t border-[var(--color-border)]"
+                    >
+                      {permissionCategories(permissions, locale)
+                        .filter((category) => category.experience === item.key)
+                        .map((category) => (
+                          <DAccordionItem
+                            key={category.key}
+                            value={category.key}
+                            title={
+                              <span className="flex w-full items-center justify-between gap-4 pr-2">
+                                <span className="text-sm font-semibold text-[var(--color-text)]">
+                                  {category.label}
+                                </span>
+                                <span className="text-xs font-normal tabular-nums text-[var(--color-text-muted)]">
+                                  {selectedIn(category, selectedSet)}/{category.permissions.length}
+                                </span>
+                              </span>
+                            }
+                          >
+                            <ul className="mb-3 ml-1 divide-y divide-[var(--color-border)] border-l-2 border-[var(--color-border)] pl-4">
+                              {category.permissions.map((permission) => {
+                                const granted = selectedSet.has(permission.key);
+                                return (
+                                  <li
+                                    key={permission.key}
+                                    className="flex items-center gap-3 py-2 text-sm"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className={
+                                        granted
+                                          ? 'size-1.5 shrink-0 rounded-full bg-[var(--color-brand)]'
+                                          : 'size-1.5 shrink-0 rounded-full bg-[var(--color-border)]'
+                                      }
+                                    />
+                                    <span
+                                      className={
+                                        granted
+                                          ? 'flex-1 text-[var(--color-text)]'
+                                          : 'flex-1 text-[var(--color-text-muted)]'
+                                      }
+                                    >
+                                      {permission.label[locale]}
+                                    </span>
+                                    <span className="shrink-0 text-[11px] text-[var(--color-text-muted)]">
+                                      {permission.key}
+                                    </span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </DAccordionItem>
+                        ))}
+                    </DAccordion>
+                  </DAccordionItem>
                 ))}
-              </ul>
+              </DAccordion>
               <p className="mt-3 text-xs leading-5 text-[var(--color-text-muted)]">
                 {copy(
                   'Some permissions apply to both Backoffice and Operational, so the per-area totals add up to more than the distinct total.',
@@ -316,16 +384,6 @@ export function RoleEditorDialog({
                 <p className="mt-3 text-xs leading-5 text-[var(--color-text-muted)]">
                   {copy('Full access to every permission.')}
                 </p>
-              ) : null}
-              {showDetails ? (
-                <div className="mt-4">
-                  <PermissionNavigator
-                    permissions={permissions}
-                    selected={selectedSet}
-                    readOnly
-                    onChange={change}
-                  />
-                </div>
               ) : null}
             </>
           ) : (

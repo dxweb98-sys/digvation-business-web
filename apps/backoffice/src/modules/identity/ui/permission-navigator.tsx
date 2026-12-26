@@ -1,6 +1,6 @@
 import { DBadge, DButton, DCheckbox, DInput, DSelect } from '@digvation/ui';
-import { Search } from 'lucide-react';
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { Check, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 
 import { useBackofficeLocalization } from '../../../app/localization/backoffice-localization';
 import type { AccessPermission } from '../access-control-api';
@@ -23,6 +23,25 @@ import {
  */
 const ALL_KEY = '__all__';
 
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+// The shared stylesheet ships an unlayered `.hidden`, which beats layered `md:` utilities,
+// so the desktop/mobile switch is driven from state instead of responsive classes.
+function useDesktopLayout() {
+  const [desktop, setDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.(DESKTOP_QUERY).matches === true,
+  );
+  useEffect(() => {
+    const query = window.matchMedia?.(DESKTOP_QUERY);
+    if (!query) return undefined;
+    const update = () => setDesktop(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return desktop;
+}
+
 export function PermissionNavigator({
   permissions,
   selected,
@@ -35,6 +54,7 @@ export function PermissionNavigator({
   onChange: (keys: string[], checked: boolean) => void;
 }) {
   const { copy, locale } = useBackofficeLocalization();
+  const desktop = useDesktopLayout();
   const [search, setSearch] = useState('');
   const [chosenArea, setChosenArea] = useState<PermissionExperience | null>(null);
   const [activeByArea, setActiveByArea] = useState<Record<string, string | null>>({});
@@ -106,7 +126,7 @@ export function PermissionNavigator({
       <div
         role="tablist"
         aria-label={copy('Access area')}
-        className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-1"
+        className="inline-flex gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-1"
       >
         {areas.map((item) => {
           const active = item.key === area;
@@ -122,7 +142,7 @@ export function PermissionNavigator({
               tabIndex={active ? 0 : -1}
               onClick={() => pickArea(item.key)}
               onKeyDown={onTabKey}
-              className={`flex min-h-12 flex-col items-start justify-center rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)] ${
+              className={`flex min-h-8 items-center gap-2 rounded-[calc(var(--radius-control)-2px)] px-3 py-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)] ${
                 active
                   ? 'bg-[var(--color-surface)] shadow-sm'
                   : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface)]/60'
@@ -158,9 +178,9 @@ export function PermissionNavigator({
             ) : null}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className={`grid gap-4 ${desktop ? 'grid-cols-[13rem_1px_minmax(0,1fr)]' : ''}`}>
             <DSelect
-              containerClassName="md:hidden"
+              containerClassName={desktop ? 'hidden' : ''}
               clearable={false}
               aria-label={`${copy('Category')} · ${areaLabel}`}
               value={currentKey ?? ALL_KEY}
@@ -188,7 +208,11 @@ export function PermissionNavigator({
             />
             <nav
               aria-label={`${copy('Category')} · ${areaLabel}`}
-              className="hidden md:flex md:max-h-[clamp(14rem,calc(100vh-36rem),24rem)] md:flex-col md:gap-1 md:overflow-y-auto md:pr-1"
+              className={
+                desktop
+                  ? 'flex max-h-[clamp(14rem,calc(100vh-36rem),24rem)] flex-col divide-y divide-[var(--color-border)] overflow-y-auto'
+                  : 'hidden'
+              }
             >
               {searching ? (
                 <NavItem
@@ -213,12 +237,13 @@ export function PermissionNavigator({
                 />
               ))}
             </nav>
+            <div
+              aria-hidden="true"
+              className={desktop ? 'block bg-[var(--color-border)]' : 'hidden'}
+            />
 
-            <section
-              aria-label={scopeLabel}
-              className="min-w-0 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]"
-            >
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3">
+            <section aria-label={scopeLabel} className="min-w-0">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3">
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-[var(--color-text)]">{scopeLabel}</h3>
                   <p
@@ -232,7 +257,8 @@ export function PermissionNavigator({
                   <div className="flex flex-wrap gap-1">
                     <DButton
                       size="sm"
-                      variant="outline"
+                      variant="soft"
+                      leftIcon={<Check className="size-4" aria-hidden="true" />}
                       aria-label={`${
                         searching && !focused ? copy('Select all results') : copy('Select category')
                       }: ${scopeLabel}`}
@@ -243,7 +269,8 @@ export function PermissionNavigator({
                     </DButton>
                     <DButton
                       size="sm"
-                      variant="ghost"
+                      variant="danger"
+                      leftIcon={<X className="size-4" aria-hidden="true" />}
                       aria-label={`${
                         searching && !focused ? copy('Clear results') : copy('Clear category')
                       }: ${scopeLabel}`}
@@ -255,7 +282,9 @@ export function PermissionNavigator({
                   </div>
                 ) : null}
               </header>
-              <div className="space-y-4 p-2 md:max-h-[clamp(14rem,calc(100vh-40rem),22rem)] md:overflow-y-auto">
+              <div
+                className={`space-y-4 ${desktop ? 'max-h-[clamp(14rem,calc(100vh-40rem),22rem)] overflow-y-auto' : ''}`}
+              >
                 {shown.map((category) => (
                   <div key={category.key} className="space-y-1">
                     {shown.length > 1 ? (
@@ -266,13 +295,13 @@ export function PermissionNavigator({
                         </DBadge>
                       </p>
                     ) : null}
-                    <div className="grid gap-x-3 sm:grid-cols-2">
+                    <div className="divide-y divide-[var(--color-border)]">
                       {category.permissions.map((permission) => {
                         const checked = selected.has(permission.key);
                         return (
                           <label
                             key={permission.key}
-                            className={`flex min-h-11 items-start gap-3 rounded-md px-2 py-2.5 transition-colors ${
+                            className={`flex min-h-11 items-center gap-3 px-1 py-2.5 transition-colors ${
                               readOnly
                                 ? 'cursor-default'
                                 : 'cursor-pointer hover:bg-[var(--color-surface-muted)]'
@@ -283,19 +312,17 @@ export function PermissionNavigator({
                               onChange={() => onChange([permission.key], !checked)}
                               disabled={readOnly}
                             />
-                            <span className="min-w-0 flex-1">
-                              <span
-                                className={`block break-words text-sm leading-5 ${
-                                  checked
-                                    ? 'font-medium text-[var(--color-text)]'
-                                    : 'text-[var(--color-text-muted)]'
-                                }`}
-                              >
-                                {permission.label[locale]}
-                              </span>
-                              <span className="block break-all text-[11px] text-[var(--color-text-muted)]">
-                                {permission.key}
-                              </span>
+                            <span
+                              className={`min-w-0 flex-1 break-words text-sm leading-5 ${
+                                checked
+                                  ? 'font-medium text-[var(--color-text)]'
+                                  : 'text-[var(--color-text-muted)]'
+                              }`}
+                            >
+                              {permission.label[locale]}
+                            </span>
+                            <span className="shrink-0 break-all text-right text-[11px] text-[var(--color-text-muted)]">
+                              {permission.key}
                             </span>
                           </label>
                         );
@@ -337,10 +364,10 @@ function NavItem({
       type="button"
       aria-current={active ? 'true' : undefined}
       onClick={onClick}
-      className={`flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border-l-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)] md:w-full ${
+      className={`flex min-h-11 shrink-0 items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)] w-full ${
         active
-          ? 'border-[var(--color-brand)] bg-[var(--color-surface-muted)] font-medium text-[var(--color-text)]'
-          : 'border-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+          ? 'bg-[var(--color-surface-muted)] font-medium text-[var(--color-brand)]'
+          : 'text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'
       }`}
     >
       <span className="min-w-0 break-words">{label}</span>

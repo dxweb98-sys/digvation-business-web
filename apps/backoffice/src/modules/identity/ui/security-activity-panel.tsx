@@ -1,11 +1,12 @@
-import { DBadge, DButton, DConfirmDialog, useToast } from '@digvation/ui';
+import { DBadge, DConfirmDialog, useToast } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { useBackofficeLocalization } from '../../../app/localization/backoffice-localization';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
-import { RecordPanel, RecordSectionLabel } from '../../../shared/ui/record-dialog';
+import { RecordPanel, RecordSectionTitle } from '../../../shared/ui/record-dialog';
 import type {
   AccessControlApi,
   PasswordResetChallenge,
@@ -89,7 +90,7 @@ export function SecurityActivityPanel({
 
   return (
     <RecordPanel>
-      <RecordSectionLabel>{copy('Security activity')}</RecordSectionLabel>
+      <RecordSectionTitle>{copy('Security activity')}</RecordSectionTitle>
       {history.isError ? (
         <p role="alert" className="mt-3 text-xs text-[var(--color-danger)]">
           {copy('Could not load password link history.')}
@@ -103,7 +104,7 @@ export function SecurityActivityPanel({
           {copy('No password links have been requested for this user.')}
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-[var(--color-border)] rounded-[var(--radius-control)] border border-[var(--color-border)]">
+        <ul className="mt-3 divide-y divide-[var(--color-border)]">
           {items.map((item) => {
             const badge = statusBadge[item.status];
             const requester =
@@ -114,43 +115,68 @@ export function SecurityActivityPanel({
                   : item.requestedVia === 'PUBLIC'
                     ? copy('Requested from the sign-in page')
                     : copy('Requester not recorded');
+            const outcome: [string, string] | null =
+              item.status === 'COMPLETED' && item.completedAt
+                ? [copy('Password set on'), when(item.completedAt)]
+                : item.status === 'CANCELLED' && item.cancelledAt
+                  ? [copy('Cancelled on'), when(item.cancelledAt)]
+                  : item.status === 'EXPIRED'
+                    ? [copy('Expired on'), when(item.expiresAt)]
+                    : item.status === 'PENDING'
+                      ? [copy('Valid until'), when(item.expiresAt)]
+                      : null;
+            const note =
+              item.status === 'SUPERSEDED'
+                ? copy('Replaced by a newer link.')
+                : item.status === 'CLOSED'
+                  ? copy('Closed before outcomes were recorded.')
+                  : item.status === 'DELIVERY_FAILED'
+                    ? copy('The message provider did not accept this link. Send a new one.')
+                    : null;
             return (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-start justify-between gap-3 px-3 py-3"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <DBadge variant={badge.variant}>{copy(badge.label)}</DBadge>
-                    <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
-                      {when(item.requestedAt)}
+              <li key={item.id} className="py-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[var(--color-text)]">
+                      {copy('Password link')}
                     </span>
+                    <DBadge variant={badge.variant}>{copy(badge.label)}</DBadge>
                   </div>
-                  <p className="text-xs leading-5 text-[var(--color-text-muted)]">{requester}</p>
-                  <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-                    {item.status === 'COMPLETED' && item.completedAt
-                      ? `${copy('Password set on')} ${when(item.completedAt)}`
-                      : item.status === 'CANCELLED' && item.cancelledAt
-                        ? `${copy('Cancelled on')} ${when(item.cancelledAt)}${
-                            item.cancelledBy ? ` ${copy('by')} ${item.cancelledBy}` : ''
-                          }`
-                        : item.status === 'SUPERSEDED'
-                          ? copy('Replaced by a newer link.')
-                          : item.status === 'CLOSED'
-                            ? copy('Closed before outcomes were recorded.')
-                            : item.status === 'EXPIRED'
-                              ? `${copy('Expired on')} ${when(item.expiresAt)}`
-                              : item.status === 'DELIVERY_FAILED'
-                                ? copy(
-                                    'The message provider did not accept this link. Send a new one.',
-                                  )
-                                : `${copy('Valid until')} ${when(item.expiresAt)}`}
-                  </p>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--color-text)]">
+                    {when(item.requestedAt)}
+                  </span>
                 </div>
+                <p className="mt-1 break-words text-xs text-[var(--color-text-muted)]">
+                  {requester}
+                </p>
+                {outcome || note || item.cancelledBy ? (
+                  <dl className="ml-0.5 mt-2 space-y-1 border-l border-[var(--color-border)] pl-3 text-xs text-[var(--color-text-muted)]">
+                    {outcome ? (
+                      <div className="flex justify-between gap-4">
+                        <dt>{outcome[0]}</dt>
+                        <dd className="tabular-nums">{outcome[1]}</dd>
+                      </div>
+                    ) : null}
+                    {item.status === 'CANCELLED' && item.cancelledBy ? (
+                      <div className="flex justify-between gap-4">
+                        <dt>{copy('by')}</dt>
+                        <dd>{item.cancelledBy}</dd>
+                      </div>
+                    ) : null}
+                    {note ? <p>{note}</p> : null}
+                  </dl>
+                ) : null}
                 {actionable(item) ? (
-                  <DButton size="sm" variant="ghost" onClick={() => setCancelling(item)}>
-                    {copy('Cancel link')}
-                  </DButton>
+                  <div className="mt-4 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setCancelling(item)}
+                      className="inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-[var(--color-danger)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-danger)]"
+                    >
+                      <X aria-hidden="true" className="size-3.5" />
+                      {copy('Cancel link')}
+                    </button>
+                  </div>
                 ) : null}
               </li>
             );

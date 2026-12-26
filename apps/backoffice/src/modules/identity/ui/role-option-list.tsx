@@ -25,29 +25,24 @@ export function RoleOptionList({
     <div
       role="group"
       aria-label={copy('Roles')}
-      className={`divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--radius-control)] border ${
-        invalid ? 'border-[var(--color-danger)]' : 'border-[var(--color-border)]'
+      className={`divide-y divide-[var(--color-border)] ${
+        invalid ? 'rounded-[var(--radius-control)] border border-[var(--color-danger)] px-3' : ''
       }`}
     >
       {roles.map((role) => (
-        <label
-          key={role.id}
-          className="flex cursor-pointer items-start gap-3 px-3 py-3 text-sm hover:bg-[var(--color-surface-muted)]"
-        >
+        <label key={role.id} className="flex cursor-pointer items-center gap-3 py-3 text-sm">
           <DCheckbox
             checked={selected.includes(role.id)}
             onChange={() => onToggle(role.id)}
             disabled={disabled}
           />
-          <span className="min-w-0 flex-1">
-            <span className="block break-words font-medium text-[var(--color-text)]">
-              {role.name}
-            </span>
-            <span className="mt-0.5 block text-xs leading-5 text-[var(--color-text-muted)]">
-              {role.systemKey === 'OWNER'
-                ? copy('Full access to the whole organization. Only an Owner can grant it.')
-                : `${role.permissions.length} ${copy('permissions')} · ${role.code}`}
-            </span>
+          <span className="min-w-0 flex-1 break-words font-medium text-[var(--color-text)]">
+            {role.name}
+          </span>
+          <span className="shrink-0 text-right text-xs text-[var(--color-text-muted)]">
+            {role.systemKey === 'OWNER'
+              ? copy('Full access to the whole organization. Only an Owner can grant it.')
+              : `${role.permissions.length} ${copy('permissions')} · ${role.code}`}
           </span>
         </label>
       ))}

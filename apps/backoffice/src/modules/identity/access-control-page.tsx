@@ -431,14 +431,13 @@ function UsersTable({
           ) : (
             <p className="font-medium">{user.displayName}</p>
           )}
-          <p className="text-xs text-(--color-text-muted)">{user.username ?? '-'}</p>
         </div>
       ),
     },
     {
-      key: 'roles',
-      label: copy('Roles'),
-      render: (user) => user.roles.map((role) => role.name).join(', ') || '-',
+      key: 'username',
+      label: copy('Username'),
+      render: (user) => user.username ?? '-',
     },
     {
       key: 'email',
@@ -449,6 +448,16 @@ function UsersTable({
           <EmailStatusBadge status={emailStatusOf(user)} />
         </div>
       ),
+    },
+    {
+      key: 'phoneE164',
+      label: copy('Phone number'),
+      render: (user) => user.phoneE164 || '-',
+    },
+    {
+      key: 'roles',
+      label: copy('Roles'),
+      render: (user) => user.roles.map((role) => role.name).join(', ') || '-',
     },
     {
       key: 'status',
@@ -524,13 +533,18 @@ function InvitationsTable({
       render: (invitation) => (
         <div>
           <p className="font-medium">{invitation.displayName}</p>
-          <p className="text-xs text-(--color-text-muted)">{invitation.phoneE164}</p>
-          {invitation.email ? (
-            <p className="wrap-break-word text-xs text-(--color-text-muted)">{invitation.email}</p>
-          ) : null}
-          <p className="text-xs text-(--color-text-muted)">{copy('Sent via email')}</p>
         </div>
       ),
+    },
+    {
+      key: 'phoneE164',
+      label: copy('Phone number'),
+      render: (invitation) => invitation.phoneE164,
+    },
+    {
+      key: 'email',
+      label: copy('Email'),
+      render: (invitation) => invitation.email ?? '-',
     },
     {
       key: 'roles',

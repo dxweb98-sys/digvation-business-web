@@ -9,7 +9,7 @@ import {
   RecordDialogFooter,
   RecordDialogTitle,
   RecordPanel,
-  RecordSectionLabel,
+  RecordSectionTitle,
 } from '../../../shared/ui/record-dialog';
 import type {
   OperationalAccessApi,
@@ -223,7 +223,7 @@ export function UserEditorDialog({
 
         {canUpdateIdentity && !isOwner ? (
           <RecordPanel>
-            <RecordSectionLabel>{copy('Profile')}</RecordSectionLabel>
+            <RecordSectionTitle>{copy('Profile')}</RecordSectionTitle>
             <div className="mt-4 space-y-4">
               <DInput
                 label={copy('Display name')}
@@ -291,8 +291,8 @@ export function UserEditorDialog({
 
         {canEditEmail || (isOwner && Boolean(user.email)) ? (
           <RecordPanel>
-            <div className="flex items-center justify-between gap-3">
-              <RecordSectionLabel>{copy('Email')}</RecordSectionLabel>
+            <div className="flex items-center justify-between gap-3 border-b border-(--color-border) pb-3">
+              <h3 className="text-sm font-semibold text-(--color-text)">{copy('Email')}</h3>
               <EmailStatusBadge status={emailStatus} />
             </div>
             <div className="mt-4 space-y-3">
@@ -336,7 +336,7 @@ export function UserEditorDialog({
 
         {!isOwner ? (
           <RecordPanel>
-            <RecordSectionLabel>{copy('Roles')}</RecordSectionLabel>
+            <RecordSectionTitle>{copy('Roles')}</RecordSectionTitle>
             <div className="mt-4">
               <RoleOptionList
                 roles={roles.filter((role) => role.status === 'ACTIVE')}
@@ -358,15 +358,19 @@ export function UserEditorDialog({
 
         {canViewLocations && !isOwner ? (
           <RecordPanel>
-            <RecordSectionLabel>{copy('Location Access')}</RecordSectionLabel>
-            <p className="mt-3 text-xs leading-5 text-(--color-text-muted)">
-              {copy('Without an assigned location this user cannot work at any location.')}
-            </p>
-            <div className="mt-3 divide-y divide-(--color-border) overflow-hidden rounded-(--radius-control) border border-(--color-border)">
+            <div className="border-b border-(--color-border) pb-3">
+              <h3 className="text-sm font-semibold text-(--color-text)">
+                {copy('Location Access')}
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-(--color-text-muted)">
+                {copy('Without an assigned location this user cannot work at any location.')}
+              </p>
+            </div>
+            <div className="mt-2 divide-y divide-(--color-border)">
               {locations.map((location) => (
                 <label
                   key={location.id}
-                  className="flex cursor-pointer items-start gap-3 px-3 py-3 text-sm hover:bg-(--color-surface-muted)"
+                  className="flex cursor-pointer items-center gap-3 py-3 text-sm"
                 >
                   <DCheckbox
                     checked={locationSelection.includes(location.id)}
@@ -377,13 +381,11 @@ export function UserEditorDialog({
                     }
                     disabled={!canManageLocations || saving}
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="block wrap-break-word font-medium text-(--color-text)">
-                      {location.name}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-(--color-text-muted)">
-                      {location.code}
-                    </span>
+                  <span className="min-w-0 flex-1 wrap-break-word font-medium text-(--color-text)">
+                    {location.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-(--color-text-muted)">
+                    {location.code}
                   </span>
                 </label>
               ))}
