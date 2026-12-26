@@ -75,17 +75,10 @@ export const financialAccountsCopy: Record<string, { id: string; en: string }> =
     id: 'Format kode ini khusus untuk kode otomatis. Gunakan kode lain.',
     en: 'This code format is reserved for automatic codes. Use another code.',
   },
-  'Can receive payments': {
-    id: 'Dapat dipakai untuk menerima pembayaran',
-    en: 'Can receive payments',
-  },
-  'Cannot receive payments': {
-    id: 'Tidak dipakai untuk menerima pembayaran',
-    en: 'Cannot receive payments',
-  },
   'Account history': { id: 'Riwayat', en: 'History' },
   'Account created': { id: 'Akun dibuat', en: 'Account created' },
   'Last updated': { id: 'Terakhir diperbarui', en: 'Last updated' },
+  'events count': { id: 'kejadian', en: 'events' },
   'Destination details': { id: 'Detail tujuan', en: 'Destination details' },
   'Cash is held on site. No bank or provider details are needed.': {
     id: 'Kas disimpan di lokasi. Detail bank atau penyedia tidak diperlukan.',

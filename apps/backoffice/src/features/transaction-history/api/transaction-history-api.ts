@@ -151,6 +151,8 @@ export interface SaleParticipation {
 export interface SaleLineWorkUnit {
   unitNumber: number;
   employeeIds: string[];
+  /** Each performer's share of the unit as a fraction; `null` share means an equal split. */
+  performers?: { employeeId: string; shareRate: string | null }[];
 }
 
 /** Immutable finalized work fact; its snapshots are the historical identity. */

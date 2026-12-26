@@ -112,7 +112,7 @@ describe('TransactionDetailDialog', () => {
 
     expect(await dialog.findByText('Creambath Ginseng')).toBeTruthy();
     expect(dialog.getAllByText('Long Hair').length).toBeGreaterThan(0);
-    expect(dialog.getByText(/Jml 1,5/)).toBeTruthy();
+    expect(dialog.getByText(/^1,5/)).toBeTruthy();
     expect(dialog.queryByText(/1\.0000|1,5000|2\.0000/)).toBeNull();
     expect(dialog.getByText('Budi Santoso')).toBeTruthy();
     expect(dialog.getByText('Hair Color Red')).toBeTruthy();
@@ -157,7 +157,7 @@ describe('TransactionDetailDialog', () => {
     renderDetail(SCENARIOS.paid, undefined, { refundPayment });
     fireEvent.click(await screen.findByRole('button', { name: 'Pengembalian dana' }));
     const refund = within(await screen.findByRole('dialog', { name: 'Kembalikan pembayaran' }));
-    fireEvent.click(refund.getByLabelText('Dana dikembalikan melalui'));
+    fireEvent.click(refund.getByLabelText('Uang keluar dari akun'));
     fireEvent.click(
       await screen.findByRole('option', { name: 'Jalur tunai yang sama dengan pembayaran' }),
     );
@@ -181,8 +181,8 @@ describe('TransactionDetailDialog', () => {
     window.localStorage.setItem('digvation.pos.backoffice.locale.v1', 'en');
     renderDetail(SCENARIOS.split);
     const dialog = within(await screen.findByRole('dialog'));
-    expect(await dialog.findByText('Transaction items')).toBeTruthy();
-    expect(dialog.getAllByText('Paid (split)').length).toBeGreaterThan(0);
+    expect((await dialog.findAllByText('Items')).length).toBeGreaterThan(0);
+    expect(dialog.getAllByText('Paid').length).toBeGreaterThan(0);
     expect(dialog.getAllByText(/Worked by/).length).toBeGreaterThan(0);
     expect(dialog.queryByText('Lunas (pembayaran terpisah)')).toBeNull();
   });
@@ -190,7 +190,7 @@ describe('TransactionDetailDialog', () => {
   it('shows no English feature copy in the Indonesian locale', async () => {
     renderDetail(SCENARIOS.split);
     const dialog = within(await screen.findByRole('dialog'));
-    await dialog.findByText('Item transaksi');
+    await dialog.findAllByText('Item');
     for (const english of [
       'Split Payment',
       'Paid (split)',

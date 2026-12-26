@@ -1,7 +1,7 @@
 import { DAccordion, DAccordionItem, DBadge, DButton } from '@digvation/ui';
-import { Pencil } from 'lucide-react';
+import { SquarePen } from 'lucide-react';
 
-import { RecordPanel, RecordPanelBody, RecordPanelHeader } from '../../../shared/ui/record-dialog';
+import { RecordCard } from '../../../shared/ui/record-detail';
 import type { Payment, Sale } from '../api/transaction-history-api';
 import { useTransactionHistoryLocalization } from '../localization/use-transaction-history-localization';
 import { transactionPaymentComposition } from '../model/transaction-payment-composition';
@@ -43,15 +43,30 @@ export function TransactionPaymentsSection({
     return isMethod ? copy(label) : label;
   };
 
+  const summary = paymentSummary(sale);
+  const paidInFull = summary.kind === 'PAID' || summary.kind === 'PAID_SPLIT';
+
   return (
-    <RecordPanel ariaLabel={copy('Payments')} padded={false}>
-      <RecordPanelHeader
-        title={copy('Payments')}
-        trailing={<SummaryBadge summary={paymentSummary(sale)} />}
-      />
-      <RecordPanelBody>
+    <RecordCard
+      flush
+      title={copy('Payments')}
+      aside={
+        onCorrectPayment ? (
+          <DButton
+            variant="outline"
+            size="sm"
+            leftIcon={<SquarePen aria-hidden="true" className="size-4" />}
+            onClick={onCorrectPayment}
+            className="border-[var(--color-brand)]/30 bg-[color-mix(in_srgb,var(--color-brand)_8%,transparent)] text-[var(--color-brand)]"
+          >
+            {copy('Payment correction')}
+          </DButton>
+        ) : null
+      }
+    >
+      <div>
         {composition.received.length ? (
-          <dl className="-mt-2.5 divide-y divide-[var(--color-border)]">
+          <dl className="divide-y divide-[var(--color-border)]">
             {composition.received.map((entry) => {
               // The payment facts behind one effective route; a single one carries its own detail.
               const facts = composition.applied.filter(
@@ -61,48 +76,76 @@ export function TransactionPaymentsSection({
                   (payment.financeFinancialAccountId ?? null) === entry.financialAccountId,
               );
               const only = facts.length === 1 ? facts[0]! : null;
-              const name = entry.financialAccountName ?? copy(PAYMENT_METHOD_LABELS[entry.method]);
-              const detail = [
-                entry.financialAccountName ? copy(PAYMENT_METHOD_LABELS[entry.method]) : null,
+              // The payment method is what the customer paid with; the account it landed in is secondary.
+              const name = copy(PAYMENT_METHOD_LABELS[entry.method]);
+              const latest = facts
+                .map((payment) => payment.terminalAt ?? payment.createdAt)
+                .sort()
+                .at(-1);
+              const meta = [
+                latest ? dateTime(latest) : null,
+                entry.financialAccountName,
                 only?.providerReference ? `${copy('Reference')} ${only.providerReference}` : null,
+              ].filter(Boolean);
+              const cash = [
                 only && hasValue(only.tenderedAmount)
-                  ? `${copy('Cash received')} ${formatMoney(only.tenderedAmount!, only.currency)}`
+                  ? [copy('Cash received'), formatMoney(only.tenderedAmount!, only.currency)]
                   : null,
                 only && hasValue(only.changeAmount)
-                  ? `${copy('Change')} ${formatMoney(only.changeAmount!, only.currency)}`
+                  ? [copy('Change'), formatMoney(only.changeAmount!, only.currency)]
                   : null,
-              ].filter(Boolean);
+              ].filter((row): row is string[] => row !== null);
               return (
                 <div
                   key={`${entry.method}|${entry.paymentRouteId}|${entry.financialAccountId}`}
-                  className="flex items-start justify-between gap-4 py-2.5"
+                  className="px-4 py-4"
                 >
-                  <dt className="min-w-0">
-                    <span className="block break-words text-sm font-medium text-[var(--color-text)]">
-                      {name}
-                    </span>
-                    {detail.length ? (
-                      <span className="mt-0.5 block break-words text-xs text-[var(--color-text-muted)]">
-                        {detail.join(' · ')}
+                  <div className="flex items-start justify-between gap-4">
+                    <dt className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="break-words text-sm font-semibold text-[var(--color-text)]">
+                        {name}
                       </span>
-                    ) : null}
-                  </dt>
-                  <dd className="shrink-0 text-sm font-semibold tabular-nums text-[var(--color-text)]">
-                    {formatMoney(entry.receivedAmount, sale.currency)}
-                  </dd>
+                      {paidInFull ? (
+                        <DBadge variant="success">
+                          <span
+                            aria-hidden="true"
+                            className="mr-1.5 inline-block size-1.5 rounded-full bg-current"
+                          />
+                          {copy('Paid')}
+                        </DBadge>
+                      ) : null}
+                    </dt>
+                    <dd className="shrink-0 text-sm font-semibold tabular-nums text-[var(--color-text)]">
+                      {formatMoney(entry.receivedAmount, sale.currency)}
+                    </dd>
+                  </div>
+                  {meta.length ? (
+                    <p className="mt-1 break-words text-xs text-[var(--color-text-muted)]">
+                      {meta.join(' · ')}
+                    </p>
+                  ) : null}
+                  {cash.length ? (
+                    <div className="ml-0.5 mt-2 space-y-1 border-l border-[var(--color-border)] pl-3 text-xs text-[var(--color-text-muted)]">
+                      {cash.map(([label, value]) => (
+                        <div key={label} className="flex justify-between gap-4">
+                          <dt>{label}</dt>
+                          <dd className="tabular-nums">{value}</dd>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
-            {composition.received.length ? (
-              <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm font-semibold">
-                <dt>{copy('Total paid')}</dt>
-                <dd className="tabular-nums">
-                  {formatMoney(composition.totalPaid, sale.currency)}
-                </dd>
-              </div>
-            ) : null}
+            <div className="flex items-center justify-between gap-4 px-4 py-4 text-sm font-semibold">
+              <dt className="flex items-center gap-2">
+                {copy('Total paid')}
+                {paidInFull ? null : <SummaryBadge summary={summary} />}
+              </dt>
+              <dd className="tabular-nums">{formatMoney(composition.totalPaid, sale.currency)}</dd>
+            </div>
             {hasValue(composition.balanceDue) ? (
-              <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm font-semibold text-[var(--color-warning)]">
+              <div className="flex items-baseline justify-between gap-4 px-4 py-4 text-sm font-semibold text-[var(--color-warning)]">
                 <dt>{copy('Balance due')}</dt>
                 <dd className="tabular-nums">
                   {formatMoney(composition.balanceDue, sale.currency)}
@@ -111,28 +154,16 @@ export function TransactionPaymentsSection({
             ) : null}
           </dl>
         ) : (
-          <p className="text-sm text-[var(--color-text-muted)]">
+          <p className="p-4 text-sm text-[var(--color-text-muted)]">
             {copy('No payments recorded yet.')}
           </p>
         )}
-
-        {onCorrectPayment ? (
-          <DButton
-            variant="ghost"
-            size="sm"
-            className="-ml-2 mt-1"
-            leftIcon={<Pencil aria-hidden="true" className="size-3.5" />}
-            onClick={onCorrectPayment}
-          >
-            {copy('Payment correction')}
-          </DButton>
-        ) : null}
 
         {corrections.length ? (
           <DAccordion
             type="single"
             variant="default"
-            className="mt-3 border-t border-[var(--color-border)]"
+            className="border-t border-[var(--color-border)] px-4"
           >
             <DAccordionItem
               value="history"
@@ -183,7 +214,7 @@ export function TransactionPaymentsSection({
                       <div className="flex gap-1.5">
                         <dt>{copy('Corrected by')}:</dt>
                         <dd className="min-w-0 break-words text-[var(--color-text)]">
-                          {correction.createdBy ?? '—'}
+                          {correction.createdBy ?? '-'}
                         </dd>
                       </div>
                       <div className="flex gap-1.5">
@@ -200,7 +231,7 @@ export function TransactionPaymentsSection({
                     ) : null}
                     {correction.afterSettlement ? (
                       <p className="mt-1 text-xs font-medium text-[var(--color-warning)]">
-                        {copy('Correction after reconciliation')} —{' '}
+                        {copy('Correction after reconciliation')} -{' '}
                         {copy('Correction after reconciliation note')}
                       </p>
                     ) : null}
@@ -212,17 +243,17 @@ export function TransactionPaymentsSection({
         ) : null}
 
         {composition.refunds.length ? (
-          <div className="mt-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-muted)]">
+          <div className="border-t border-[var(--color-border)]">
+            <p className="border-b border-[var(--color-border)] px-4 py-3 text-sm font-bold text-[var(--color-text)]">
               {copy('Refunds')}
             </p>
-            <ul className="mt-1.5 divide-y divide-[var(--color-border)]">
+            <ul className="divide-y divide-[var(--color-border)]">
               {composition.refunds.map((refund) => {
                 const source = refund.refundOfPaymentId ? byId.get(refund.refundOfPaymentId) : null;
                 return (
                   <li
                     key={refund.id}
-                    className="flex items-start justify-between gap-4 py-2 text-sm"
+                    className="flex items-start justify-between gap-4 px-4 py-4 text-sm"
                   >
                     <span className="min-w-0 break-words text-[var(--color-text)]">
                       {refund.refund ? (
@@ -257,7 +288,7 @@ export function TransactionPaymentsSection({
                         <div className="flex gap-1.5">
                           <dt>{copy('Refunded by')}:</dt>
                           <dd className="min-w-0 break-words text-[var(--color-text)]">
-                            {refund.createdBy ?? '—'}
+                            {refund.createdBy ?? '-'}
                           </dd>
                         </div>
                         <div className="flex gap-1.5">
@@ -274,7 +305,7 @@ export function TransactionPaymentsSection({
                   </li>
                 );
               })}
-              <li className="flex items-baseline justify-between gap-4 py-2 text-sm font-semibold">
+              <li className="flex items-baseline justify-between gap-4 px-4 py-4 text-sm font-semibold">
                 <span>{copy('Total refunded')}</span>
                 <span className="tabular-nums">
                   {formatMoney(composition.totalRefunded, sale.currency)}
@@ -285,7 +316,7 @@ export function TransactionPaymentsSection({
         ) : null}
 
         {composition.notApplied.length ? (
-          <div className="mt-4">
+          <div className="border-t border-[var(--color-border)] p-4">
             <p className="text-xs font-semibold text-[var(--color-text-muted)]">
               {copy('Other payment attempts')}
             </p>
@@ -312,7 +343,7 @@ export function TransactionPaymentsSection({
             </ul>
           </div>
         ) : null}
-      </RecordPanelBody>
-    </RecordPanel>
+      </div>
+    </RecordCard>
   );
 }

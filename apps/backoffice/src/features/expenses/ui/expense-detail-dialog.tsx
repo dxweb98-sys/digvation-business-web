@@ -1,19 +1,24 @@
 import { DButton, DDialog } from '@digvation/ui';
 
 import {
-  RecordDetailSection,
+  RecordCard,
+  RecordDetailBody,
   RecordFact,
-  RecordPerson,
-  RecordStatTile,
-  RecordStatTiles,
-  RecordStatusBanner,
+  RecordStatusBadge,
+  RecordSummaryCard,
   RecordTimeline,
   type RecordDetailTone,
   type RecordTimelineStep,
 } from '../../../shared/ui/record-detail';
 import type { Expense } from '../api/expense-api';
 import { useExpensesLocalization } from '../localization/use-expenses-localization';
-import { actorDisplayName, expenseCategoryLabel, expenseDescription } from '../model/expense-model';
+import {
+  actorDisplayName,
+  expenseCategoryLabel,
+  expenseDescription,
+  expenseStatusBadgeVariant,
+  expenseStatusLabel,
+} from '../model/expense-model';
 
 export function ExpenseDetailDialog({
   expense,
@@ -59,7 +64,7 @@ export function ExpenseDetailDialog({
     <DDialog
       open
       onClose={onClose}
-      size="md"
+      size="lg"
       title={copy('Expense details')}
       footer={
         <div className="flex justify-end">
@@ -69,65 +74,52 @@ export function ExpenseDetailDialog({
         </div>
       }
     >
-      <div className="space-y-6">
-        <RecordStatusBanner
-          tone={tone}
-          title={copy(
-            expense.status === 'PENDING'
-              ? 'Awaiting approval'
-              : expense.status === 'APPROVED'
-                ? 'Approved'
-                : 'Rejected',
-          )}
-          detail={
-            decidedAt
-              ? `${fill('By {name}', decider)}, ${decisionTime}`
-              : fill('Expense requested by', requester)
+      <RecordDetailBody>
+        <RecordSummaryCard
+          ariaLabel={copy('Expense details')}
+          badge={
+            <RecordStatusBadge variant={expenseStatusBadgeVariant(expense.status)}>
+              {expenseStatusLabel(expense.status, copy)}
+            </RecordStatusBadge>
           }
-          {...(expense.rejectedAt && expense.rejectionNote?.trim()
-            ? { note: expense.rejectionNote.trim() }
-            : {})}
+          title={expenseCategoryLabel(expense.categoryCode, labels)}
+          subtitle={[
+            formatDate(new Date(expense.occurredAt), { dateStyle: 'medium' }),
+            multiLocation ? expense.sellingLocationName : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          asideLabel={copy('Amount')}
+          asideValue={formatMoney(expense.amount, expense.currency)}
+          person={{ label: copy('Requested by'), name: requester }}
         />
 
-        <h2 className="text-xl font-bold text-[var(--color-text)]">
-          {expenseCategoryLabel(expense.categoryCode, labels)}
-        </h2>
-
-        <RecordStatTiles>
-          <RecordStatTile
-            label={copy('Amount')}
-            value={formatMoney(expense.amount, expense.currency)}
-          />
-          <RecordStatTile
-            label={copy('Date')}
-            value={formatDate(new Date(expense.occurredAt), { dateStyle: 'medium' })}
-          />
-          <RecordStatTile label={copy('Source account')} value={expense.financialAccountName} />
-        </RecordStatTiles>
-
-        <RecordDetailSection title={copy('Expense details section')}>
+        <RecordCard title={copy('Expense details section')}>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <RecordFact label={copy('Requested by')}>
-              <RecordPerson name={requester} />
-            </RecordFact>
+            <RecordFact label={copy('Source account')}>{expense.financialAccountName}</RecordFact>
             {decidedAt ? (
               <RecordFact label={copy(expense.approvedAt ? 'Approved by' : 'Rejected by')}>
-                <RecordPerson name={decider} />
+                {decider}
               </RecordFact>
-            ) : null}
-            {multiLocation ? (
-              <RecordFact label={copy('Location')}>{expense.sellingLocationName}</RecordFact>
             ) : null}
             <RecordFact label={copy('Description')} wide>
               {expenseDescription(expense.note)}
             </RecordFact>
+            {expense.rejectedAt && expense.rejectionNote?.trim() ? (
+              <RecordFact label={copy('Rejection note')} wide>
+                {expense.rejectionNote.trim()}
+              </RecordFact>
+            ) : null}
           </dl>
-        </RecordDetailSection>
+        </RecordCard>
 
-        <RecordDetailSection title={copy('Expense history')}>
+        <RecordCard
+          title={copy('Expense history')}
+          aside={`${steps.length} ${copy('events count')}`}
+        >
           <RecordTimeline steps={steps} />
-        </RecordDetailSection>
-      </div>
+        </RecordCard>
+      </RecordDetailBody>
     </DDialog>
   );
 }

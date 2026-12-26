@@ -10,9 +10,16 @@ import { activeSaleLines } from './transaction-summary';
 /** A readable employee, or `null` when no readable identity exists (never a raw id). */
 export type EmployeeName = string | null;
 
+/** One performer and, when the work is shared, their share of it in whole percent. */
+export interface PerformerShare {
+  name: EmployeeName;
+  percent: number | null;
+}
+
 export interface WorkUnitPresentation {
   unitNumber: number;
   performers: EmployeeName[];
+  shares: PerformerShare[];
 }
 
 export interface AdditionalComponentPresentation {
@@ -25,6 +32,7 @@ export interface AdditionalComponentPresentation {
   /** Billed contribution; `null` when the component is included in the Service price. */
   chargedAmount: string | null;
   performers: EmployeeName[];
+  shares: PerformerShare[];
   /** Who sold this additional Product; a separate attribution from who performed it. */
   soldBy: string | null;
 }
@@ -53,7 +61,7 @@ export interface TransactionItemPresentation {
   isService: boolean;
   /** Who performed the Service; for finalized work, the immutable contribution snapshots. */
   performers: EmployeeName[];
-  /** Per-unit attribution, only when different units name different employees. */
+  /** Every work unit of a Service, each with who performed it; one implicit unit when none exist. */
   workUnits: WorkUnitPresentation[];
   /** Product salesperson; never a Service performer. */
   soldBy: EmployeeName;
@@ -92,15 +100,58 @@ function servicePerformers(line: SaleLine, nameOf: (id: string) => EmployeeName)
   );
 }
 
-function distinctWorkUnits(line: SaleLine, nameOf: (id: string) => EmployeeName) {
-  const units = line.workUnits ?? [];
-  const signature = (employeeIds: readonly string[]) => [...employeeIds].sort().join('|');
-  if (units.length < 2 || new Set(units.map((unit) => signature(unit.employeeIds))).size < 2)
-    return [];
-  return units.map((unit) => ({
-    unitNumber: unit.unitNumber,
-    performers: unit.employeeIds.map(nameOf),
+/** Shares are shown only when the work is shared; a missing share means an equal split. */
+function performerShares(
+  performers: readonly { name: EmployeeName; shareRate: string | null }[],
+): PerformerShare[] {
+  if (performers.length < 2) return performers.map(({ name }) => ({ name, percent: null }));
+  return performers.map(({ name, shareRate }) => ({
+    name,
+    percent:
+      shareRate === null
+        ? Math.round(100 / performers.length)
+        : Math.round(Number(shareRate) * 100),
   }));
+}
+
+function workUnitsOf(line: SaleLine, nameOf: (id: string) => EmployeeName): WorkUnitPresentation[] {
+  const units = line.workUnits ?? [];
+  // Finalized contributions are the historical authority; planned units that disagree are stale.
+  const contributed = new Set(
+    (line.contributions ?? []).map((fact) => fact.employeeDisplayNameSnapshot),
+  );
+  const planned = new Set(units.flatMap((unit) => unit.employeeIds.map(nameOf)));
+  const stale =
+    contributed.size > 0 &&
+    (contributed.size !== planned.size || [...contributed].some((name) => !planned.has(name)));
+  if (units.length && !stale)
+    return units.map((unit) => {
+      const performers = unit.performers?.length
+        ? unit.performers
+        : unit.employeeIds.map((employeeId) => ({ employeeId, shareRate: null }));
+      const named = performers.map(({ employeeId, shareRate }) => ({
+        name: nameOf(employeeId),
+        shareRate,
+      }));
+      return {
+        unitNumber: unit.unitNumber,
+        performers: named.map(({ name }) => name),
+        shares: performerShares(named),
+      };
+    });
+  const assigned = (line.participations ?? []).filter((participation) => participation.assigned);
+  const named = line.contributions?.length
+    ? line.contributions.map((fact) => ({
+        name: fact.employeeDisplayNameSnapshot as EmployeeName,
+        shareRate: null,
+      }))
+    : assigned.map((participation) => ({
+        name: nameOf(participation.employeeId),
+        shareRate: participation.shareRate,
+      }));
+  return named.length
+    ? [{ unitNumber: 1, performers: named.map(({ name }) => name), shares: performerShares(named) }]
+    : [];
 }
 
 function componentPerformers(
@@ -128,6 +179,14 @@ function additionalComponents(line: SaleLine, nameOf: (id: string) => EmployeeNa
           ? null
           : component.extendedContribution,
       performers: componentPerformers(component, nameOf),
+      shares: performerShares(
+        component.performers.length
+          ? component.performers.map((performer) => ({
+              name: nameOf(performer.employeeId),
+              shareRate: performer.shareRate,
+            }))
+          : componentPerformers(component, nameOf).map((name) => ({ name, shareRate: null })),
+      ),
       soldBy: component.soldByEmployeeNameSnapshot?.trim() || null,
     }));
 }
@@ -198,7 +257,7 @@ export function transactionItems(
       line,
       isService,
       performers: isService ? servicePerformers(line, nameOf) : [],
-      workUnits: isService ? distinctWorkUnits(line, nameOf) : [],
+      workUnits: isService ? workUnitsOf(line, nameOf) : [],
       soldBy: isService ? null : (line.soldByEmployeeNameSnapshot?.trim() ?? null) || null,
       additionalComponents: additional,
       priceBreakdown: isService ? servicePriceBreakdown(line, additional) : null,

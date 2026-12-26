@@ -9,11 +9,12 @@ import {
 } from '@digvation/ui';
 import { useState } from 'react';
 
+import { InfoPopover, RecordCard } from '../../../shared/ui/record-detail';
+
 import type { CorrectionRoute, RefundPayout } from '../api/transaction-history-api';
 import { useTransactionHistoryLocalization } from '../localization/use-transaction-history-localization';
 import { isRefundAmountValid, type RefundablePayment } from '../model/transaction-actions';
-import { PAYMENT_METHOD_LABELS, paymentDestinationLabel } from '../model/transaction-summary';
-import { fromMoneyUnits, toMoneyUnits } from '../model/transaction-payment-composition';
+import { PAYMENT_METHOD_LABELS } from '../model/transaction-summary';
 
 /** Only these methods can physically pay money out through a manual refund. */
 const PAYOUT_METHODS = new Set(['CASH', 'BANK_TRANSFER']);
@@ -64,17 +65,11 @@ export function TransactionRefundDialog({
     selected && isRefundAmountValid(amount, selected.maxAmount) && payoutReady && reason.trim(),
   );
   const amountValid = Boolean(selected && isRefundAmountValid(amount, selected.maxAmount));
-  const remainingAfter =
-    selected && amountValid
-      ? fromMoneyUnits(toMoneyUnits(selected.maxAmount) - toMoneyUnits(amount.trim()))
-      : null;
-  const label = (option: RefundablePayment) => {
-    const { label: destination, isMethod } = paymentDestinationLabel(option.payment);
-    return `${isMethod ? copy(destination) : destination} · ${formatMoney(
+  const label = (option: RefundablePayment) =>
+    `${copy(PAYMENT_METHOD_LABELS[option.payment.method as keyof typeof PAYMENT_METHOD_LABELS])} · ${formatMoney(
       option.payment.appliedAmount,
       option.payment.currency,
     )}`;
-  };
 
   const submit = async () => {
     if (!selected || !valid || saving) return;
@@ -113,109 +108,124 @@ export function TransactionRefundDialog({
         </div>
       }
     >
-      <div className="space-y-3">
-        {single ? (
-          <p className="text-sm text-[var(--color-text-muted)]">
-            {copy('Payment to refund')}:{' '}
-            <span className="font-medium text-[var(--color-text)]">{label(single)}</span>
-          </p>
-        ) : (
-          <DSelect
-            label={copy('Payment to refund')}
-            value={paymentId}
-            placeholder={copy('Select a payment')}
-            options={refundable.map((option) => ({
-              value: option.payment.id,
-              label: label(option),
-            }))}
-            disabled={saving}
-            onChange={(value) => {
-              const next = refundable.find((option) => option.payment.id === String(value ?? ''));
-              setPaymentId(next?.payment.id ?? '');
-              setAmount(next ? editableAmount(next.maxAmount) : '');
-              setRouteId('');
-              setError(null);
-            }}
-          />
-        )}
-        <DCurrencyInput
-          label={copy('Refund amount')}
-          value={amount}
-          onValueChange={(value) => {
-            setAmount(value);
-            setError(null);
-          }}
-          disabled={!selected || saving}
-          hint={
-            selected
-              ? `${copy('Refundable up to')} ${formatMoney(selected.maxAmount, selected.payment.currency)}`
-              : undefined
+      <div className="space-y-4">
+        <RecordCard title={copy('Payment')} flush>
+          {single ? (
+            <div className="flex items-center justify-between gap-3 bg-[var(--color-surface-muted)] px-4 py-3 text-sm">
+              <span className="text-[var(--color-text-muted)]">{copy('Payment to refund')}</span>
+              <span className="font-semibold tabular-nums text-[var(--color-text)]">
+                {label(single)}
+              </span>
+            </div>
+          ) : null}
+          <div className="space-y-3 p-4">
+            {single ? null : (
+              <DSelect
+                label={copy('Payment to refund')}
+                value={paymentId}
+                placeholder={copy('Select a payment')}
+                options={refundable.map((option) => ({
+                  value: option.payment.id,
+                  label: label(option),
+                }))}
+                disabled={saving}
+                onChange={(value) => {
+                  const next = refundable.find(
+                    (option) => option.payment.id === String(value ?? ''),
+                  );
+                  setPaymentId(next?.payment.id ?? '');
+                  setAmount(next ? editableAmount(next.maxAmount) : '');
+                  setRouteId('');
+                  setError(null);
+                }}
+              />
+            )}
+            <DCurrencyInput
+              label={copy('Refund amount')}
+              value={amount}
+              onValueChange={(value) => {
+                setAmount(value);
+                setError(null);
+              }}
+              disabled={!selected || saving}
+              hint={
+                selected
+                  ? `${copy('Refundable up to')} ${formatMoney(selected.maxAmount, selected.payment.currency)}`
+                  : undefined
+              }
+              error={
+                selected && amount && !amountValid
+                  ? copy('Enter an amount up to the refundable balance.')
+                  : (error ?? undefined)
+              }
+            />
+          </div>
+        </RecordCard>
+
+        <RecordCard
+          title={copy('Money return')}
+          lead={
+            <InfoPopover
+              label={copy('Money return')}
+              title={copy('About refunds')}
+              points={[
+                copy('Refund point handed over'),
+                copy('Refund point account'),
+                copy('Refund point original'),
+              ]}
+            />
           }
-          error={
-            selected && amount && !amountValid
-              ? copy('Enter an amount up to the refundable balance.')
-              : (error ?? undefined)
-          }
-        />
-        <DSelect
-          label={copy('Return the money through')}
-          value={routeId}
-          placeholder={copy('Choose the account the money leaves from')}
-          options={[
-            ...(isCashSource
-              ? [{ value: SAME_ROUTE, label: copy('Same cash route as the payment') }]
-              : []),
-            ...payoutRoutes.map((route) => ({
-              value: route.id,
-              label: `${copy(
-                PAYMENT_METHOD_LABELS[route.paymentMethod as keyof typeof PAYMENT_METHOD_LABELS],
-              )} · ${route.financialAccountName}`,
-            })),
-          ]}
-          disabled={!selected || saving || routesLoading}
-          onChange={(value) => {
-            setRouteId(String(value ?? ''));
-            setError(null);
-          }}
-        />
-        {!routesLoading && selected && payoutRoutes.length === 0 && !isCashSource ? (
-          <DInfoNote>
-            {copy('No cash or bank transfer route is available for this location.')}
-          </DInfoNote>
-        ) : null}
-        {chosen?.paymentMethod === 'BANK_TRANSFER' ? (
-          <DInput
-            label={copy('Transfer reference')}
-            value={reference}
-            onChange={(value) => setReference(value)}
-            disabled={saving}
-          />
-        ) : null}
-        {chosen && selected && remainingAfter !== null ? (
-          <DInfoNote>
-            {copy('Money leaves from')}{' '}
-            <span className="font-medium">{chosen.financialAccountName}</span>.{' '}
-            {copy('The original payment keeps its own account.')}{' '}
-            {copy('Still refundable on this payment after this refund')}:{' '}
-            {formatMoney(remainingAfter, selected.payment.currency)}
-          </DInfoNote>
-        ) : null}
-        <DTextarea
-          label={copy('Refund reason')}
-          value={reason}
-          onChange={(value) => {
-            setReason(value);
-            setError(null);
-          }}
-          placeholder={copy('For example, the customer cancelled the order')}
-          maxLength={500}
-          disabled={saving}
-        />
-        <DInfoNote>
-          {copy(
-            'Record a refund only when money was really returned to the customer. A payment entered by mistake is not a refund.',
-          )}
-        </DInfoNote>
+        >
+          <div className="space-y-3">
+            <DSelect
+              label={copy('Return the money through')}
+              value={routeId}
+              placeholder={copy('Choose the account the money leaves from')}
+              options={[
+                ...(isCashSource
+                  ? [{ value: SAME_ROUTE, label: copy('Same cash route as the payment') }]
+                  : []),
+                ...payoutRoutes.map((route) => ({
+                  value: route.id,
+                  label: `${copy(
+                    PAYMENT_METHOD_LABELS[
+                      route.paymentMethod as keyof typeof PAYMENT_METHOD_LABELS
+                    ],
+                  )} · ${route.financialAccountName}`,
+                })),
+              ]}
+              disabled={!selected || saving || routesLoading}
+              onChange={(value) => {
+                setRouteId(String(value ?? ''));
+                setError(null);
+              }}
+            />
+            {!routesLoading && selected && payoutRoutes.length === 0 && !isCashSource ? (
+              <DInfoNote>
+                {copy('No cash or bank transfer route is available for this location.')}
+              </DInfoNote>
+            ) : null}
+            {chosen?.paymentMethod === 'BANK_TRANSFER' ? (
+              <DInput
+                label={copy('Transfer reference')}
+                value={reference}
+                onChange={(value) => setReference(value)}
+                disabled={saving}
+              />
+            ) : null}
+            <DTextarea
+              label={copy('Refund reason')}
+              value={reason}
+              onChange={(value) => {
+                setReason(value);
+                setError(null);
+              }}
+              placeholder={copy('For example, the customer cancelled the order')}
+              maxLength={500}
+              disabled={saving}
+            />
+          </div>
+        </RecordCard>
       </div>
     </DDialog>
   );

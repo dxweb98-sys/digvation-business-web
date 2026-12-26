@@ -39,17 +39,14 @@ describe('Transaction detail cards', () => {
     renderDetail(SCENARIOS.promotion);
     const dialog = within(await screen.findByRole('dialog'));
     const billing = within(await dialog.findByRole('region', { name: 'Rincian tagihan' }));
-    const breakdown = within(billing.getByRole('group', { name: 'Diskon yang diterapkan' }));
-    expect(breakdown.getByText(/Promo Member Oktober/)).toBeTruthy();
-    expect(breakdown.getByText('Promo · Hair Coloring')).toBeTruthy();
-    expect(breakdown.getByText('Seluruh transaksi · 10%')).toBeTruthy();
-    expect(breakdown.getByText('Alasan: Pelanggan lama')).toBeTruthy();
-    expect(breakdown.getByText('OKTOBER25')).toBeTruthy();
-    // The aggregate Discount row stays the single figure that reaches the total.
-    expect(billing.getAllByText(/^−Rp\s74\.000$/)).toHaveLength(1);
+    // Item discounts are one row; the whole-transaction discount keeps its own name.
+    expect(billing.getByText('Diskon item')).toBeTruthy();
+    expect(billing.getByText('Diskon manual')).toBeTruthy();
+    expect(billing.getByText(/^−Rp\s40\.000$/)).toBeTruthy();
+    expect(billing.getByText(/^−Rp\s34\.000$/)).toBeTruthy();
 
     const items = within(dialog.getByRole('region', { name: 'Item transaksi' }));
-    expect(items.getByText(/Promo Member Oktober/)).toBeTruthy();
+    expect(items.getAllByText(/Promo Member Oktober/).length).toBeGreaterThan(0);
     expect(items.queryByText(/Pelanggan lama/)).toBeNull();
     expect(items.getByText(/^Rp\s210\.000$/)).toBeTruthy();
     for (const raw of ['PROMOTION', 'MANUAL_DISCOUNT', 'TRANSACTION', 'adjustment-1'])
@@ -168,14 +165,16 @@ describe('Transaction detail actions', () => {
     const submit = child.getByRole('button', {
       name: 'Kembalikan dana & batalkan',
     }) as HTMLButtonElement;
-    fireEvent.change(child.getByLabelText('Alasan'), { target: { value: 'Transaksi salah' } });
+    fireEvent.change(child.getByRole('textbox', { name: 'Alasan' }), {
+      target: { value: 'Transaksi salah' },
+    });
     expect(submit.disabled).toBe(true);
-    fireEvent.click(child.getByLabelText('Dana dikembalikan melalui'));
+    fireEvent.click(child.getByLabelText('Uang keluar dari akun'));
     expect(screen.queryByRole('option', { name: /QRIS/ })).toBeNull();
     fireEvent.click(await screen.findByRole('option', { name: /Kas Laci/ }));
     // The money must really have been returned: no confirmation, no reversal.
     expect(submit.disabled).toBe(true);
-    fireEvent.click(child.getByRole('checkbox', { name: /Uang sudah benar-benar dikembalikan/ }));
+    fireEvent.click(child.getByRole('checkbox', { name: /Uang sudah diserahkan/ }));
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
     fireEvent.click(submit);
@@ -267,7 +266,7 @@ describe('Transaction detail actions', () => {
     fireEvent.change(refund.getByRole('textbox', { name: /Jumlah pengembalian/ }), {
       target: { value: '50.000' },
     });
-    fireEvent.click(refund.getByLabelText('Dana dikembalikan melalui'));
+    fireEvent.click(refund.getByLabelText('Uang keluar dari akun'));
     // A QRIS route can receive money but never pays it out, so it is not offered.
     expect(screen.queryByRole('option', { name: /QRIS/ })).toBeNull();
     fireEvent.click(await screen.findByRole('option', { name: /Rekening B/ }));
@@ -356,7 +355,7 @@ describe('Transaction detail actions', () => {
     const amount = refund.getByRole('textbox', { name: /Jumlah pengembalian/ }) as HTMLInputElement;
     expect(amount.value).toBe('535.464');
     fireEvent.change(amount, { target: { value: '535.464' } });
-    fireEvent.click(refund.getByLabelText('Dana dikembalikan melalui'));
+    fireEvent.click(refund.getByLabelText('Uang keluar dari akun'));
     fireEvent.click(
       await screen.findByRole('option', { name: 'Jalur tunai yang sama dengan pembayaran' }),
     );
@@ -386,7 +385,7 @@ describe('Transaction detail actions', () => {
     renderDetail(SCENARIOS.paid, undefined, { refundPayment });
     fireEvent.click(await screen.findByRole('button', { name: 'Pengembalian dana' }));
     const refund = within(await screen.findByRole('dialog', { name: 'Kembalikan pembayaran' }));
-    fireEvent.click(refund.getByLabelText('Dana dikembalikan melalui'));
+    fireEvent.click(refund.getByLabelText('Uang keluar dari akun'));
     fireEvent.click(
       await screen.findByRole('option', { name: 'Jalur tunai yang sama dengan pembayaran' }),
     );
@@ -470,17 +469,12 @@ describe('Composed Service price presentation', () => {
 
   it('reconciles the composed amount instead of adding the addition on top of it', async () => {
     const items = await itemsOf(composedSale());
-    expect(items.getByText('Rincian harga')).toBeTruthy();
-    expect(items.getByText('Harga jasa')).toBeTruthy();
-    expect(items.getByText(/^Rp\s200\.000$/)).toBeTruthy();
+    // The addition is listed with its own amount; the line keeps the authoritative Rp 210.000.
+    expect(items.getByText('Tambahan')).toBeTruthy();
     expect(items.getByText(/^\+Rp\s10\.000$/)).toBeTruthy();
-    expect(items.getByText('Total item')).toBeTruthy();
-    // The authoritative line amount and the breakdown total are the same Rp 210.000.
-    expect(items.getAllByText(/^Rp\s210\.000$/)).toHaveLength(2);
-    // The composed price is never presented as a per-item base price.
-    expect(items.getByText(/^Jml 1$/)).toBeTruthy();
+    expect(items.getAllByText(/^Rp\s210\.000$/)).toHaveLength(1);
+    expect(items.getAllByText('1×').length).toBeGreaterThan(0);
     expect(items.queryByText(/per item/)).toBeNull();
-    expect(items.queryByText('Item tambahan')).toBeNull();
     // Addition performer attribution is unchanged.
     expect(items.getByText('Citra Ayu')).toBeTruthy();
   });
@@ -517,8 +511,7 @@ describe('Composed Service price presentation', () => {
         totalAmount: '180000.0000',
       }),
     );
-    expect(items.queryByText('Rincian harga')).toBeNull();
-    expect(items.getByText(/Jml 1 × Rp\s180\.000 per item/)).toBeTruthy();
-    expect(items.getByText('Item tambahan')).toBeTruthy();
+    expect(items.getByText(/^Rp\s180\.000$/)).toBeTruthy();
+    expect(items.getByText('Tambahan')).toBeTruthy();
   });
 });

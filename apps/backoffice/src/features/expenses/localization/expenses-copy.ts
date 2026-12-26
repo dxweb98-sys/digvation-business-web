@@ -14,6 +14,7 @@ export const expensesCopy: Record<string, { id: string; en: string }> = {
   'Expense rejected by': { id: 'Ditolak oleh {name}', en: 'Rejected by {name}' },
   'By {name}': { id: 'oleh {name}', en: 'by {name}' },
   'Source account': { id: 'Sumber dana', en: 'Source account' },
+  'events count': { id: 'kejadian', en: 'events' },
   'No matching expenses found.': {
     id: 'Tidak ada pengeluaran yang sesuai.',
     en: 'No matching expenses found.',

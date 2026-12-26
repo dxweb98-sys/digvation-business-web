@@ -52,10 +52,40 @@ describe('transactionItems', () => {
   it('keeps per-unit attribution when different units name different employees', () => {
     const [item] = transactionItems(SCENARIOS.inProgress);
     expect(item!.workUnits).toEqual([
-      { unitNumber: 1, performers: ['Rina Kartika'] },
-      { unitNumber: 2, performers: ['Budi Santoso'] },
+      {
+        unitNumber: 1,
+        performers: ['Rina Kartika'],
+        shares: [{ name: 'Rina Kartika', percent: null }],
+      },
+      {
+        unitNumber: 2,
+        performers: ['Budi Santoso'],
+        shares: [{ name: 'Budi Santoso', percent: null }],
+      },
     ]);
-    expect(transactionItems(SCENARIOS.draft)[0]!.workUnits).toEqual([]);
+  });
+
+  it('shows shares only when several employees split a unit', () => {
+    const sale = testSale({
+      lines: [
+        testLine({
+          workUnits: [
+            {
+              unitNumber: 1,
+              employeeIds: [EMPLOYEE.rina, EMPLOYEE.budi],
+              performers: [
+                { employeeId: EMPLOYEE.rina, shareRate: '0.6000' },
+                { employeeId: EMPLOYEE.budi, shareRate: '0.4000' },
+              ],
+            },
+          ],
+        }),
+      ],
+    });
+    expect(transactionItems(sale)[0]!.workUnits[0]!.shares).toEqual([
+      { name: 'Rina Kartika', percent: 60 },
+      { name: 'Budi Santoso', percent: 40 },
+    ]);
   });
 
   it('returns an unknown employee rather than exposing an unresolvable id', () => {
