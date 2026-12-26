@@ -1,17 +1,10 @@
-import { DBadge } from '@digvation/ui';
-import { Percent, ReceiptText } from 'lucide-react';
+import { DBadge, DSkeleton } from '@digvation/ui';
 import { useState } from 'react';
 
-import {
-  RecordInfoTile,
-  RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
-} from '../../../shared/ui/record-dialog';
+import { RecordCard, RecordEditButton, RecordFact } from '../../../shared/ui/record-dialog';
 import type { BusinessSettingsApi, BusinessTaxConfiguration } from '../api/business-settings-api';
 import { useBusinessLocalization } from '../localization/use-business-localization';
 import { percentageFromTaxRate } from '../model/business-tax-rate';
-import { SectionEditButton, TilesSkeleton } from './business-section-layout';
 import { BusinessTaxDialog } from './business-tax-dialog';
 
 export function BusinessTaxSection({
@@ -31,45 +24,40 @@ export function BusinessTaxSection({
   const [open, setOpen] = useState(false);
 
   return (
-    <RecordPanel padded={false} ariaLabel={copy('Business tax')}>
-      <RecordPanelHeader
-        title={copy('Business tax')}
-        trailing={
-          canUpdate && tax ? (
-            <SectionEditButton label={copy('Edit tax')} onClick={() => setOpen(true)} />
-          ) : null
-        }
-      />
-      <RecordPanelBody>
-        <p className="text-sm text-(--color-text-muted)">
-          {copy(
-            'Applied to new transaction totals. Finalized transactions keep the tax they recorded.',
-          )}
-        </p>
-        {loading ? (
-          <TilesSkeleton count={2} />
-        ) : tax ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <RecordInfoTile
-              label={copy('Tax status')}
-              icon={<ReceiptText className="size-3.5" aria-hidden="true" />}
-              value={
-                <DBadge variant={tax.enabled ? 'success' : 'secondary'}>
-                  {copy(tax.enabled ? 'Active' : 'Inactive')}
-                </DBadge>
-              }
-            />
-            <RecordInfoTile
-              label={copy('Tax rate')}
-              icon={<Percent className="size-3.5" aria-hidden="true" />}
-              value={<span className="tabular-nums">{percentageFromTaxRate(tax.rate)}%</span>}
-            />
-          </div>
-        ) : null}
-      </RecordPanelBody>
+    <RecordCard
+      title={copy('Business tax')}
+      trailing={
+        canUpdate && tax ? (
+          <RecordEditButton label={copy('Edit tax')} onClick={() => setOpen(true)} />
+        ) : null
+      }
+    >
+      <p className="text-sm text-(--color-text-muted)">
+        {copy('Tax applied to the transaction total.')}
+      </p>
+      {loading ? (
+        <div role="status" aria-busy="true" className="mt-4 grid gap-4 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((tile) => (
+            <DSkeleton key={tile} height={40} />
+          ))}
+        </div>
+      ) : tax ? (
+        <dl className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+          <RecordFact label={copy('Tax status')}>
+            <DBadge variant={tax.enabled ? 'success' : 'secondary'}>
+              {copy(tax.enabled ? 'Active' : 'Inactive')}
+            </DBadge>
+          </RecordFact>
+          <RecordFact label={copy('Tax rate')}>
+            <span className="tabular-nums">{percentageFromTaxRate(tax.rate)}%</span>
+          </RecordFact>
+          <RecordFact label={copy('Finalized transactions')}>{copy('Unchanged')}</RecordFact>
+          <RecordFact label={copy('Applies to')}>{copy('New transactions')}</RecordFact>
+        </dl>
+      ) : null}
       {open && tax ? (
         <BusinessTaxDialog tax={tax} api={api} onClose={() => setOpen(false)} onSaved={onChanged} />
       ) : null}
-    </RecordPanel>
+    </RecordCard>
   );
 }

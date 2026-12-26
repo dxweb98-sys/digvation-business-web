@@ -1,26 +1,26 @@
 import {
-  DButton,
   DCurrencyInput,
   DDialog,
   DInput,
-  DRadio,
   DSelect,
   DSkeleton,
   DToggle,
   useToast,
 } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Coins, Gift, Pencil, Repeat, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../app/api/backoffice-api-error';
 import { useBackofficeLocalization } from '../../app/localization/backoffice-localization';
 import { isSessionExpiredError } from '../../auth/backoffice-auth-context';
 import {
-  RecordInfoTile,
+  RecordCallout,
+  RecordCard,
+  RecordDialogFooter,
+  RecordEditButton,
+  RecordFact,
   RecordPanel,
-  RecordPanelBody,
-  RecordPanelHeader,
+  RecordSectionTitle,
 } from '../../shared/ui/record-dialog';
 import type { LoyaltyApi, LoyaltyEarningMode } from './loyalty-api';
 import {
@@ -63,6 +63,7 @@ export function LoyaltyConfigurationSection({
   const [draft, setDraft] = useState<LoyaltyConfigurationDraft | null>(null);
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const currency = configuration.data?.currency ?? '';
+  const currencyLabel = currency === 'IDR' ? 'Rp' : currency;
 
   const edit = () => {
     const current = configuration.data;
@@ -120,249 +121,196 @@ export function LoyaltyConfigurationSection({
   };
 
   const data = configuration.data;
+  const money = (amount: string) =>
+    formatLoyaltyMoney(amount, currency).replace(/^(\D+)(?=\d)/, '$1 ');
   return (
-    <RecordPanel padded={false} ariaLabel={copy('Point settings')}>
-      <RecordPanelHeader
-        title={copy('Point settings')}
-        trailing={
-          canConfigure && data ? (
-            <DButton
-              variant="secondary"
-              size="sm"
-              leftIcon={<Pencil className="size-4" />}
-              onClick={edit}
-            >
-              {copy('Change settings')}
-            </DButton>
-          ) : null
-        }
-      />
-      <RecordPanelBody>
-        <p className="text-sm text-(--color-text-muted)">
-          {copy('Point redemption value and how customers earn points.')}
-        </p>
-        {configuration.isLoading ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2" role="status" aria-busy="true">
-            {[0, 1, 2, 3].map((tile) => (
-              <DSkeleton key={tile} height={68} rounded="lg" />
-            ))}
-          </div>
-        ) : data ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <RecordInfoTile
-              label={copy('Point redemption value')}
-              icon={<Coins className="size-3.5" aria-hidden="true" />}
-              value={
-                data.pointValue
-                  ? `1 ${copy('point')} = ${formatLoyaltyMoney(data.pointValue, data.currency)}`
-                  : null
-              }
-            />
-            <RecordInfoTile
-              label={copy('How points are earned')}
-              icon={<Sparkles className="size-3.5" aria-hidden="true" />}
-              value={
-                <>
-                  {copy(modeCopy[data.earningMode].label)}
-                  <span className="mt-0.5 block text-xs font-normal text-(--color-text-muted)">
-                    {copy(modeCopy[data.earningMode].description)}
-                  </span>
-                </>
-              }
-            />
-            <RecordInfoTile
-              label={
-                data.earningMode === 'TRANSACTION_TOTAL'
-                  ? copy('Points per transaction')
-                  : copy('Standard point earning')
-              }
-              icon={<Gift className="size-3.5" aria-hidden="true" />}
-              value={
-                data.earningMode === 'TRANSACTION_TOTAL'
-                  ? data.transactionAmountPerStep && data.transactionPointsPerStep
-                    ? `${copy('Every')} ${formatLoyaltyMoney(data.transactionAmountPerStep, data.currency)} → ${data.transactionPointsPerStep} ${copy('points')}`
-                    : null
-                  : data.defaultEarningBehavior === 'FIXED'
-                    ? pointsLabel(data.defaultFixedPointsPerUnit)
-                    : copy('No points unless an item has its own rule')
-              }
-            />
-            <RecordInfoTile
-              label={copy('When a transaction uses points')}
-              icon={<Repeat className="size-3.5" aria-hidden="true" />}
-              value={
-                data.earnWhileRedeemingPolicy === 'EARN_WHEN_REDEEMING'
-                  ? copy('Still earns points')
-                  : copy('No new points')
-              }
-            />
-          </div>
-        ) : null}
-      </RecordPanelBody>
+    <RecordCard
+      title={copy('Loyalty points')}
+      trailing={
+        canConfigure && data ? (
+          <RecordEditButton label={copy('Change settings')} onClick={edit} />
+        ) : null
+      }
+    >
+      <p className="text-sm text-(--color-text-muted)">
+        {copy('Point redemption value and how customers earn points.')}
+      </p>
+      {configuration.isLoading ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2" role="status" aria-busy="true">
+          {[0, 1, 2, 3].map((tile) => (
+            <DSkeleton key={tile} height={40} />
+          ))}
+        </div>
+      ) : data ? (
+        <dl className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+          <RecordFact label={copy('Point redemption value')}>
+            {data.pointValue ? `1 ${copy('point')} = ${money(data.pointValue)}` : '—'}
+          </RecordFact>
+          <RecordFact label={copy('Standard point earning')}>
+            {data.earningMode === 'TRANSACTION_TOTAL'
+              ? data.transactionAmountPerStep && data.transactionPointsPerStep
+                ? `${money(data.transactionAmountPerStep)} = ${data.transactionPointsPerStep} ${copy('point')}`
+                : '—'
+              : data.defaultEarningBehavior === 'FIXED'
+                ? pointsLabel(data.defaultFixedPointsPerUnit)
+                : copy('No points unless an item has its own rule')}
+          </RecordFact>
+          <RecordFact label={copy('How points are earned')}>
+            {copy(data.earningMode === 'PER_ITEM' ? 'Per item' : 'From transaction value')}
+          </RecordFact>
+          <RecordFact label={copy('When a transaction uses points')}>
+            {copy(
+              data.earnWhileRedeemingPolicy === 'EARN_WHEN_REDEEMING'
+                ? 'Still earns points'
+                : 'No new points',
+            )}
+          </RecordFact>
+        </dl>
+      ) : null}
       <DDialog
         open={open}
         onClose={() => !saving && setOpen(false)}
         title={copy('Point settings')}
-        description={copy('These values and rules apply to every transaction.')}
         footer={
-          <div className="flex justify-end gap-2">
-            <DButton variant="secondary" onClick={() => setOpen(false)} disabled={saving}>
-              {copy('Cancel')}
-            </DButton>
-            <DButton onClick={() => void save()} loading={saving} disabled={!valid}>
-              {copy('Save')}
-            </DButton>
-          </div>
+          <RecordDialogFooter
+            onClose={() => setOpen(false)}
+            onSave={() => void save()}
+            disabled={!valid}
+            saving={saving}
+          />
         }
       >
         {draft ? (
-          <div className="space-y-5">
-            <DCurrencyInput
-              label={`1 ${copy('point')} = (${currency})`}
-              value={draft.pointValue}
-              onValueChange={(value) => change('pointValue', value)}
-              error={shown('pointValue')}
-              hint={copy(
-                'The value of a point when it is redeemed in a transaction. Separate from how points are earned.',
-              )}
-            />
+          <div className="space-y-4">
+            <RecordPanel className="@container">
+              <RecordSectionTitle>{copy('Point redemption')}</RecordSectionTitle>
+              <div className="mt-4">
+                <DCurrencyInput
+                  label={`${copy('Point redemption value')} (${currencyLabel})`}
+                  value={draft.pointValue}
+                  onValueChange={(value) => change('pointValue', value)}
+                  error={shown('pointValue')}
+                  hint={copy('The rupiah value of 1 point when redeemed.')}
+                />
+              </div>
+            </RecordPanel>
 
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-semibold">{copy('How points are earned')}</legend>
-              {(Object.keys(modeCopy) as LoyaltyEarningMode[]).map((mode) => {
-                const checked = draft.earningMode === mode;
-                return (
-                  <label
-                    key={mode}
-                    className={`flex cursor-pointer gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
-                      checked
-                        ? 'border-(--color-brand) bg-(--color-brand)/[0.035] shadow-[inset_0_0_0_1px_var(--color-brand)]'
-                        : 'border-(--color-border) bg-(--color-surface) hover:bg-(--color-surface-muted)/50'
-                    }`}
-                  >
-                    <DRadio
-                      name="loyalty-earning-mode"
-                      value={mode}
-                      checked={checked}
-                      onChange={() => change('earningMode', mode)}
-                      className="mt-0.5"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold">
-                        {copy(modeCopy[mode].label)}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-(--color-text-muted)">
-                        {copy(modeCopy[mode].description)}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </fieldset>
-
-            {draft.earningMode === 'PER_ITEM' ? (
-              <div className="space-y-5">
+            <RecordPanel className="@container">
+              <RecordSectionTitle>{copy('Earning points')}</RecordSectionTitle>
+              <div className="mt-4 space-y-4">
                 <DSelect
-                  label={copy('Standard point earning')}
-                  value={draft.behavior}
+                  label={copy('How points are earned')}
+                  value={draft.earningMode}
                   clearable={false}
-                  options={[
-                    { value: 'FIXED', label: copy('Earns points') },
-                    { value: 'EXCLUDED', label: copy('No points') },
-                  ]}
+                  options={(Object.keys(modeCopy) as LoyaltyEarningMode[]).map((mode) => ({
+                    value: mode,
+                    label: copy(modeCopy[mode].label),
+                  }))}
+                  hint={copy(modeCopy[draft.earningMode].description)}
                   onValueChange={(value) => {
-                    if (value === 'FIXED' || value === 'EXCLUDED') change('behavior', value);
+                    if (value === 'PER_ITEM' || value === 'TRANSACTION_TOTAL')
+                      change('earningMode', value);
                   }}
                 />
-                {draft.behavior === 'FIXED' ? (
-                  <DInput
-                    label={copy('Points per unit')}
-                    inputMode="numeric"
-                    value={draft.pointsPerUnit}
-                    onChange={(value) => change('pointsPerUnit', value)}
-                    error={shown('pointsPerUnit')}
-                    hint={copy('Points for every unit of a product or service.')}
-                  />
-                ) : (
-                  <p className="rounded-(--radius-control) bg-(--color-surface-muted) p-3 text-sm text-(--color-text-muted)">
-                    {copy('Products and services earn no points unless they have their own rule.')}
-                  </p>
-                )}
-                <p className="text-xs text-(--color-text-muted)">
-                  {copy(
-                    'Item point rules are still set in Catalog and do not change when you switch methods.',
-                  )}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                <DCurrencyInput
-                  label={copy('Transaction amount per step')}
-                  value={draft.amountPerStep}
-                  onValueChange={(value) => change('amountPerStep', value)}
-                  placeholder="200000"
-                  error={shown('amountPerStep')}
-                  hint={copy(
-                    'In {currency}. Every full multiple of this amount earns points.',
-                  ).replace('{currency}', currency)}
-                />
-                <DInput
-                  label={copy('Points per step')}
-                  inputMode="numeric"
-                  value={draft.pointsPerStep}
-                  onChange={(value) => change('pointsPerStep', value)}
-                  placeholder="1"
-                  error={shown('pointsPerStep')}
-                  hint={copy('Points earned for every full step.')}
-                />
-                {example ? (
-                  <div
-                    className="rounded-(--radius-control) border border-(--color-brand)/20 bg-(--color-brand)/5 p-3 text-sm"
-                    aria-label={copy('Point earning example')}
-                  >
-                    <p className="font-semibold">
-                      {copy('Every')} {example.rule}
-                    </p>
-                    {example.multiple ? (
-                      <p className="mt-1 text-(--color-text-muted)">
-                        {copy('Example')}: {example.multiple}
-                      </p>
+                {draft.earningMode === 'PER_ITEM' ? (
+                  <>
+                    <DSelect
+                      label={copy('Default earning')}
+                      value={draft.behavior}
+                      clearable={false}
+                      options={[
+                        { value: 'FIXED', label: copy('Gets points') },
+                        { value: 'EXCLUDED', label: copy('Gets no points') },
+                      ]}
+                      onValueChange={(value) => {
+                        if (value === 'FIXED' || value === 'EXCLUDED') change('behavior', value);
+                      }}
+                    />
+                    {draft.behavior === 'FIXED' ? (
+                      <DInput
+                        label={copy('Points per unit')}
+                        inputMode="numeric"
+                        value={draft.pointsPerUnit}
+                        onChange={(value) => change('pointsPerUnit', value)}
+                        error={shown('pointsPerUnit')}
+                        hint={copy('Points for every unit of a product or service.')}
+                      />
                     ) : null}
-                    <p className="mt-1 text-xs text-(--color-text-muted)">
+                    <p className="text-xs text-(--color-text-muted)">
                       {copy(
-                        'Full steps only; the remainder is not counted. The transaction amount is counted before tax and point redemption, after promotions and discounts.',
+                        'Item point rules are still set in Catalog and do not change when you switch methods.',
                       )}
                     </p>
-                  </div>
-                ) : null}
-                <p className="text-xs text-(--color-text-muted)">
-                  {copy(
-                    'Item point rules stay saved in Catalog but are not used while this method is active.',
-                  )}
-                </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="grid items-start gap-4 @sm:grid-cols-2">
+                      <DCurrencyInput
+                        label={`${copy('Transaction amount per step')} (${currencyLabel})`}
+                        value={draft.amountPerStep}
+                        onValueChange={(value) => change('amountPerStep', value)}
+                        placeholder="200000"
+                        error={shown('amountPerStep')}
+                        hint={copy('In rupiah.')}
+                      />
+                      <DInput
+                        label={copy('Points per step')}
+                        inputMode="numeric"
+                        value={draft.pointsPerStep}
+                        onChange={(value) => change('pointsPerStep', value)}
+                        placeholder="1"
+                        error={shown('pointsPerStep')}
+                        hint={copy('Points for every full step.')}
+                      />
+                    </div>
+                    {example ? (
+                      <RecordCallout
+                        rule={`${copy('Every')} ${example.rule}`}
+                        example={
+                          example.sample
+                            ? `${copy('Example')}: ${copy('transaction')} ${example.sample.amount} ${copy('earns')} ${example.sample.points} ${copy('points')}`
+                            : null
+                        }
+                        note={copy(
+                          'Full steps only; the remainder is not counted. The transaction amount is counted before tax and point redemption, after promotions and discounts.',
+                        )}
+                      />
+                    ) : null}
+                    <p className="text-xs text-(--color-text-muted)">
+                      {copy(
+                        'Item point rules stay saved in Catalog but are not used while this method is active.',
+                      )}
+                    </p>
+                  </>
+                )}
               </div>
-            )}
+            </RecordPanel>
 
-            <div className="flex items-start justify-between gap-4 rounded-xl border border-(--color-border) p-3.5">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold">{copy('Earn points while using points')}</p>
-                <p className="mt-1 text-xs leading-5 text-(--color-text-muted)">
-                  {draft.earnWhileRedeeming
-                    ? copy(
-                        'On: redeeming points does not stop the transaction from earning new points.',
-                      )
-                    : copy('Off: a transaction that uses points earns no new points.')}
-                </p>
+            <RecordPanel>
+              <RecordSectionTitle>{copy('When points are used')}</RecordSectionTitle>
+              <div className="mt-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-(--color-text)">
+                    {copy('Earn points while using points')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-(--color-text-muted)">
+                    {draft.earnWhileRedeeming
+                      ? copy(
+                          'On: redeeming points does not stop the transaction from earning new points.',
+                        )
+                      : copy('Off: a transaction that uses points earns no new points.')}
+                  </p>
+                </div>
+                <DToggle
+                  checked={draft.earnWhileRedeeming}
+                  onChange={(checked) => change('earnWhileRedeeming', checked)}
+                  ariaLabel={copy('Earn points while using points')}
+                />
               </div>
-              <DToggle
-                checked={draft.earnWhileRedeeming}
-                onChange={(checked) => change('earnWhileRedeeming', checked)}
-                ariaLabel={copy('Earn points while using points')}
-              />
-            </div>
+            </RecordPanel>
           </div>
         ) : null}
       </DDialog>
-    </RecordPanel>
+    </RecordCard>
   );
 }

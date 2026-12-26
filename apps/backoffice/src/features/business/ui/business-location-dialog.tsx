@@ -1,12 +1,16 @@
-import { DBadge, DCheckbox, DDialog, DInput, DTextarea, useToast } from '@digvation/ui';
+import { DDialog, DInput, DTextarea, DToggle, useToast } from '@digvation/ui';
 import { useState } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { isSessionExpiredError } from '../../../auth/backoffice-auth-context';
-import { RecordDialogFooter, RecordDialogTitle } from '../../../shared/ui/record-dialog';
+import {
+  RecordDialogFooter,
+  RecordDialogTitle,
+  RecordPanel,
+  RecordSectionTitle,
+} from '../../../shared/ui/record-dialog';
 import type { BusinessSettingsApi, SellingLocation } from '../api/business-settings-api';
 import { useBusinessLocalization } from '../localization/use-business-localization';
-import { BusinessFormPanel } from './business-section-layout';
 
 export function BusinessLocationDialog({
   location,
@@ -81,17 +85,7 @@ export function BusinessLocationDialog({
       open={location !== undefined}
       onClose={close}
       title={
-        <RecordDialogTitle title={copy(isNew ? 'Add selling location' : 'Edit selling location')}>
-          {location ? (
-            <>
-              <DBadge variant="info">{location.code}</DBadge>
-              {location.isMain ? <DBadge variant="secondary">{copy('Main branch')}</DBadge> : null}
-              {location.status !== 'ACTIVE' ? (
-                <DBadge variant="secondary">{copy('Inactive')}</DBadge>
-              ) : null}
-            </>
-          ) : null}
-        </RecordDialogTitle>
+        <RecordDialogTitle title={copy(isNew ? 'Add selling location' : 'Edit selling location')} />
       }
       footer={
         <RecordDialogFooter
@@ -99,76 +93,77 @@ export function BusinessLocationDialog({
           onSave={() => void save()}
           disabled={!valid}
           saving={saving}
-          saveLabel={copy('Save location')}
         />
       }
     >
-      <BusinessFormPanel>
-        <div className="grid items-start gap-4 @sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-          <DInput
-            label={copy('Location name')}
-            value={name}
-            onChange={(value) => {
-              setName(value);
-              setTouched((state) => ({ ...state, name: true }));
-            }}
-            placeholder={copy('Branch name, e.g. Salon BSD')}
-            disabled={saving}
-            autoFocus
-            error={touched.name && missingName ? copy('Enter a location name.') : undefined}
-          />
-          {isNew ? (
-            <DInput
-              label={copy('Location code')}
-              value={code}
-              onChange={(value) => {
-                setCode(value.toUpperCase());
-                setTouched((state) => ({ ...state, code: true }));
-              }}
-              placeholder={copy('e.g. BSD')}
+      <div className="space-y-4">
+        <RecordPanel className="@container">
+          <RecordSectionTitle>{copy('Location identity')}</RecordSectionTitle>
+          <div className="mt-4 space-y-4">
+            <div className="grid items-start gap-4 @sm:grid-cols-2">
+              <DInput
+                label={copy('Location name')}
+                value={name}
+                onChange={(value) => {
+                  setName(value);
+                  setTouched((state) => ({ ...state, name: true }));
+                }}
+                placeholder={copy('Branch name, e.g. Salon BSD')}
+                disabled={saving}
+                autoFocus
+                error={touched.name && missingName ? copy('Enter a location name.') : undefined}
+              />
+              <DInput
+                label={copy('Location code')}
+                value={isNew ? code : (location?.code ?? '')}
+                onChange={(value) => {
+                  setCode(value.toUpperCase());
+                  setTouched((state) => ({ ...state, code: true }));
+                }}
+                placeholder={copy('e.g. BSD')}
+                disabled={saving || !isNew}
+                hint={copy(
+                  isNew
+                    ? 'Filled in once when created.'
+                    : 'The code cannot be changed after it is created.',
+                )}
+                error={touched.code && missingCode ? copy('Enter a location code.') : undefined}
+              />
+            </div>
+            <DTextarea
+              label={`${copy('Address')} ${copy('(optional)')}`}
+              value={address}
+              onChange={setAddress}
+              placeholder={copy('Street, area, city')}
               disabled={saving}
-              error={touched.code && missingCode ? copy('Enter a location code.') : undefined}
+              rows={1}
             />
-          ) : (
-            <DInput
-              label={copy('Location code')}
-              value={location?.code ?? ''}
-              onChange={() => undefined}
-              disabled
+          </div>
+        </RecordPanel>
+        <RecordPanel>
+          <RecordSectionTitle>{copy('Main location')}</RecordSectionTitle>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-(--color-text)">
+                {copy('Use as main branch')}
+              </p>
+              <p className="mt-0.5 text-xs text-(--color-text-muted)">
+                {copy(
+                  location?.isMain
+                    ? 'This location is the main branch. To change it, make another location the main branch.'
+                    : 'The main location is the default and there is only one.',
+                )}
+              </p>
+            </div>
+            <DToggle
+              checked={main}
+              onChange={setMain}
+              disabled={Boolean(location?.isMain) || saving}
+              ariaLabel={copy('Use as main branch')}
             />
-          )}
-        </div>
-        <p className="-mt-2 text-xs text-(--color-text-muted)">
-          {copy('The code is set only when the location is created.')}
-        </p>
-        <DTextarea
-          label={`${copy('Location address')} ${copy('(optional)')}`}
-          value={address}
-          onChange={setAddress}
-          placeholder={copy('Street, area, city')}
-          disabled={saving}
-          rows={2}
-        />
-        <label className="flex items-start gap-3 text-sm">
-          <DCheckbox
-            checked={main}
-            onChange={() => setMain((value) => !value)}
-            disabled={Boolean(location?.isMain) || saving}
-          />
-          <span className="min-w-0">
-            <span className="block font-medium text-(--color-text)">
-              {copy('Use as main branch')}
-            </span>
-            <span className="mt-0.5 block text-xs text-(--color-text-muted)">
-              {copy(
-                location?.isMain
-                  ? 'This location is the main branch. To change it, make another location the main branch.'
-                  : 'The default location for business operations.',
-              )}
-            </span>
-          </span>
-        </label>
-      </BusinessFormPanel>
+          </div>
+        </RecordPanel>
+      </div>
     </DDialog>
   );
 }

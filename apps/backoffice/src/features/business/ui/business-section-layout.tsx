@@ -1,27 +1,7 @@
-import { DButton, DSkeleton } from '@digvation/ui';
-import { Pencil } from 'lucide-react';
+import { DSkeleton } from '@digvation/ui';
 import type { ReactNode } from 'react';
 
 import { RecordPanel } from '../../../shared/ui/record-dialog';
-
-/**
- * Layout pieces shared by the Business sections. Summary sections compose the record panel
- * family directly; list sections use this heading above their `DDataTable`.
- */
-export function BusinessListHeading({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <header>
-      <h2 className="text-sm font-semibold tracking-tight text-(--color-text)">{title}</h2>
-      <p className="mt-1 max-w-3xl text-sm text-(--color-text-muted)">{description}</p>
-    </header>
-  );
-}
 
 /** Loading stand-in shaped like a grid of `RecordInfoTile`s. */
 export function TilesSkeleton({ count }: { count: number }) {
@@ -31,20 +11,6 @@ export function TilesSkeleton({ count }: { count: number }) {
         <DSkeleton key={index} height={68} rounded="lg" />
       ))}
     </div>
-  );
-}
-
-/** The trailing Edit action of a view-first summary panel. */
-export function SectionEditButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <DButton
-      variant="secondary"
-      size="sm"
-      leftIcon={<Pencil className="size-4" />}
-      onClick={onClick}
-    >
-      {label}
-    </DButton>
   );
 }
 

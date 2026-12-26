@@ -13,6 +13,140 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   Loyalty: { id: 'Poin loyalitas', en: 'Loyalty' },
   'Product commission': { id: 'Komisi produk', en: 'Product commission' },
 
+  'See all': { id: 'Lihat semua', en: 'See all' },
+  more: { id: 'lainnya', en: 'more' },
+  'Transactions and loyalty': { id: 'Transaksi dan loyalitas', en: 'Transactions and loyalty' },
+
+  'Branches where sales take place.': {
+    id: 'Cabang tempat penjualan berlangsung.',
+    en: 'Branches where sales take place.',
+  },
+
+  'Prefix and digits of automatic codes.': {
+    id: 'Awalan dan jumlah digit kode otomatis.',
+    en: 'Prefix and digits of automatic codes.',
+  },
+
+  'Business name in Backoffice and Operational': {
+    id: 'Nama bisnis di Backoffice dan Operasional',
+    en: 'Business name in Backoffice and Operational',
+  },
+
+  updated: { id: 'diperbarui', en: 'updated' },
+
+  'Rules that apply to every new transaction.': {
+    id: 'Aturan yang berlaku pada setiap transaksi baru.',
+    en: 'Rules that apply to every new transaction.',
+  },
+
+  'Business data': { id: 'Data bisnis', en: 'Business data' },
+
+  'Lists used across all transactions. Open to view and change all of them.': {
+    id: 'Daftar yang dipakai di seluruh transaksi. Buka untuk melihat dan mengubah semuanya.',
+    en: 'Lists used across all transactions. Open to view and change all of them.',
+  },
+
+  'Tax applied to the transaction total.': {
+    id: 'Pajak yang dikenakan pada total transaksi.',
+    en: 'Tax applied to the transaction total.',
+  },
+
+  'Finalized transactions': { id: 'Transaksi yang sudah selesai', en: 'Finalized transactions' },
+
+  Unchanged: { id: 'Tidak berubah', en: 'Unchanged' },
+
+  'Applies to': { id: 'Berlaku untuk', en: 'Applies to' },
+
+  'New transactions': { id: 'Transaksi baru', en: 'New transactions' },
+
+  Showing: { id: 'Menampilkan', en: 'Showing' },
+
+  of: { id: 'dari', en: 'of' },
+
+  locations: { id: 'lokasi', en: 'locations' },
+
+  types: { id: 'jenis', en: 'types' },
+
+  products: { id: 'produk', en: 'products' },
+
+  digits: { id: 'digit', en: 'digits' },
+
+  'Last number used': { id: 'Nomor terakhir yang dipakai', en: 'Last number used' },
+
+  'read only': { id: 'hanya baca', en: 'read only' },
+
+  'Changes apply only to codes created after saving.': {
+    id: 'Perubahan hanya berlaku untuk kode yang dibuat setelah disimpan.',
+    en: 'Changes apply only to codes created after saving.',
+  },
+
+  'Turn tax on or off.': { id: 'Aktifkan atau matikan pajak.', en: 'Turn tax on or off.' },
+
+  'Location identity': { id: 'Identitas lokasi', en: 'Location identity' },
+
+  'Filled in once when created.': {
+    id: 'Diisi sekali saat dibuat.',
+    en: 'Filled in once when created.',
+  },
+
+  'Main location': { id: 'Lokasi utama', en: 'Main location' },
+
+  'The main location is the default and there is only one.': {
+    id: 'Lokasi utama dipakai sebagai bawaan dan hanya ada satu.',
+    en: 'The main location is the default and there is only one.',
+  },
+
+  'The code cannot be changed after it is created.': {
+    id: 'Kode tidak bisa diubah setelah dibuat.',
+    en: 'The code cannot be changed after it is created.',
+  },
+
+  'will be deactivated': { id: 'akan dinonaktifkan', en: 'will be deactivated' },
+
+  'It stays in transaction history but cannot be used for new operations. You can activate it again at any time.':
+    {
+      id: 'Lokasi tetap ada di riwayat transaksi, tetapi tidak bisa dipakai untuk operasi baru. Kamu bisa mengaktifkannya lagi kapan saja.',
+      en: 'It stays in transaction history but cannot be used for new operations. You can activate it again at any time.',
+    },
+
+  'No locations yet': { id: 'Belum ada lokasi', en: 'No locations yet' },
+  'Add the first location with the Add location button.': {
+    id: 'Tambah lokasi pertama dengan tombol Tambah lokasi.',
+    en: 'Add the first location with the Add location button.',
+  },
+  'No automatic numbering yet': {
+    id: 'Belum ada penomoran otomatis',
+    en: 'No automatic numbering yet',
+  },
+  'No numbering applies to the enabled features.': {
+    id: 'Tidak ada penomoran yang berlaku untuk fitur yang aktif.',
+    en: 'No numbering applies to the enabled features.',
+  },
+
+  'Commission per item for selected products.': {
+    id: 'Komisi per item untuk produk tertentu.',
+    en: 'Commission per item for selected products.',
+  },
+
+  'Add or change branches on the Locations page.': {
+    id: 'Tambah atau ubah cabang di halaman Lokasi.',
+    en: 'Add or change branches on the Locations page.',
+  },
+  'Change the prefix and digits on the Numbering page.': {
+    id: 'Ubah awalan dan jumlah digit di halaman Penomoran.',
+    en: 'Change the prefix and digits on the Numbering page.',
+  },
+  'Set commission per product on the Product commission page.': {
+    id: 'Atur komisi per produk di halaman Komisi produk.',
+    en: 'Set commission per product on the Product commission page.',
+  },
+
+  Back: { id: 'Kembali', en: 'Back' },
+  'Back to Business': { id: 'Kembali ke Bisnis', en: 'Back to Business' },
+
+  'Activate selling location': { id: 'Aktifkan lokasi', en: 'Activate location' },
+  'Selling location activated.': { id: 'Lokasi diaktifkan.', en: 'Location activated.' },
+
   // Shared
   Cancel: { id: 'Batal', en: 'Cancel' },
   Save: { id: 'Simpan', en: 'Save' },
@@ -21,7 +155,6 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   Active: { id: 'Aktif', en: 'Active' },
   Inactive: { id: 'Tidak aktif', en: 'Inactive' },
   'Not set': { id: 'Belum diatur', en: 'Not set' },
-  'Last updated': { id: 'Terakhir diperbarui', en: 'Last updated' },
 
   // Business information
   'Enter a business name.': { id: 'Masukkan nama bisnis.', en: 'Enter a business name.' },
@@ -43,14 +176,7 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   },
 
   // Language & time
-  Preview: { id: 'Contoh tampilan', en: 'Preview' },
-  'Enter a time zone.': { id: 'Masukkan zona waktu.', en: 'Enter a time zone.' },
   'Language & time': { id: 'Bahasa & waktu', en: 'Language & time' },
-  'Default language and how dates and times are shown for the business.': {
-    id: 'Bahasa utama serta cara tanggal dan waktu ditampilkan untuk bisnis.',
-    en: 'Primary language and how dates and times are shown for the business.',
-  },
-  'Edit language & time': { id: 'Ubah bahasa & waktu', en: 'Edit language & time' },
   'Default language': { id: 'Bahasa utama', en: 'Primary language' },
   Timezone: { id: 'Zona waktu', en: 'Timezone' },
   'Date format': { id: 'Format tanggal', en: 'Date format' },
@@ -59,34 +185,14 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   English: { id: 'Bahasa Inggris', en: 'English' },
   '24-hour': { id: '24 jam', en: '24-hour' },
   '12-hour': { id: '12 jam', en: '12-hour' },
-  'Language & time updated.': {
-    id: 'Bahasa & waktu diperbarui.',
-    en: 'Language & time updated.',
-  },
-  'Could not update language & time.': {
-    id: 'Bahasa & waktu tidak dapat diperbarui.',
-    en: 'Could not update language & time.',
-  },
 
   // Tax
   'Business tax': { id: 'Pajak bisnis', en: 'Business tax' },
-  'Applied to new transaction totals. Finalized transactions keep the tax they recorded.': {
-    id: 'Diterapkan pada total transaksi baru. Transaksi yang sudah selesai tetap memakai pajak yang tercatat.',
-    en: 'Applied to new transaction totals. Finalized transactions keep the tax they recorded.',
-  },
   'Edit tax': { id: 'Ubah pajak', en: 'Edit tax' },
   'Tax status': { id: 'Status pajak', en: 'Tax status' },
   'Tax rate': { id: 'Tarif pajak', en: 'Tax rate' },
-  'Enable tax': { id: 'Aktifkan pajak', en: 'Enable tax' },
   'Tax percentage': { id: 'Persentase pajak', en: 'Tax percentage' },
-  'When disabled, new transactions have zero tax.': {
-    id: 'Jika dinonaktifkan, pajak transaksi baru adalah nol.',
-    en: 'When disabled, new transactions have zero tax.',
-  },
-  'Enter a percentage from 0 to 100.': {
-    id: 'Masukkan persentase dari 0 sampai 100.',
-    en: 'Enter a percentage from 0 to 100.',
-  },
+  'A number from 0 to 100.': { id: 'Angka 0 sampai 100.', en: 'A number from 0 to 100.' },
   'Tax percentage must be between 0 and 100.': {
     id: 'Persentase pajak harus antara 0 dan 100.',
     en: 'Tax percentage must be between 0 and 100.',
@@ -101,7 +207,6 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   },
 
   // Locations
-  'Location address': { id: 'Alamat lokasi', en: 'Location address' },
   'Enter a location code.': { id: 'Masukkan kode lokasi.', en: 'Enter a location code.' },
   'Enter a location name.': { id: 'Masukkan nama lokasi.', en: 'Enter a location name.' },
   'This location is the main branch. To change it, make another location the main branch.': {
@@ -110,8 +215,8 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   },
   'Selling locations': { id: 'Lokasi', en: 'Locations' },
   'Branches where sales take place. Deactivated locations stay in history.': {
-    id: 'Lokasi tempat penjualan berlangsung. Lokasi yang dinonaktifkan tetap tersimpan di riwayat.',
-    en: 'Locations where sales take place. Deactivated locations stay in history.',
+    id: 'Cabang tempat penjualan berlangsung. Lokasi nonaktif tetap ada di riwayat.',
+    en: 'Branches where sales take place. Inactive locations stay in history.',
   },
   Location: { id: 'Lokasi', en: 'Location' },
   'Location name': { id: 'Nama lokasi', en: 'Location name' },
@@ -126,20 +231,8 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
     id: 'Nonaktifkan lokasi',
     en: 'Deactivate location',
   },
-  'No selling locations have been created yet.': {
-    id: 'Belum ada lokasi.',
-    en: 'No locations have been created yet.',
-  },
-  'Deactivate selling location?': {
-    id: 'Nonaktifkan lokasi?',
-    en: 'Deactivate location?',
-  },
-  'This location remains in historical records but cannot be used for new operations.': {
-    id: 'Lokasi tetap tersimpan dalam riwayat, tetapi tidak dapat digunakan untuk transaksi baru.',
-    en: 'The location remains in history but cannot be used for new transactions.',
-  },
+  'Deactivate selling location?': { id: 'Nonaktifkan lokasi?', en: 'Deactivate location?' },
   Deactivate: { id: 'Nonaktifkan', en: 'Deactivate' },
-  'Save location': { id: 'Simpan lokasi', en: 'Save location' },
   'Selling location added.': { id: 'Lokasi ditambahkan.', en: 'Location added.' },
   'Selling location updated.': {
     id: 'Lokasi diperbarui.',
@@ -158,8 +251,8 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   'Automatic numbering': { id: 'Penomoran otomatis', en: 'Automatic numbering' },
   'Used when a code is left empty. Changes apply to future codes only; existing codes and the current number never change.':
     {
-      id: 'Dipakai saat kode dikosongkan. Perubahan hanya berlaku untuk kode berikutnya; kode yang sudah ada dan nomor saat ini tidak berubah.',
-      en: 'Used when a code is left empty. Changes apply to future codes only; existing codes and the current number never change.',
+      id: 'Awalan dan jumlah digit kode otomatis. Perubahan hanya berlaku untuk kode baru.',
+      en: 'Prefix and digits of automatic codes. Changes apply to new codes only.',
     },
   'Record type': { id: 'Jenis data', en: 'Record type' },
   Product: { id: 'Produk', en: 'Product' },
@@ -175,55 +268,28 @@ export const businessCopy: Record<string, { id: string; en: string }> = {
   'Current sequence': { id: 'Nomor saat ini', en: 'Current number' },
   'Edit numbering': { id: 'Ubah penomoran', en: 'Edit numbering' },
   'Uppercase letters, numbers, - or _, up to 16 characters.': {
-    id: 'Huruf kapital, angka, - atau _, maksimal 16 karakter.',
-    en: 'Uppercase letters, numbers, - or _, up to 16 characters.',
+    id: 'Huruf besar, angka, - atau _. Maks. 16.',
+    en: 'Uppercase letters, numbers, - or _. Max 16.',
   },
   'A whole number from 1 to 12.': {
-    id: 'Bilangan bulat dari 1 sampai 12.',
+    id: 'Bilangan bulat 1 sampai 12.',
     en: 'A whole number from 1 to 12.',
-  },
-  'The current number is read-only and is never reset.': {
-    id: 'Nomor saat ini hanya dapat dilihat dan tidak pernah direset.',
-    en: 'The current number is read-only and is never reset.',
   },
   'Numbering updated.': { id: 'Penomoran diperbarui.', en: 'Numbering updated.' },
   'Could not update numbering.': {
     id: 'Penomoran tidak dapat diperbarui.',
     en: 'Could not update numbering.',
   },
-  'No automatic numbering is applicable to the enabled features.': {
-    id: 'Tidak ada penomoran otomatis untuk fitur yang aktif.',
-    en: 'No automatic numbering applies to the enabled features.',
-  },
 
   // Dialog fields
   '(optional)': { id: '(opsional)', en: '(optional)' },
-  'e.g. Salon Maju': { id: 'mis. Salon Maju', en: 'e.g. Salon Maju' },
-  'Branch name, e.g. Salon BSD': {
-    id: 'Nama lokasi, mis. Salon BSD',
-    en: 'Location name, e.g. Salon BSD',
-  },
+  'e.g. Salon Maju': { id: 'Contoh: Salon Maju', en: 'e.g. Salon Maju' },
+  'Branch name, e.g. Salon BSD': { id: 'Contoh: Salon BSD', en: 'e.g. Salon BSD' },
   'e.g. BSD': { id: 'Contoh: BSD', en: 'e.g. BSD' },
-  'The code is set only when the location is created.': {
-    id: 'Kode hanya ditentukan saat membuat lokasi.',
-    en: 'The code is set only when the location is created.',
-  },
-  'Street, area, city': { id: 'Jalan, kawasan, kota', en: 'Street, area, city' },
-  'The default location for business operations.': {
-    id: 'Lokasi utama untuk operasional bisnis.',
-    en: 'The default location for business operations.',
-  },
-  'IANA time zone, e.g. Asia/Jakarta.': {
-    id: 'Zona waktu IANA, mis. Asia/Jakarta.',
-    en: 'IANA time zone, e.g. Asia/Jakarta.',
-  },
+  'Street, area, city': { id: 'Jalan, area, kota', en: 'Street, area, city' },
   'Transaction tax': { id: 'Pajak transaksi', en: 'Transaction tax' },
   'Applies to new transactions. Finalized transactions do not change.': {
-    id: 'Pengaturan ini berlaku untuk transaksi baru. Transaksi selesai tidak berubah.',
+    id: 'Berlaku untuk transaksi baru. Transaksi yang sudah selesai tidak berubah.',
     en: 'Applies to new transactions. Finalized transactions do not change.',
-  },
-  'Read-only. Changes apply to codes generated after you save.': {
-    id: 'Hanya dapat dilihat. Perubahan berlaku untuk kode yang dibuat setelah disimpan.',
-    en: 'Read-only. Changes apply to codes generated after you save.',
   },
 };

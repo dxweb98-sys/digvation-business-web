@@ -158,7 +158,12 @@ export const backofficeRouter = createBrowserRouter([
           },
           {
             element: <AuthorizedRoute capability="configuration" />,
-            children: [{ path: '/business', element: <BusinessSettingsPage /> }],
+            children: [
+              { path: '/business', element: <BusinessSettingsPage /> },
+              { path: '/business/locations', element: <BusinessSettingsPage view="locations" /> },
+              { path: '/business/numbering', element: <BusinessSettingsPage view="numbering" /> },
+              { path: '/business/commission', element: <BusinessSettingsPage view="commission" /> },
+            ],
           },
           {
             element: <AuthorizedRoute capability="activity" />,

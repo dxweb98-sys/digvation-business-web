@@ -18,6 +18,14 @@ export function trimCommissionAmount(value: string | null | undefined): string {
   return value.includes('.') ? value.replace(/\.?0+$/, '') : value;
 }
 
+/** "Rp 5.000": the amount alone, grouped, with a space after the symbol. */
+export function commissionAmountLabel(amount: string, currency: string): string {
+  const [whole = '0', fraction = ''] = trimCommissionAmount(amount).split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const symbol = currency === 'IDR' ? 'Rp' : currency;
+  return `${symbol} ${grouped}${fraction ? `,${fraction}` : ''}`;
+}
+
 /** "Rp5.000 / item" style label. Exact text is formatted, never converted to a JS money number. */
 export function commissionPerItemLabel(amount: string, currency: string): string {
   const [whole = '0', fraction = ''] = trimCommissionAmount(amount).split('.');
@@ -33,4 +41,12 @@ export function selectableProducts<T extends { id: string; type: string }>(
 ): T[] {
   const configured = new Set(rules.map((rule) => rule.catalogItemId));
   return items.filter((item) => item.type === 'PRODUCT' && !configured.has(item.id));
+}
+
+/** Ten times a stored amount, exact: "7500" → "75000". For the sample line of the commission dialog. */
+export function tenTimesCommission(amount: string): string {
+  const [whole = '0', fraction = ''] = amount.trim().split('.');
+  const units = BigInt(`${whole}${fraction.padEnd(4, '0')}`) * 10n;
+  const text = units.toString().padStart(5, '0');
+  return trimCommissionAmount(`${text.slice(0, -4)}.${text.slice(-4)}`);
 }

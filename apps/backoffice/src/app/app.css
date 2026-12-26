@@ -339,3 +339,22 @@ textarea {
     transition: none;
   }
 }
+
+/* Every clickable control shows the pointer; a disabled one shows that it is not available. */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+[role='switch']:not(:disabled),
+[role='option'],
+[role='menuitem'],
+[role='tab'],
+summary,
+label[for],
+a[href] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'],
+[role='switch']:disabled {
+  cursor: not-allowed;
+}

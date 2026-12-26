@@ -5,6 +5,7 @@ import {
 import { DToastProvider } from '@digvation/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BackofficeLocalizationProvider } from '../../../app/localization/backoffice-localization-base';
@@ -15,7 +16,7 @@ import type {
   NumberingPreference,
   SellingLocation,
 } from '../api/business-settings-api';
-import { BusinessPage } from './business-page';
+import { BusinessPage, type BusinessView } from './business-page';
 
 const profile: BusinessProfile = {
   name: 'Salon Maju',
@@ -69,6 +70,7 @@ const mainLocation: SellingLocation = {
   address: 'Jl. Sudirman No. 1',
 };
 
+const commissionApi = { listRules: vi.fn() };
 const api = {
   getConfiguration: vi.fn(),
   listLocations: vi.fn(),
@@ -127,6 +129,11 @@ vi.mock('../api/business-settings-api', () => ({
 vi.mock('../../../modules/loyalty/loyalty-configuration-section', () => ({
   LoyaltyConfigurationSection: () => <p>Loyalty section</p>,
 }));
+vi.mock('../../../modules/commission/product-commission-api', () => ({
+  ProductCommissionApi: vi.fn(function ProductCommissionApi() {
+    return commissionApi;
+  }),
+}));
 vi.mock('../../../modules/commission/product-commission-section', () => ({
   ProductCommissionSection: () => <p>Commission section</p>,
 }));
@@ -141,7 +148,7 @@ const bootstrap = {
   defaults: { locale: 'id-ID', country: 'ID' },
 } satisfies DeploymentBootstrapConfig;
 
-function renderPage() {
+function renderPage(view: BusinessView = 'overview') {
   render(
     <DeploymentBootstrapProvider config={bootstrap}>
       <BackofficeLocalizationProvider>
@@ -149,7 +156,9 @@ function renderPage() {
           client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
         >
           <DToastProvider>
-            <BusinessPage />
+            <MemoryRouter>
+              <BusinessPage view={view} />
+            </MemoryRouter>
           </DToastProvider>
         </QueryClientProvider>
       </BackofficeLocalizationProvider>
@@ -157,8 +166,6 @@ function renderPage() {
   );
 }
 
-const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
-const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
 const panel = (name: string) => within(screen.getByRole('region', { name }));
 
 beforeEach(() => {
@@ -175,65 +182,68 @@ beforeEach(() => {
   api.updatePreferences.mockResolvedValue(preferences);
   api.updateTax.mockResolvedValue(tax);
   api.updateNumbering.mockResolvedValue(numbering[0]);
+  commissionApi.listRules.mockReset();
+  commissionApi.listRules.mockResolvedValue({
+    items: [
+      {
+        catalogItemId: 'item-1',
+        itemName: 'Serum Rambut',
+        itemCode: 'PRD-1',
+        type: 'FIXED_PER_UNIT',
+        commissionPerUnit: '5000.0000',
+        currency: 'IDR',
+        version: 1,
+      },
+    ],
+    total: 1,
+    limit: 3,
+    offset: 0,
+  });
 });
 afterEach(cleanup);
 
-describe('Business configuration tabs', () => {
-  it('groups language & time into Profile instead of a separate tab', async () => {
+describe('Business overview', () => {
+  it('shows the profile, tax, loyalty and previews of the list pages', async () => {
     renderPage();
 
-    expect(tabNames()).toEqual([
-      'Profil',
-      'Lokasi',
-      'Pajak',
-      'Penomoran',
-      'Poin loyalitas',
-      'Komisi produk',
-    ]);
-    expect(screen.queryByRole('tab', { name: /Bahasa/ })).toBeNull();
     expect(await screen.findByText('Salon Maju')).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Informasi bisnis' })).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Bahasa & waktu' })).toBeTruthy();
+    expect(screen.getByText('Bahasa Indonesia')).toBeTruthy();
+    expect(screen.getByText('Asia/Jakarta')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.getByText('Loyalty section')).toBeTruthy();
+    expect(await panel('Pajak bisnis').findByText('11%')).toBeTruthy();
+    expect(await panel('Lokasi').findByText('Toko Pusat')).toBeTruthy();
+    expect(panel('Penomoran').getByText('Produk')).toBeTruthy();
+    expect(await panel('Komisi produk').findByText('Serum Rambut')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Lihat semua: Komisi produk' }).getAttribute('href'),
+    ).toBe('/business/commission');
   });
 
-  it('hides tabs whose capability or permission is missing and never loads them', async () => {
+  it('leaves out tax, loyalty and commission when the capability or permission is missing', async () => {
     session = makeSession({
       capabilities: [],
       permissions: ['backoffice:access', 'business-profile:read', 'locations:read'],
     });
     renderPage();
 
-    expect(tabNames()).toEqual(['Profil', 'Lokasi', 'Penomoran']);
+    expect(await screen.findByText('Salon Maju')).toBeTruthy();
     expect(screen.queryByText('Loyalty section')).toBeNull();
-    expect(screen.queryByText('Commission section')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Pajak bisnis' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Komisi produk' })).toBeNull();
+    expect(commissionApi.listRules).not.toHaveBeenCalled();
   });
 
   it('does not query profile-owned configuration without profile read access', async () => {
     session = makeSession({ permissions: ['backoffice:access', 'locations:read'] });
     renderPage();
 
-    expect(tabNames()).toEqual(['Lokasi']);
     await waitFor(() => expect(api.listLocations).toHaveBeenCalled());
     expect(api.getConfiguration).not.toHaveBeenCalled();
     expect(api.getNumbering).not.toHaveBeenCalled();
   });
-});
 
-describe('Profile tab', () => {
-  it('shows business information and language & time view-first, in readable form', async () => {
-    renderPage();
-
-    const information = panel('Informasi bisnis');
-    expect(await information.findByText('Salon Maju')).toBeTruthy();
-    const language = panel('Bahasa & waktu');
-    expect(language.getByText('Bahasa Indonesia')).toBeTruthy();
-    expect(language.getByText('Asia/Jakarta')).toBeTruthy();
-    expect(language.getByText('31/10/2026')).toBeTruthy();
-    expect(language.getByText('24 jam (14:30)')).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('saves business information through the Business Profile command only', async () => {
+  it('saves the name through the Business Profile command only', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah informasi' }));
     const dialog = within(await screen.findByRole('dialog'));
@@ -252,9 +262,10 @@ describe('Profile tab', () => {
 
   it('saves language & time through the Business Preferences command only', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ubah bahasa & waktu' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ubah informasi' }));
     const dialog = within(await screen.findByRole('dialog'));
-    fireEvent.change(dialog.getByLabelText('Zona waktu'), { target: { value: ' Asia/Makassar ' } });
+    fireEvent.click(dialog.getByLabelText('Zona waktu'));
+    fireEvent.click(screen.getByRole('option', { name: 'Asia/Makassar (WITA)' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
 
     await waitFor(() =>
@@ -276,14 +287,13 @@ describe('Profile tab', () => {
 
     expect(await screen.findByText('Salon Maju')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ubah informasi' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ubah bahasa & waktu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ubah pajak' })).toBeNull();
   });
 });
 
-describe('Locations tab', () => {
+describe('Locations page', () => {
   it('keeps a single-location business from adding another branch', async () => {
-    renderPage();
-    openTab('Lokasi');
+    renderPage('locations');
 
     expect((await screen.findAllByText('Toko Pusat')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('PUSAT').length).toBeGreaterThan(0);
@@ -292,10 +302,9 @@ describe('Locations tab', () => {
   });
 });
 
-describe('Tax tab', () => {
+describe('Tax card', () => {
   it('shows the stored rate as a percentage and saves it back as a rate', async () => {
     renderPage();
-    openTab('Pajak');
 
     const section = panel('Pajak bisnis');
     expect(await section.findByText('11%')).toBeTruthy();
@@ -312,13 +321,12 @@ describe('Tax tab', () => {
   });
 });
 
-describe('Numbering tab', () => {
+describe('Numbering page', () => {
   it('lists namespaces once and edits only prefix and padding', async () => {
-    renderPage();
-    openTab('Penomoran');
+    renderPage('numbering');
 
     expect((await screen.findAllByText('PRD')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('124').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('000124').length).toBeGreaterThan(0);
     // Invoices apply because POS is enabled.
     expect(screen.getAllByText('INV').length).toBeGreaterThan(0);
 
@@ -330,8 +338,9 @@ describe('Numbering tab', () => {
     fireEvent.click((await screen.findAllByText('Ubah penomoran')).at(-1)!);
 
     const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('Produk')).toBeTruthy();
-    expect(dialog.getByText('124')).toBeTruthy();
+    expect(dialog.getByText('Penomoran Produk')).toBeTruthy();
+    expect(dialog.getByText('PRD-000125')).toBeTruthy();
+    expect(dialog.getByText(/Nomor terakhir yang dipakai: PRD-000124/)).toBeTruthy();
     expect(dialog.queryByDisplayValue('124')).toBeNull();
     fireEvent.change(dialog.getByLabelText('Awalan'), { target: { value: 'prod' } });
     fireEvent.change(dialog.getByLabelText('Jumlah digit'), { target: { value: '8' } });
@@ -347,14 +356,12 @@ describe('Numbering tab', () => {
 });
 
 describe('Business dialogs', () => {
-  it('loads the stored values into a single form panel', async () => {
+  it('loads the stored values into the information dialog', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ubah bahasa & waktu' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ubah informasi' }));
     const dialog = within(await screen.findByRole('dialog'));
 
-    expect(screen.getByRole('dialog').querySelectorAll('section')).toHaveLength(1);
-    expect((dialog.getByLabelText('Zona waktu') as HTMLInputElement).value).toBe('Asia/Jakarta');
-    expect(dialog.getByText('31/10/2026 14:30')).toBeTruthy();
+    expect(dialog.getByLabelText('Zona waktu').textContent).toContain('Asia/Jakarta (WIB)');
   });
 
   it('keeps the saved values when a dialog is cancelled', async () => {
@@ -366,14 +373,14 @@ describe('Business dialogs', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.updateProfile).not.toHaveBeenCalled();
-    expect(panel('Informasi bisnis').getByText('Salon Maju')).toBeTruthy();
+    expect(screen.getByText('Salon Maju')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Ubah informasi' }));
     dialog = within(await screen.findByRole('dialog'));
     expect((dialog.getByLabelText('Nama bisnis') as HTMLInputElement).value).toBe('Salon Maju');
   });
 
-  it('shows required-field errors next to the field and blocks saving', async () => {
+  it('shows the name error next to the field and blocks saving', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah informasi' }));
     const profileDialog = within(await screen.findByRole('dialog'));
@@ -383,15 +390,6 @@ describe('Business dialogs', () => {
       (profileDialog.getByRole('button', { name: 'Simpan' }) as HTMLButtonElement).disabled,
     ).toBe(true);
     fireEvent.click(profileDialog.getByRole('button', { name: 'Batal' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ubah bahasa & waktu' }));
-    const languageDialog = within(await screen.findByRole('dialog'));
-    fireEvent.change(languageDialog.getByLabelText('Zona waktu'), { target: { value: '' } });
-    expect(languageDialog.getByText('Masukkan zona waktu.')).toBeTruthy();
-    expect(
-      (languageDialog.getByRole('button', { name: 'Simpan' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
   });
 
   it('sends one save while a request is in flight and locks Cancel', async () => {
@@ -404,6 +402,7 @@ describe('Business dialogs', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah informasi' }));
     const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Nama bisnis'), { target: { value: 'Salon Baru' } });
     const save = dialog.getByRole('button', { name: 'Simpan' });
     fireEvent.click(save);
     fireEvent.click(save);
@@ -420,12 +419,10 @@ describe('Business dialogs', () => {
 
   it('turns tax off without changing the stored rate, and rejects rates above 100%', async () => {
     renderPage();
-    openTab('Pajak');
     fireEvent.click(await panel('Pajak bisnis').findByRole('button', { name: 'Ubah pajak' }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(screen.getByRole('dialog').querySelectorAll('section')).toHaveLength(1);
     expect(dialog.getByText('Pajak transaksi')).toBeTruthy();
-    expect(dialog.getByText('Aktif')).toBeTruthy();
 
     fireEvent.change(dialog.getByLabelText('Persentase pajak'), { target: { value: '150' } });
     expect(dialog.getByText('Persentase pajak harus antara 0 dan 100.')).toBeTruthy();
@@ -434,8 +431,8 @@ describe('Business dialogs', () => {
     );
 
     fireEvent.change(dialog.getByLabelText('Persentase pajak'), { target: { value: '11' } });
-    fireEvent.click(dialog.getByRole('switch', { name: 'Aktifkan pajak' }));
-    expect(dialog.getByText('Tidak aktif')).toBeTruthy();
+    fireEvent.click(dialog.getByLabelText('Pajak transaksi'));
+    fireEvent.click(screen.getByRole('option', { name: 'Tidak aktif' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
 
     await waitFor(() =>
@@ -444,8 +441,7 @@ describe('Business dialogs', () => {
   });
 
   it('rejects an invalid numbering prefix and keeps the sequence read-only', async () => {
-    renderPage();
-    openTab('Penomoran');
+    renderPage('numbering');
     const row = (await screen.findAllByText('PRD'))
       .map((node) => node.closest('tr'))
       .find((node): node is HTMLTableRowElement => Boolean(node))!;
@@ -453,9 +449,8 @@ describe('Business dialogs', () => {
     fireEvent.click((await screen.findAllByText('Ubah penomoran')).at(-1)!);
     const dialog = within(await screen.findByRole('dialog'));
 
-    const sequence = within(dialog.getByRole('group', { name: 'Nomor saat ini' }));
-    expect(sequence.getByText('124')).toBeTruthy();
-    expect(sequence.queryByRole('textbox')).toBeNull();
+    expect(dialog.getByText(/PRD-000124/)).toBeTruthy();
+    expect(dialog.queryByDisplayValue('124')).toBeNull();
     fireEvent.change(dialog.getByLabelText('Awalan'), { target: { value: '-P' } });
     expect((dialog.getByRole('button', { name: 'Simpan' }) as HTMLButtonElement).disabled).toBe(
       true,

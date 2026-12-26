@@ -84,10 +84,10 @@ describe('BusinessLocationDialog address editing', () => {
     fireEvent.change(screen.getByLabelText('Nama lokasi'), {
       target: { value: 'Salon BSD' },
     });
-    fireEvent.change(screen.getByLabelText(/Alamat lokasi/), {
+    fireEvent.change(screen.getByLabelText(/Alamat \(opsional\)/), {
       target: { value: '  Jl. BSD Raya No. 5  ' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan lokasi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
 
     await vi.waitFor(() => expect(createLocation).toHaveBeenCalledTimes(1));
     const [createInput] = createLocation.mock.calls[0] as unknown as Parameters<
@@ -113,8 +113,8 @@ describe('BusinessLocationDialog address editing', () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText(/Alamat lokasi/), { target: { value: '   ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan lokasi' }));
+    fireEvent.change(screen.getByLabelText(/Alamat \(opsional\)/), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
 
     await vi.waitFor(() => expect(updateLocation).toHaveBeenCalledTimes(1));
     const [, updateInput] = updateLocation.mock.calls[0] as unknown as Parameters<
@@ -157,7 +157,7 @@ describe('BusinessLocationsSection address presentation', () => {
 });
 
 describe('BusinessLocationDialog structure and rules', () => {
-  it('keeps identity, address and main branch in one form panel and names the location', () => {
+  it('keeps identity, address and main branch in two cards and locks the code', () => {
     const target = location();
     renderWithProviders(
       <BusinessLocationDialog
@@ -170,12 +170,12 @@ describe('BusinessLocationDialog structure and rules', () => {
     );
 
     const dialog = within(screen.getByRole('dialog'));
-    expect(screen.getByRole('dialog').querySelectorAll('section')).toHaveLength(1);
-    expect((dialog.getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole('dialog').querySelectorAll('section')).toHaveLength(2);
+    expect((dialog.getByRole('switch') as HTMLInputElement).disabled).toBe(true);
     expect(dialog.getByText(/Untuk menggantinya, jadikan lokasi lain/)).toBeTruthy();
-    expect(dialog.getByText('Kode hanya ditentukan saat membuat lokasi.')).toBeTruthy();
+    expect(dialog.getByText('Kode tidak bisa diubah setelah dibuat.')).toBeTruthy();
     expect((dialog.getByLabelText('Kode lokasi') as HTMLInputElement).disabled).toBe(true);
-    expect(dialog.getAllByText('MAIN').length).toBeGreaterThan(0);
+    expect(dialog.getByText('Ubah lokasi')).toBeTruthy();
   });
 
   it('makes the first location the main branch and uppercases its code', async () => {
@@ -192,7 +192,7 @@ describe('BusinessLocationDialog structure and rules', () => {
 
     fireEvent.change(screen.getByLabelText('Kode lokasi'), { target: { value: 'bsd' } });
     fireEvent.change(screen.getByLabelText('Nama lokasi'), { target: { value: 'Salon BSD' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan lokasi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
 
     await vi.waitFor(() =>
       expect(createLocation).toHaveBeenCalledWith({
@@ -217,8 +217,8 @@ describe('BusinessLocationDialog structure and rules', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan lokasi' }));
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
 
     await vi.waitFor(() =>
       expect(updateLocation).toHaveBeenCalledWith(branch, {
@@ -240,10 +240,10 @@ describe('BusinessLocationDialog structure and rules', () => {
       />,
     );
 
-    expect(screen.getByPlaceholderText('Nama lokasi, mis. Salon BSD')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Contoh: Salon BSD')).toBeTruthy();
     expect(screen.getByPlaceholderText('Contoh: BSD')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Jalan, kawasan, kota')).toBeTruthy();
-    expect(screen.getByLabelText('Alamat lokasi (opsional)')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Jalan, area, kota')).toBeTruthy();
+    expect(screen.getByLabelText('Alamat (opsional)')).toBeTruthy();
   });
 
   it('shows an error next to a cleared name and blocks saving', () => {
@@ -261,9 +261,9 @@ describe('BusinessLocationDialog structure and rules', () => {
     fireEvent.change(screen.getByLabelText('Nama lokasi'), { target: { value: 'x' } });
     fireEvent.change(screen.getByLabelText('Nama lokasi'), { target: { value: '' } });
     expect(screen.getByText('Masukkan nama lokasi.')).toBeTruthy();
-    expect(
-      (screen.getByRole('button', { name: 'Simpan lokasi' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByRole('button', { name: 'Simpan' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 });
 
@@ -296,6 +296,39 @@ describe('BusinessLocationsSection deactivation', () => {
 
     await vi.waitFor(() =>
       expect(updateLocation).toHaveBeenCalledWith(branch, { status: 'INACTIVE' }),
+    );
+  });
+
+  it('activates an inactive branch with one click and offers no deactivation for it', async () => {
+    const branch = location({
+      id: 'location-2',
+      code: 'BSD',
+      name: 'Salon BSD',
+      isMain: false,
+      status: 'INACTIVE',
+    });
+    const updateLocation = vi.fn(async () => branch);
+    renderWithProviders(
+      <BusinessLocationsSection
+        items={[location(), branch]}
+        loading={false}
+        canCreate
+        canUpdate
+        api={{ updateLocation } as unknown as BusinessSettingsApi}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    const row = screen
+      .getAllByText('BSD')
+      .map((node) => node.closest('tr'))
+      .find((node): node is HTMLTableRowElement => Boolean(node))!;
+    fireEvent.click(row.querySelector('[data-ds-component="dropdown-trigger"] > *')!);
+    expect(screen.queryByText('Nonaktifkan lokasi')).toBeNull();
+    fireEvent.click((await screen.findAllByText('Aktifkan lokasi')).at(-1)!);
+
+    await vi.waitFor(() =>
+      expect(updateLocation).toHaveBeenCalledWith(branch, { status: 'ACTIVE' }),
     );
   });
 });
