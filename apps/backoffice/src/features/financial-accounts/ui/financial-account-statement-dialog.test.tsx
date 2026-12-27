@@ -29,7 +29,7 @@ function statement(change: Partial<FinancialAccountStatement> = {}): FinancialAc
     closingRecordedNetMovement: '180350.0000',
     items: [testMovement()],
     total: 1,
-    limit: 25,
+    limit: 10,
     offset: 0,
     ...change,
   };
@@ -61,7 +61,10 @@ describe('FinancialAccountStatementDialog', () => {
     expect(dialog.getByRole('status', { name: 'Memuat ringkasan...' })).toBeTruthy();
     expect(dialog.queryByText('Selisih mutasi')).toBeNull();
     expect(dialog.getByText('Mutasi akun')).toBeTruthy();
-    expect(dialog.getByText(/^Akun CASH - CASH_MAIN - .* - IDR$/)).toBeTruthy();
+    expect(dialog.getByRole('heading', { name: 'Akun CASH' })).toBeTruthy();
+    expect(dialog.getByText('CASH_MAIN')).toBeTruthy();
+    expect(dialog.getByText('IDR')).toBeTruthy();
+    expect(dialog.getByRole('heading', { name: 'Ringkasan mutasi' })).toBeTruthy();
     expect(await dialog.findByText(rupiah('180.350'))).toBeTruthy();
     expect(dialog.queryByText(rupiah('999.999'))).toBeNull();
     expect(dialog.getAllByText(rupiah('205.350')).length).toBeGreaterThanOrEqual(2);
@@ -69,7 +72,7 @@ describe('FinancialAccountStatementDialog', () => {
     expect(dialog.getByText('Selisih mutasi')).toBeTruthy();
     expect(
       dialog.getByText(
-        'Dana masuk dikurangi dana keluar yang tercatat di sistem. Ini bukan saldo rekening saat ini.',
+        'Selisih ini dihitung dari catatan sistem, bukan saldo akun saat ini.',
       ),
     ).toBeTruthy();
     expect(dialog.queryByText(/Pergerakan bersih tercatat|saldo awal|Saldo rekening/)).toBeNull();
@@ -109,6 +112,7 @@ describe('FinancialAccountStatementDialog', () => {
     ).toBeGreaterThan(0);
     expect(dialog.queryByText(/Atribusi ulang|antarakun|pendapatan baru|REATTRIBUTION/)).toBeNull();
     expect(dialog.getAllByText('correction-1').length).toBeGreaterThan(0);
+    expect(dialog.getByText('4 catatan')).toBeTruthy();
     expect(dialog.getAllByRole('table').length).toBeGreaterThan(0);
   });
 
@@ -147,15 +151,16 @@ describe('FinancialAccountStatementDialog', () => {
     );
     const { dialog } = renderStatement(api);
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 25, offset: 0 }),
+      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 0 }),
     );
 
-    fireEvent.click(await dialog.findByRole('button', { name: 'Halaman berikutnya' }));
+    await dialog.findByText('45 catatan');
+    fireEvent.click(dialog.getByRole('button', { name: 'Halaman berikutnya' }));
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 25, offset: 25 }),
+      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 10 }),
     );
 
-    fireEvent.click(dialog.getByRole('button', { name: '25' }));
+    fireEvent.click(dialog.getByRole('button', { name: '10' }));
     fireEvent.click((await screen.findAllByRole('button', { name: '50' })).at(-1)!);
     await waitFor(() =>
       expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 50, offset: 0 }),
@@ -179,14 +184,14 @@ describe('FinancialAccountStatementDialog', () => {
     await dialog.findAllByText('payment-1');
     fireEvent.click(dialog.getByRole('button', { name: 'Halaman berikutnya' }));
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 25, offset: 25 }),
+      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 10 }),
     );
 
     await chooseFilter('Aktivitas', 'Koreksi pembayaran');
     await waitFor(() =>
       expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', {
         source: 'PAYMENT_CORRECTION',
-        limit: 25,
+        limit: 10,
         offset: 0,
       }),
     );
@@ -197,16 +202,41 @@ describe('FinancialAccountStatementDialog', () => {
       expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', {
         source: 'PAYMENT_CORRECTION',
         direction: 'OUT',
-        limit: 25,
+        limit: 10,
         offset: 0,
       }),
     );
 
     fireEvent.click(dialog.getByRole('button', { name: 'Atur ulang filter' }));
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 25, offset: 0 }),
+      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 0 }),
     );
     expect(dialog.queryByRole('button', { name: 'Atur ulang filter' })).toBeNull();
+  });
+
+  it('searches references from page one and restores the list when cleared', async () => {
+    const api = fakeFinancialAccountsApi({ accounts: [account] });
+    api.getStatement.mockImplementation(async (_id, query) =>
+      statement({ ...query, total: query.q ? 1 : 23 }),
+    );
+    const { dialog } = renderStatement(api);
+    await dialog.findByText('23 catatan');
+    fireEvent.click(dialog.getByRole('button', { name: 'Halaman berikutnya' }));
+    await waitFor(() =>
+      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 10 }),
+    );
+    fireEvent.change(dialog.getAllByPlaceholderText('Cari referensi...')[0]!, {
+      target: { value: ' payment-1 ' },
+    });
+    expect(await dialog.findByText('1 catatan', {}, { timeout: 3000 })).toBeTruthy();
+    expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', {
+      q: 'payment-1',
+      limit: 10,
+      offset: 0,
+    });
+    fireEvent.click(dialog.getAllByRole('button', { name: 'Hapus pencarian' })[0]!);
+    expect(await dialog.findByText('23 catatan')).toBeTruthy();
+    expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 0 });
   });
 
   it('filters the period by whole business days and clears it', async () => {
@@ -225,14 +255,14 @@ describe('FinancialAccountStatementDialog', () => {
       expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', {
         from: new Date(today).toISOString(),
         to: new Date(today + 24 * 60 * 60 * 1000 - 1).toISOString(),
-        limit: 25,
+        limit: 10,
         offset: 0,
       }),
     );
 
     fireEvent.click(dialog.getByRole('button', { name: 'Atur ulang filter' }));
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 25, offset: 0 }),
+      expect(api.getStatement).toHaveBeenLastCalledWith('cash-account', { limit: 10, offset: 0 }),
     );
   });
 });

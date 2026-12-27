@@ -30,7 +30,6 @@ import {
   toStatementFilterQuery,
   type StatementFilterState,
 } from '../model/financial-account-statement-filters';
-import { FinancialDialogTitle } from './financial-accounts-shared';
 
 /**
  * Recorded movements of one Financial Account. Statement data is requested only while this
@@ -47,7 +46,7 @@ export function FinancialAccountStatementDialog({
 }) {
   const { copy, formatDate, formatMoney, businessTimezone } = useFinancialAccountsLocalization();
   const filters = useFormState<StatementFilterState>(EMPTY_STATEMENT_FILTERS);
-  const pagination = usePaginationState({ initialPageSize: 25 });
+  const pagination = usePaginationState();
   const filterQuery = toStatementFilterQuery(filters.values, businessTimezone);
   const statement = useListQuery({
     queryKey: ['financial-account-statement', account?.id, filterQuery],
@@ -100,7 +99,7 @@ export function FinancialAccountStatementDialog({
       label: copy('Reference'),
       render: (movement) => (
         <span
-          className="block max-w-32 truncate font-mono text-xs text-(--color-text-muted)"
+          className="block max-w-32 truncate text-sm text-(--color-text)"
           title={movement.sourceId}
         >
           {movement.sourceId}
@@ -134,7 +133,7 @@ export function FinancialAccountStatementDialog({
       open
       onClose={onClose}
       size="xl"
-      title={<FinancialDialogTitle title={copy('Account movements')} />}
+      title={copy('Account movements')}
       footer={
         <div className="flex justify-end">
           <DButton variant="secondary" onClick={onClose}>
@@ -143,12 +142,19 @@ export function FinancialAccountStatementDialog({
         </div>
       }
     >
-      <div className="space-y-5">
-        <p className="text-sm text-(--color-text-muted)">
-          {[account.name, account.code, copy(ACCOUNT_TYPE_LABELS[account.type]), account.currency]
-            .filter(Boolean)
-            .join(' - ')}
-        </p>
+      <div className="min-w-0 space-y-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold leading-tight wrap-anywhere text-(--color-text)">
+              {account.name}
+            </h2>
+            <DBadge variant="secondary">{copy(ACCOUNT_TYPE_LABELS[account.type])}</DBadge>
+            <DBadge variant="secondary">{account.currency}</DBadge>
+          </div>
+          {account.code ? (
+            <p className="text-sm wrap-anywhere text-(--color-text-muted)">{account.code}</p>
+          ) : null}
+        </div>
 
         {statement.isError ? (
           <DConnectionError
@@ -158,9 +164,16 @@ export function FinancialAccountStatementDialog({
             isRetrying={statement.isFetching}
           />
         ) : (
-          <section aria-label={copy('Summary')} className="space-y-2">
+          <section
+            aria-label={copy('Movement summary')}
+            className="space-y-4 rounded-xl border border-(--color-border) bg-(--color-surface) p-4"
+          >
+            <div className="space-y-1 border-b border-(--color-border) pb-4">
+              <h3 className="text-sm font-bold text-(--color-text)">{copy('Movement summary')}</h3>
+              <p className="text-xs text-(--color-text-muted)">{copy('Movement difference note')}</p>
+            </div>
             {data ? (
-              <dl className="grid grid-cols-3 divide-x divide-(--color-border) rounded-xl border border-(--color-border)">
+              <dl className="grid gap-y-3 divide-(--color-border) sm:grid-cols-3 sm:divide-x">
                 <SummaryFigure label={copy('Money in')} value={money(data.totalIncoming)} />
                 <SummaryFigure label={copy('Money out')} value={money(data.totalOutgoing)} />
                 <SummaryFigure
@@ -174,20 +187,19 @@ export function FinancialAccountStatementDialog({
                 <DSkeleton height={74} rounded="lg" />
               </div>
             )}
-            <p className="text-xs leading-5 text-(--color-text-muted) ">
-              {copy(
-                'Money in minus money out recorded in the system. This is not the current account balance.',
-              )}
-            </p>
           </section>
         )}
 
-        <section aria-label={copy('Movement history')} className="space-y-3">
+        <section aria-label={copy('Movement history')} className="space-y-4">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold tracking-tight text-(--color-text)">
               {copy('Movement history')}
             </h3>
-            {data ? <DBadge variant="secondary">{data.total}</DBadge> : null}
+            {data && !statement.isError ? (
+              <span className="text-xs text-(--color-text-muted)">
+                {data.total} {data.total === 1 ? copy('record') : copy('records')}
+              </span>
+            ) : null}
           </div>
           {statement.isError ? null : (
             <DDataTable
@@ -195,6 +207,10 @@ export function FinancialAccountStatementDialog({
               data={data?.items ?? []}
               loading={statement.isLoading}
               rowKey="id"
+              searchable
+              searchPlaceholder={copy('Search reference...')}
+              searchValue={filters.values.q}
+              onSearchChange={(q) => changeFilter({ q })}
               emptyMessage={
                 filtered
                   ? copy('No movements match these filters.')
@@ -289,11 +305,11 @@ function SummaryFigure({
   emphasis?: boolean;
 }) {
   return (
-    <div className="px-5 py-4">
+    <div className="min-w-0 sm:px-4 sm:first:pl-0 sm:last:pr-0">
       <dt className="text-xs text-(--color-text-muted)">{label}</dt>
       <dd
-        className={`mt-1 text-xl font-bold tabular-nums ${
-          emphasis ? 'text-(--color-brand)' : 'text-(--color-text)'
+        className={`mt-1 font-bold tabular-nums wrap-anywhere ${
+          emphasis ? 'text-[22px] text-(--color-brand)' : 'text-lg text-(--color-text)'
         }`}
       >
         {value}
