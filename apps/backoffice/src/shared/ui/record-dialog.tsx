@@ -281,13 +281,14 @@ export function RecordEmptyState({ title, description }: { title: string; descri
 /** The blue-tinted edit action of a summary card: "Ubah pajak", "Ubah informasi". */
 export function RecordEditButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <DButton
+      variant="outline"
+      size="sm"
+      leftIcon={<SquarePen aria-hidden="true" className="size-4" />}
       onClick={onClick}
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#B9CEF7] bg-[#EAF1FF] px-3.5 text-[13px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DCE8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand)"
+      className="border-[var(--color-brand)]/30 bg-[color-mix(in_srgb,var(--color-brand)_8%,transparent)] text-[var(--color-brand)]"
     >
-      <SquarePen className="size-4" aria-hidden="true" />
       {label}
-    </button>
+    </DButton>
   );
 }
