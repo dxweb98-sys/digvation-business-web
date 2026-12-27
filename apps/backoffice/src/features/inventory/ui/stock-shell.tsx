@@ -11,7 +11,7 @@ export type StockTab = 'stock' | 'history' | 'counts';
 
 /** Title and description per Persediaan page (Draft 9.2: three sidebar pages, no tabs). */
 const PAGE: Record<StockTab, { title: string; description: string }> = {
-  stock: { title: 'Stock', description: 'Stock left per item at this location.' },
+  stock: { title: 'Stock', description: 'Stock quantities and status at {location}.' },
   history: {
     title: 'Stock documents',
     description: 'Everything that came in or went out, and finished stock counts.',
@@ -40,15 +40,17 @@ export function useStockShell() {
  */
 export function StockShell({
   tab,
+  phone,
   actions,
   children,
 }: {
   tab: StockTab;
+  phone?: boolean;
   /** Header actions of a page that brings its own (Hitung stok: Mulai hitung stok). */
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { copy, can } = useStockScreen();
+  const { copy, can, locationName, locationId } = useStockScreen();
   const [params, setParams] = useSearchParams();
   const [dialog, setDialog] = useState<StockDialog | null>(() =>
     params.get('fill') === 'opening' && can('receiveStock') ? 'OPENING_BALANCE' : null,
@@ -63,7 +65,13 @@ export function StockShell({
         <BackofficePageHeader
           eyebrow={copy('Inventory')}
           title={copy(PAGE[tab].title)}
-          description={copy(PAGE[tab].description)}
+          description={
+            tab === 'stock'
+              ? copy(phone ? '{location} · Stock by item' : PAGE.stock.description, {
+                  location: locationName(locationId),
+                })
+              : copy(PAGE[tab].description)
+          }
           actions={
             tab === 'counts' ? (
               actions
@@ -73,7 +81,7 @@ export function StockShell({
               <div className="flex flex-wrap justify-end gap-2">
                 {can('adjustStock') ? (
                   <DButton
-                    variant="secondary"
+                    variant="outline"
                     className="whitespace-nowrap"
                     onClick={() => setDialog('ADJUSTMENT')}
                   >
@@ -89,7 +97,9 @@ export function StockShell({
             ) : undefined
           }
         />
-        <div className="mt-6 space-y-4">{children}</div>
+        <div className={tab === 'stock' ? 'stock-overview-content' : 'mt-6 space-y-4'}>
+          {children}
+        </div>
         {dialog === 'OPENING_BALANCE' || dialog === 'RECEIPT' ? (
           <ReceiptDialog
             kind={dialog}

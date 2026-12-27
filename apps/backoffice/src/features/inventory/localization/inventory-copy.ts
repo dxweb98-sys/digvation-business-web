@@ -774,7 +774,7 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
   Out: { id: 'Keluar', en: 'Out' },
   'Could not load stock.': { id: 'Stok tidak bisa dimuat', en: 'Could not load stock.' },
   'Try loading the stock list again.': {
-    id: 'Koneksi terputus. Data stok kamu tidak berubah. Coba lagi sebentar lagi.',
+    id: 'Periksa koneksi Anda, lalu coba lagi.',
     en: 'Try loading the stock list again.',
   },
   'Below zero since {time}': { id: 'Minus sejak {time}', en: 'Below zero since {time}' },
@@ -1260,4 +1260,52 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: 'Fix them in the file, or import the ready rows now.',
   },
   'Download problem list': { id: 'Unduh daftar masalah', en: 'Download problem list' },
+  'Stock usage': { id: 'Pemakaian', en: 'Usage' },
+  'No matching stock items.': { id: 'Tidak ada item yang cocok', en: 'No matching stock items.' },
+  'Enable stock tracking in Catalog, then enter opening stock for this location.': {
+    id: 'Atur pelacakan stok di Katalog, lalu isi stok awal untuk lokasi ini.',
+    en: 'Enable stock tracking in Catalog, then enter opening stock for this location.',
+  },
+  'Enter opening stock to record sales.': {
+    id: 'Isi stok awal agar penjualan tercatat.',
+    en: 'Enter opening stock to record sales.',
+  },
+  'Stock quantities and status at {location}.': {
+    id: 'Jumlah dan status stok di {location}.',
+    en: 'Stock quantities and status at {location}.',
+  },
+  '{out} out · {negative} below zero': {
+    id: '{out} habis · {negative} minus',
+    en: '{out} out · {negative} below zero',
+  },
+  'Print stock list with current filters': {
+    id: 'Cetak daftar stok sesuai filter',
+    en: 'Print stock list with current filters',
+  },
+  '{location} · Stock by item': {
+    id: '{location} · Stok per item',
+    en: '{location} · Stock by item',
+  },
+  'Actions for {item}': { id: 'Aksi untuk {item}', en: 'Actions for {item}' },
+  'Open item stock card': { id: 'Buka kartu stok', en: 'Open item stock card' },
+  Retry: { id: 'Coba lagi', en: 'Retry' },
+  Reset: { id: 'Atur ulang', en: 'Reset' },
+  'Try another keyword or clear the search.': {
+    id: 'Coba kata kunci lain atau hapus pencarian.',
+    en: 'Try another keyword or clear the search.',
+  },
+  'Cost prices hidden': { id: 'Harga modal disembunyikan', en: 'Cost prices hidden' },
+  'You cannot view purchase prices. Stock quantities are still visible.': {
+    id: 'Anda tidak punya izin melihat harga beli. Jumlah stok tetap tampil.',
+    en: 'You cannot view purchase prices. Stock quantities are still visible.',
+  },
+  'Not set': { id: 'Belum diatur', en: 'Not set' },
+  'Stock movements · Oldest first': {
+    id: 'Pergerakan stok · Terlama lebih dulu',
+    en: 'Stock movements · Oldest first',
+  },
+  'No matching movements.': {
+    id: 'Tidak ada pergerakan yang cocok.',
+    en: 'No matching movements.',
+  },
 };
