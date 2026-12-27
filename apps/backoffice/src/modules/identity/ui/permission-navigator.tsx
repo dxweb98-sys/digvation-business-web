@@ -269,7 +269,8 @@ export function PermissionNavigator({
                     </DButton>
                     <DButton
                       size="sm"
-                      variant="danger"
+                      variant="outline"
+                      className="text-[var(--color-danger)]"
                       leftIcon={<X className="size-4" aria-hidden="true" />}
                       aria-label={`${
                         searching && !focused ? copy('Clear results') : copy('Clear category')
