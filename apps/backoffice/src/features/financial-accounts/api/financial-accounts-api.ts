@@ -69,6 +69,7 @@ export type FinancialAccountMovementSource =
 
 /** Runtime statement filters; `from`/`to` are inclusive ISO date-times on `occurredAt`. */
 export interface FinancialAccountStatementQuery {
+  q?: string;
   from?: string;
   to?: string;
   source?: FinancialAccountMovementSource;

@@ -7,6 +7,7 @@ export type StatementDirection = 'IN' | 'OUT';
 
 /** UI filter state: calendar days as `YYYY-MM-DD`; an empty value means the filter is not sent. */
 export interface StatementFilterState {
+  q: string;
   dateFrom: string;
   dateTo: string;
   source: '' | FinancialAccountMovementSource;
@@ -14,6 +15,7 @@ export interface StatementFilterState {
 }
 
 export const EMPTY_STATEMENT_FILTERS: StatementFilterState = {
+  q: '',
   dateFrom: '',
   dateTo: '',
   source: '',
@@ -34,7 +36,9 @@ export const STATEMENT_DIRECTION_LABELS: Record<StatementDirection, string> = {
 };
 
 export function hasStatementFilters(filters: StatementFilterState) {
-  return Boolean(filters.dateFrom || filters.dateTo || filters.source || filters.direction);
+  return Boolean(
+    filters.q.trim() || filters.dateFrom || filters.dateTo || filters.source || filters.direction,
+  );
 }
 
 /**
@@ -47,6 +51,7 @@ export function toStatementFilterQuery(
   timeZone: string,
 ): Omit<FinancialAccountStatementQuery, 'limit' | 'offset'> {
   return {
+    ...(filters.q.trim() ? { q: filters.q.trim() } : {}),
     ...(filters.dateFrom
       ? { from: businessDayStart(filters.dateFrom, timeZone).toISOString() }
       : {}),

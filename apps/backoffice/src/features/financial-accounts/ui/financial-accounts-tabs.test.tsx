@@ -119,11 +119,12 @@ describe('FinancialAccountsTab', () => {
 
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText('Mutasi akun')).toBeTruthy();
-    expect(dialog.getByText(/^Akun BANK - /)).toBeTruthy();
+    expect(dialog.getByRole('heading', { name: 'Akun BANK' })).toBeTruthy();
+    expect(dialog.getByText('Rekening bank')).toBeTruthy();
     expect(dialog.queryByText('Informasi akun')).toBeNull();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenCalledWith('bank-account', { limit: 25, offset: 0 }),
+      expect(api.getStatement).toHaveBeenCalledWith('bank-account', { limit: 10, offset: 0 }),
     );
   });
 
@@ -139,10 +140,10 @@ describe('FinancialAccountsTab', () => {
     await clickRowAction('Akun QRIS', 'Mutasi');
 
     const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText(/^Akun QRIS - /)).toBeTruthy();
+    expect(dialog.getByRole('heading', { name: 'Akun QRIS' })).toBeTruthy();
     expect(dialog.queryByText(/Akun BANK/)).toBeNull();
     await waitFor(() =>
-      expect(api.getStatement).toHaveBeenLastCalledWith('qris-account', { limit: 25, offset: 0 }),
+      expect(api.getStatement).toHaveBeenLastCalledWith('qris-account', { limit: 10, offset: 0 }),
     );
   });
 });
