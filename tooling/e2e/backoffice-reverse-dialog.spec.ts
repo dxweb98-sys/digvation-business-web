@@ -185,7 +185,9 @@ for (const [name, viewport] of [
     const dialog = page.getByRole('dialog', { name: 'Batalkan transaksi' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(/Uang diterima yang dikembalikan/)).toBeVisible();
-    await expect(dialog.getByText(/Rp\s?150\.000/)).toBeVisible();
+    await expect(
+      dialog.getByRole('region', { name: 'Pengembalian uang' }).getByText(/Rp\s?150\.000/),
+    ).toBeVisible();
     const submit = dialog.getByRole('button', { name: 'Kembalikan dana & batalkan' });
     await expect(submit).toBeDisabled();
 
@@ -195,18 +197,20 @@ for (const [name, viewport] of [
     await detail.getByRole('button', { name: 'Batalkan transaksi' }).click();
     await expect(dialog).toBeVisible();
 
-    await dialog.getByLabel('Alasan').fill('Transaksi salah input, uang dikembalikan');
+    await dialog
+      .getByRole('textbox', { name: 'Alasan' })
+      .fill('Transaksi salah input, uang dikembalikan');
     await expect(submit).toBeDisabled();
-    await dialog.getByLabel('Dana dikembalikan melalui').click();
+    await dialog.getByRole('button', { name: 'Uang keluar dari akun' }).click();
     // A QRIS route can receive money but never pays it out.
     await expect(page.getByRole('option', { name: /QRIS/ })).toHaveCount(0);
     await page.getByRole('option', { name: /Rekening BCA/ }).click();
     await expect(dialog.getByLabel('Referensi transfer')).toBeVisible();
     // Without confirming the money was really returned, nothing can be submitted.
     await expect(submit).toBeDisabled();
-    await dialog.getByText('Uang sudah benar-benar dikembalikan ke pelanggan.').click();
+    await dialog.getByText('Uang sudah diserahkan ke pelanggan', { exact: true }).click();
     await expect(
-      dialog.getByRole('checkbox', { name: /Uang sudah benar-benar dikembalikan/ }),
+      dialog.getByRole('checkbox', { name: /Uang sudah diserahkan ke pelanggan/ }),
     ).toBeChecked();
     await expect(submit).toBeEnabled();
     expect(writes).toEqual([]);
@@ -224,7 +228,7 @@ for (const [name, viewport] of [
 
     // The confirmation and the enabled action survive the full-page capture.
     await expect(
-      dialog.getByRole('checkbox', { name: /Uang sudah benar-benar dikembalikan/ }),
+      dialog.getByRole('checkbox', { name: /Uang sudah diserahkan ke pelanggan/ }),
     ).toBeChecked();
     await expect(submit).toBeEnabled();
     await submit.dblclick();
@@ -263,12 +267,12 @@ test('a Runtime refusal is shown in the dialog and nothing is reported as done',
   const detail = await openDetail(page, false);
   await detail.getByRole('button', { name: 'Batalkan transaksi' }).click();
   const dialog = page.getByRole('dialog', { name: 'Batalkan transaksi' });
-  await dialog.getByLabel('Alasan').fill('Pelanggan batal');
-  await dialog.getByLabel('Dana dikembalikan melalui').click();
+  await dialog.getByRole('textbox', { name: 'Alasan' }).fill('Pelanggan batal');
+  await dialog.getByRole('button', { name: 'Uang keluar dari akun' }).click();
   await page.getByRole('option', { name: /Kas Laci/ }).click();
-  await dialog.getByText('Uang sudah benar-benar dikembalikan ke pelanggan.').click();
+  await dialog.getByText('Uang sudah diserahkan ke pelanggan', { exact: true }).click();
   await expect(
-    dialog.getByRole('checkbox', { name: /Uang sudah benar-benar dikembalikan/ }),
+    dialog.getByRole('checkbox', { name: /Uang sudah diserahkan ke pelanggan/ }),
   ).toBeChecked();
   await dialog.getByRole('button', { name: 'Kembalikan dana & batalkan' }).click();
   await expect(

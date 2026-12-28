@@ -237,7 +237,12 @@ for (const width of [390, 430, 1280]) {
         await page.getByText('Dicky', { exact: true }).filter({ visible: true }).first().click();
       else await page.getByText('Dicky', { exact: true }).filter({ visible: true }).first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(page.getByText(transaction.saleNumber, { exact: true })).toBeVisible();
+      await expect(
+        page
+          .getByRole('dialog')
+          .getByText(transaction.saleNumber, { exact: true })
+          .filter({ visible: true }),
+      ).toBeVisible();
       await expect(page.getByText(/Saldo Poin|Poin saat ini|Nomor Member/)).toHaveCount(0);
       await shot(page, info, 'regular-detail');
       await page

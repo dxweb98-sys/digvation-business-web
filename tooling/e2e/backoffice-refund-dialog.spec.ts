@@ -114,6 +114,7 @@ async function mockRuntime(page: Page) {
       data = { items: [sale], total: 1, limit: 20, offset: 0 };
     else if (path === `/sales/${sale.id}` && method === 'GET') data = sale;
     else if (path.endsWith('/refund') && method === 'POST') {
+      expect(path).toBe(`/sales/${sale.id}/payments/qris-a/refund`);
       refunds.push(route.request().postDataJSON());
       data = sale;
     }
@@ -159,7 +160,7 @@ for (const [name, viewport] of [
     const submit = dialog.getByRole('button', { name: 'Pengembalian dana' });
     await expect(submit).toBeDisabled();
 
-    await dialog.getByLabel('Dana dikembalikan melalui').click();
+    await dialog.getByRole('button', { name: 'Uang keluar dari akun' }).click();
     // A QRIS route can receive money but never pays it out.
     await expect(page.getByRole('option', { name: /QRIS/ })).toHaveCount(0);
     await expect(page.getByRole('option', { name: /Rekening B/ })).toBeVisible();
@@ -168,8 +169,20 @@ for (const [name, viewport] of [
     // The impact is shown before confirming: the account the money leaves from.
     await expect(dialog.getByText('Rekening B').first()).toBeVisible();
     await expect(
-      dialog.getByText('Pembayaran asal tetap tercatat pada rekeningnya sendiri.'),
+      dialog.getByRole('region', { name: 'Pembayaran' }).getByText(/QRIS/),
     ).toBeVisible();
+    const info = dialog.getByRole('button', { name: 'Pengembalian uang' });
+    await info.click();
+    const impact = page.getByText('Saldo akun terpilih berkurang.');
+    await expect(impact).toBeVisible();
+    if (name === 'mobile') {
+      await page
+        .locator('[data-ds-component="dropdown"][data-state="open"] > .ds-overlay-backdrop')
+        .click({ position: { x: 12, y: 12 } });
+    } else {
+      await info.click();
+    }
+    await expect(impact).toBeHidden();
     // A human explanation is required before the refund can be recorded.
     await expect(submit).toBeDisabled();
     await dialog.getByLabel('Alasan pengembalian').fill('Pelanggan membatalkan pesanan');
