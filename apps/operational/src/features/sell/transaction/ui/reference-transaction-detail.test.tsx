@@ -2,7 +2,7 @@ import {
   DeploymentBootstrapProvider,
   type DeploymentBootstrapConfig,
 } from '@digvation/business-runtime';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Employee, Sale, SaleLine } from '../model/cashier-transaction.types';
@@ -532,26 +532,21 @@ describe('ReferenceTransactionDetail opening and closing', () => {
   );
 
   it('keeps the closing dialog and its Sale, then shows the next Sale in a fresh dialog', () => {
-    vi.useFakeTimers();
-    try {
-      const first = runtimeQueueDetail();
-      const { rerender } = render(detail(first));
-      const opened = screen.getByRole('dialog');
+    const first = runtimeQueueDetail();
+    const { rerender } = render(detail(first));
+    const opened = screen.getByRole('dialog');
 
-      rerender(detail(null));
-      expect(screen.getByRole('dialog')).toBe(opened);
-      expect(screen.getByRole('dialog').textContent).toContain('TRX-20260924-000197');
+    rerender(detail(null));
+    expect(screen.getByRole('dialog')).toBe(opened);
+    expect(screen.getByRole('dialog').textContent).toContain('TRX-20260924-000197');
 
-      act(() => vi.advanceTimersByTime(300));
-      expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.animationEnd(opened);
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-      rerender(
-        detail(runtimeQueueDetail({ id: 'sale-runtime-2', saleNumber: 'TRX-20260924-000198' })),
-      );
-      expect(screen.getByRole('dialog').textContent).toContain('TRX-20260924-000198');
-    } finally {
-      vi.useRealTimers();
-    }
+    rerender(
+      detail(runtimeQueueDetail({ id: 'sale-runtime-2', saleNumber: 'TRX-20260924-000198' })),
+    );
+    expect(screen.getByRole('dialog').textContent).toContain('TRX-20260924-000198');
   });
 
   /** What the workspace passes: receipt mode, branch and delivery all derive from the shown Sale. */
@@ -588,37 +583,32 @@ describe('ReferenceTransactionDetail opening and closing', () => {
     });
 
   it('keeps the closing receipt exactly as shown until it has left, then opens the next one live', () => {
-    vi.useFakeTimers();
-    try {
-      const { rerender } = render(receipt(finalized(), 'Cabang Utara'));
-      const opened = screen.getByRole('dialog');
-      const shown = opened.textContent;
-      expect(screen.getByRole('heading', { name: 'Pratinjau struk' })).toBeTruthy();
+    const { rerender } = render(receipt(finalized(), 'Cabang Utara'));
+    const opened = screen.getByRole('dialog');
+    const shown = opened.textContent;
+    expect(screen.getByRole('heading', { name: 'Pratinjau struk' })).toBeTruthy();
 
-      // Closing clears the Sale and everything derived from it in one batch.
-      rerender(receipt(null, 'Lokasi utama'));
-      expect(screen.getByRole('dialog')).toBe(opened);
-      expect(screen.getByRole('dialog').textContent).toBe(shown);
-      expect(screen.getByRole('heading', { name: 'Pratinjau struk' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Kirim ulang WhatsApp' })).toBeTruthy();
+    // Closing clears the Sale and everything derived from it in one batch.
+    rerender(receipt(null, 'Lokasi utama'));
+    expect(screen.getByRole('dialog')).toBe(opened);
+    expect(screen.getByRole('dialog').textContent).toBe(shown);
+    expect(screen.getByRole('heading', { name: 'Pratinjau struk' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kirim ulang WhatsApp' })).toBeTruthy();
 
-      act(() => vi.advanceTimersByTime(300));
-      expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.animationEnd(opened);
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-      // The next receipt shows its own values in the opening render, never the retained ones.
-      rerender(
-        receipt(
-          finalized({ id: 'sale-runtime-2', saleNumber: 'TRX-20260924-000198' }),
-          'Cabang Selatan',
-        ),
-      );
-      const next = screen.getByRole('dialog').textContent;
-      expect(next).toContain('TRX-20260924-000198');
-      expect(next).toContain('Cabang Selatan');
-      expect(next).not.toContain('Cabang Utara');
-    } finally {
-      vi.useRealTimers();
-    }
+    // The next receipt shows its own values in the opening render, never the retained ones.
+    rerender(
+      receipt(
+        finalized({ id: 'sale-runtime-2', saleNumber: 'TRX-20260924-000198' }),
+        'Cabang Selatan',
+      ),
+    );
+    const next = screen.getByRole('dialog').textContent;
+    expect(next).toContain('TRX-20260924-000198');
+    expect(next).toContain('Cabang Selatan');
+    expect(next).not.toContain('Cabang Utara');
   });
 });
 
