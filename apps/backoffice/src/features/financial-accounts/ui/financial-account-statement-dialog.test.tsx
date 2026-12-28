@@ -71,9 +71,7 @@ describe('FinancialAccountStatementDialog', () => {
     expect(dialog.getByText(rupiah('25.000'))).toBeTruthy();
     expect(dialog.getByText('Selisih mutasi')).toBeTruthy();
     expect(
-      dialog.getByText(
-        'Selisih ini dihitung dari catatan sistem, bukan saldo akun saat ini.',
-      ),
+      dialog.getByText('Selisih ini dihitung dari catatan sistem, bukan saldo akun saat ini.'),
     ).toBeTruthy();
     expect(dialog.queryByText(/Pergerakan bersih tercatat|saldo awal|Saldo rekening/)).toBeNull();
     // Dedicated and white-label clients must not see a hardcoded product name.
