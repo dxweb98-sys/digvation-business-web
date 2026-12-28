@@ -170,7 +170,9 @@ export function FinancialAccountStatementDialog({
           >
             <div className="space-y-1 border-b border-(--color-border) pb-4">
               <h3 className="text-sm font-bold text-(--color-text)">{copy('Movement summary')}</h3>
-              <p className="text-xs text-(--color-text-muted)">{copy('Movement difference note')}</p>
+              <p className="text-xs text-(--color-text-muted)">
+                {copy('Movement difference note')}
+              </p>
             </div>
             {data ? (
               <dl className="grid gap-y-3 divide-(--color-border) sm:grid-cols-3 sm:divide-x">
