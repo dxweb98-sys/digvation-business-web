@@ -240,20 +240,22 @@ export function CatalogItemDialog({
     canEditPrice,
   });
   const storedItemPrice = fresh ? null : (currentPrice.data?.items[0]?.amount ?? null);
-  const futureParentPriceBlocksTransition = Boolean(
-    item &&
-    !pricingOnly &&
-    activeVariants.length &&
-    (item.variantSelectionMode === 'REQUIRED' || item.productUsage === 'COMPONENT_ONLY') &&
-    editor.form.variantSelectionMode === 'OPTIONAL' &&
-    (editor.form.type !== 'PRODUCT' || editor.form.directlySellable) &&
-    !storedItemPrice &&
-    selectedEffectiveFrom &&
-    new Date(selectedEffectiveFrom).getTime() > Date.now(),
-  );
+  const [priceCheckedAt, setPriceCheckedAt] = useState(0);
+  const blocksPriceTransitionAt = (checkedAt: number) =>
+    Boolean(
+      item &&
+      !pricingOnly &&
+      activeVariants.length &&
+      (item.variantSelectionMode === 'REQUIRED' || item.productUsage === 'COMPONENT_ONLY') &&
+      editor.form.variantSelectionMode === 'OPTIONAL' &&
+      (editor.form.type !== 'PRODUCT' || editor.form.directlySellable) &&
+      !storedItemPrice &&
+      selectedEffectiveFrom &&
+      new Date(selectedEffectiveFrom).getTime() > checkedAt,
+    );
   const itemPriceError = !validPrice
     ? copy('Price must be greater than zero.')
-    : showIssues && futureParentPriceBlocksTransition
+    : showIssues && blocksPriceTransitionAt(priceCheckedAt)
       ? copy('Set a current base price before scheduling a future price.')
       : showIssues && itemPriceMissing
         ? copy('Enter the price without a variant.')
@@ -378,7 +380,9 @@ export function CatalogItemDialog({
               return;
             }
 
-            if (!validPrice || variantsHaveIssues || futureParentPriceBlocksTransition) {
+            const checkedAt = Date.now();
+            setPriceCheckedAt(checkedAt);
+            if (!validPrice || variantsHaveIssues || blocksPriceTransitionAt(checkedAt)) {
               editor.actions.setShowIssues(true);
               setActiveEditorTab('pricing');
               return;
@@ -555,7 +559,10 @@ export function CatalogItemDialog({
                   <DDatePicker
                     label={copy('Effective from')}
                     value={selectedEffectiveFrom ?? scheduledPrice.defaultValue}
-                    onChange={(value) => setScheduledPrice((current) => ({ ...current, value }))}
+                    onChange={(value) => {
+                      setPriceCheckedAt(Date.now());
+                      setScheduledPrice((current) => ({ ...current, value }));
+                    }}
                     variant="date-time"
                     placeholder={copy('Select the date the price takes effect')}
                   />
