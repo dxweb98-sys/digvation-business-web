@@ -23,12 +23,6 @@ import { PrintListButton } from './print-list-button';
 import { printList } from './print-page';
 import { DocStatus, StockStateBadge, MOVEMENT_LABEL, useStockScreen } from './stock-ui';
 
-const cardLabels: typeof MOVEMENT_LABEL = {
-  ...MOVEMENT_LABEL,
-  SERVICE_CONSUMPTION: 'Stock usage',
-  COUNT_VARIANCE: 'Stock count',
-};
-
 /**
  * Riwayat barang (board L2, Draft 9.2): a full-size dialog over the page that opened it, with
  * every movement of one item or variant at the active location, oldest first.
@@ -44,6 +38,11 @@ export function StockCardDialog({
 }
 
 function StockCard({ profileId, onClose }: { profileId: string; onClose: () => void }) {
+  const cardLabels: typeof MOVEMENT_LABEL = {
+    ...MOVEMENT_LABEL,
+    SERVICE_CONSUMPTION: 'Stock usage',
+    COUNT_VARIANCE: 'Stock count',
+  };
   const { client, can, copy, locale, ledger, canReadCost, locationId, locationName, formatDate } =
     useStockScreen();
   const pagination = usePaginationState({ initialPageSize: 20 });

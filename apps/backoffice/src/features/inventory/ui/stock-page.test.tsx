@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { StockRow } from '../api/stock-ledger-api';
 import { matchesStockFilters, StockPage } from './stock-page';
+import type * as StockUI from './stock-ui';
 
 const fixture = vi.hoisted(() => ({
   cost: true,
@@ -25,7 +26,7 @@ vi.mock('../../../app/localization/backoffice-localization', () => ({
   useBackofficeLocalization: () => ({ locale: 'id', copy: (key: string) => key }),
 }));
 vi.mock('./stock-ui', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./stock-ui')>();
+  const actual = await importOriginal<typeof StockUI>();
   const { useInventoryLocalization } = await import('../localization/use-inventory-localization');
   return {
     ...actual,
