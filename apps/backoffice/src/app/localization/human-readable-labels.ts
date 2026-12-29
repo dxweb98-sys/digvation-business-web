@@ -52,6 +52,16 @@ const eventLabels: Record<string, LocalizedLabel> = {
     en: 'Numbering settings updated',
   },
   STOCK_DOCUMENT_POSTED: { id: 'Dokumen stok diposting', en: 'Stock document posted' },
+  STOCK_ADJUSTMENT_CREATED: { id: 'Penyesuaian stok dibuat', en: 'Stock adjustment created' },
+  STOCK_ADJUSTMENT_UPDATED: { id: 'Penyesuaian stok diubah', en: 'Stock adjustment updated' },
+  STOCK_ADJUSTMENT_REASON_CREATED: {
+    id: 'Alasan penyesuaian ditambahkan',
+    en: 'Adjustment reason added',
+  },
+  STOCK_ADJUSTMENT_REASON_UPDATED: {
+    id: 'Alasan penyesuaian diubah',
+    en: 'Adjustment reason updated',
+  },
   STOCK_DOCUMENT_DELETED: { id: 'Dokumen stok dihapus', en: 'Stock document deleted' },
   STOCK_COUNT_POSTED: { id: 'Hitung stok diposting', en: 'Stock count posted' },
   STOCK_COUNT_CANCELLED: { id: 'Hitung stok dibatalkan', en: 'Stock count cancelled' },

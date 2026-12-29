@@ -318,9 +318,17 @@ export function copyDraftOnto(
   source: StockProfile,
   target: StockProfileDraft | null,
 ): StockProfileDraft {
+  return copyDraft(draftFromProfile(source), target);
+}
+
+/** The same copy between drafts that are not saved yet: no profile or packaging id travels. */
+export function copyDraft(
+  copied: StockProfileDraft,
+  target: StockProfileDraft | null,
+): StockProfileDraft {
+  const source = copied;
   const base = target ?? newStockProfileDraft();
   const keepMeasure = Boolean(base.profile?.locked) && base.measureType !== source.measureType;
-  const copied = draftFromProfile(source);
   const keyMap = new Map(copied.units.map((unit) => [unit.key, draftKey('unit')]));
   return {
     profile: base.profile,
@@ -336,4 +344,80 @@ export function copyDraftOnto(
         })),
     minimumStocks: copied.minimumStocks.map((entry) => ({ ...entry, key: draftKey('minimum') })),
   };
+}
+
+/**
+ * Lines a draft up with what Runtime actually holds after a save whose result is unknown or
+ * partial: writes that already happened are recognised and not sent again. Returns null when
+ * Runtime holds something this draft did not write, so nothing of another user is overwritten.
+ */
+export function reconcileDraft(
+  draft: StockProfileDraft,
+  persisted: StockProfile | undefined,
+): StockProfileDraft | null {
+  const base = draft.profile;
+  if (!persisted) return base ? null : draft;
+  if (base && base.id !== persisted.id) return null;
+
+  const minimums = minimumStocksOf(draft);
+  const expectedSetting =
+    [draft.measureType, base?.measureType].includes(persisted.measureType) &&
+    [draft.trackingMethod, base?.trackingMethod].includes(persisted.trackingMethod) &&
+    (sameMinimums(minimums, persisted.minimumStocks) ||
+      Boolean(base && sameMinimums(base.minimumStocks, persisted.minimumStocks)));
+  if (!expectedSetting) return null;
+
+  // Packaging names are unique within a profile, so a name identifies the unit this draft added.
+  const known = new Set(base?.units.map((unit) => unit.id));
+  // A saved unit reclassified elsewhere must not be written back with the old type.
+  const reclassified = persisted.units.some((unit) => {
+    if (!known.has(unit.id)) return false;
+    const before = base!.units.find((candidate) => candidate.id === unit.id)!.unitType;
+    const mine = draft.units.find((candidate) => candidate.id === unit.id)?.unitType;
+    return unit.unitType !== before && unit.unitType !== mine;
+  });
+  if (reclassified) return null;
+  const created = new Map<string, string>();
+  const added: StockProfile['units'] = [];
+  for (const unit of persisted.units) {
+    if (known.has(unit.id)) continue;
+    const match = draft.units.find(
+      (candidate) => candidate.id === null && candidate.name.trim() === unit.name,
+    );
+    if (!match) return null;
+    created.set(match.key, unit.id);
+    added.push(unit);
+  }
+  for (const unit of added) {
+    const match = draft.units.find((candidate) => created.get(candidate.key) === unit.id)!;
+    const reference = match.of.startsWith(STANDARD_PREFIX)
+      ? match.of
+      : (created.get(match.of) ?? match.of);
+    const saved = unit.ofUnitId ?? `${STANDARD_PREFIX}${unit.ofStandardUnit ?? ''}`;
+    if (
+      !sameDecimal(match.quantity, unit.quantity) ||
+      reference !== saved ||
+      match.unitType !== unit.unitType
+    )
+      return null;
+  }
+
+  const present = new Set(persisted.units.map((unit) => unit.id));
+  if (draft.units.some((unit) => unit.id !== null && !present.has(unit.id))) return null;
+
+  return {
+    ...draft,
+    profile: persisted,
+    units: draft.units.map((unit) => ({
+      ...unit,
+      id: created.get(unit.key) ?? unit.id,
+      key: created.get(unit.key) ?? unit.key,
+      of: created.get(unit.of) ?? unit.of,
+    })),
+  };
+}
+
+/** Packaging counted from the given one: it cannot be removed while they still use it. */
+export function unitDependents(draft: StockProfileDraft, key: string): StockUnitDraft[] {
+  return draft.units.filter((unit) => unit.of === key);
 }

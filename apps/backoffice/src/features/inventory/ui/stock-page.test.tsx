@@ -16,10 +16,8 @@ const fixture = vi.hoisted(() => ({
 }));
 
 vi.mock('./print-page', () => ({ printList: fixture.print }));
-vi.mock('./stock-document-dialogs', () => ({
-  ReceiptDialog: () => null,
-  AdjustmentDialog: () => null,
-}));
+vi.mock('./stock-document-dialogs', () => ({ ReceiptDialog: () => null }));
+vi.mock('./adjustment-dialog', () => ({ AdjustmentDialog: () => null }));
 vi.mock('./inventory-import-dialog', () => ({ InventoryImportDialog: () => null }));
 
 vi.mock('../../../app/localization/backoffice-localization', () => ({
@@ -127,6 +125,16 @@ describe('Stock overview', () => {
     fireEvent.click((await screen.findAllByText('Penyesuaian')).at(-1)!);
     expect(await screen.findAllByText('PS-99')).toBeTruthy();
     expect(screen.queryByText('SA-01')).toBeNull();
+  });
+
+  it('keeps the stock action labels accessible alongside decorative icons', async () => {
+    mount();
+    for (const name of ['Penyesuaian', 'Barang masuk']) {
+      const button = await screen.findByRole('button', { name });
+      expect(button.querySelector(':scope > svg[aria-hidden="true"] + span')?.textContent).toBe(
+        name,
+      );
+    }
   });
 
   it('shows a short hyphen for missing categories without treating an unset minimum as zero', async () => {

@@ -1,9 +1,11 @@
 import { DButton } from '@digvation/ui';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { PackagePlus, SlidersHorizontal } from 'lucide-react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { BackofficePage, BackofficePageHeader } from '../../../app/layout/backoffice-page';
-import { AdjustmentDialog, ReceiptDialog } from './stock-document-dialogs';
+import { AdjustmentDialog } from './adjustment-dialog';
+import { ReceiptDialog } from './stock-document-dialogs';
 import { InventoryImportDialog } from './inventory-import-dialog';
 import { useStockScreen } from './stock-ui';
 
@@ -55,12 +57,29 @@ export function StockShell({
   const [dialog, setDialog] = useState<StockDialog | null>(() =>
     params.get('fill') === 'opening' && can('receiveStock') ? 'OPENING_BALANCE' : null,
   );
+  const [closing, setClosing] = useState<'RECEIPT' | 'OPENING_BALANCE' | null>(null);
+  const [session, setSession] = useState(0);
+  const open = (next: StockDialog) => {
+    if (closing) {
+      setClosing(null);
+      setSession((value) => value + 1);
+    }
+    setDialog(next);
+  };
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => setClosing(null), 400);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  const receipt = dialog === 'OPENING_BALANCE' || dialog === 'RECEIPT' ? dialog : null;
+  const kind = receipt ?? closing;
   const close = () => {
+    setClosing(receipt);
     setDialog(null);
     if (params.has('fill')) setParams({}, { replace: true });
   };
   return (
-    <StockShellContext.Provider value={{ open: setDialog }}>
+    <StockShellContext.Provider value={{ open }}>
       <BackofficePage>
         <BackofficePageHeader
           eyebrow={copy('Inventory')}
@@ -82,14 +101,19 @@ export function StockShell({
                 {can('adjustStock') ? (
                   <DButton
                     variant="outline"
+                    leftIcon={<SlidersHorizontal aria-hidden className="size-4" />}
                     className="whitespace-nowrap"
-                    onClick={() => setDialog('ADJUSTMENT')}
+                    onClick={() => open('ADJUSTMENT')}
                   >
                     {copy('Adjust stock')}
                   </DButton>
                 ) : null}
                 {can('receiveStock') ? (
-                  <DButton className="whitespace-nowrap" onClick={() => setDialog('RECEIPT')}>
+                  <DButton
+                    leftIcon={<PackagePlus aria-hidden className="size-4" />}
+                    className="whitespace-nowrap"
+                    onClick={() => open('RECEIPT')}
+                  >
                     {copy('Receive stock')}
                   </DButton>
                 ) : null}
@@ -100,10 +124,11 @@ export function StockShell({
         <div className={tab === 'stock' ? 'stock-overview-content' : 'mt-6 space-y-4'}>
           {children}
         </div>
-        {dialog === 'OPENING_BALANCE' || dialog === 'RECEIPT' ? (
+        {kind ? (
           <ReceiptDialog
-            kind={dialog}
-            open
+            key={`${kind}-${session}`}
+            kind={kind}
+            open={!!receipt}
             onClose={close}
             {...(tab === 'stock' ? { onImport: () => setDialog('IMPORT_OPENING') } : {})}
           />

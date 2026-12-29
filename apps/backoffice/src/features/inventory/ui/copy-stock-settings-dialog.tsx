@@ -28,15 +28,13 @@ export function CopyStockSettingsDialog({
       open
       onClose={copying ? () => undefined : onClose}
       size="md"
-      title={copy('Copy the stock settings of {variant} to other variants?', {
-        variant: source.name,
-      })}
+      title={copy('Copy the stock settings of {variant}?', { variant: source.name })}
       description={copy(
-        'Choose the variants to update. Their tracking, units, and minimum stock are replaced. A variant that already has stock movements keeps its measure.',
+        'Choose the variants to update. Tracking, units, packaging, and minimum stock are replaced.',
       )}
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <DButton variant="secondary" disabled={copying} onClick={onClose}>
+          <DButton variant="outline" disabled={copying} onClick={onClose}>
             {copy('Cancel')}
           </DButton>
           <DButton
@@ -70,6 +68,9 @@ export function CopyStockSettingsDialog({
           </li>
         ))}
       </ul>
+      <p className="mt-3 text-xs text-[var(--color-text-muted)]">
+        {copy('A variant that already has stock movements keeps its measure.')}
+      </p>
     </DDialog>
   );
 }

@@ -18,6 +18,7 @@ import { isPositiveStockDecimal } from '../model/stock-units';
 import { useStockScreen } from './stock-ui';
 
 export interface LineDraft {
+  confirmed: boolean;
   key: string;
   catalogItemId: string | null;
   stockProfileId: string | null;
@@ -31,6 +32,7 @@ export interface LineDraft {
 
 let nextKey = 0;
 export const emptyLine = (): LineDraft => ({
+  confirmed: false,
   key: `line-${++nextKey}`,
   catalogItemId: null,
   stockProfileId: null,
@@ -44,6 +46,13 @@ export const profileKey = (id: string) => ['inventory', 'stock-profile', id] as 
 
 /** Stock profiles of the chosen lines, for their units (Runtime resolves every factor). */
 export function useLineProfiles(api: InventoryApi, lines: readonly LineDraft[]) {
+  return useLineProfileState(api, lines).profiles;
+}
+
+export function useLineProfileState(
+  api: InventoryApi,
+  lines: readonly Pick<LineDraft, 'stockProfileId'>[],
+) {
   const ids = [...new Set(lines.flatMap((l) => (l.stockProfileId ? [l.stockProfileId] : [])))];
   const results = useQueries({
     queries: ids.map((id) => ({
@@ -56,7 +65,7 @@ export function useLineProfiles(api: InventoryApi, lines: readonly LineDraft[]) 
   results.forEach((result, index) => {
     if (result.data) profiles.set(ids[index]!, result.data);
   });
-  return profiles;
+  return { profiles, failed: results.some((result) => result.isError) };
 }
 
 export function unitOptionOf(line: LineDraft, profiles: ReadonlyMap<string, StockProfile>) {
@@ -69,17 +78,11 @@ export function unitOptionOf(line: LineDraft, profiles: ReadonlyMap<string, Stoc
   };
 }
 
-/** Complete when every line has an item and a positive quantity (and a price when priced). */
+const isConfirmed = (line: LineDraft, priced: boolean) =>
+  line.confirmed && lineComplete(line, priced);
+
 export function linesComplete(lines: readonly LineDraft[], priced: boolean) {
-  return (
-    lines.length > 0 &&
-    lines.every(
-      (l) =>
-        l.stockProfileId &&
-        isPositiveStockDecimal(l.quantity) &&
-        (!priced || isPositiveStockDecimal(l.price)),
-    )
-  );
+  return lines.length > 0 && lines.every((line) => isConfirmed(line, priced));
 }
 
 export function lineInputs(
@@ -132,10 +135,8 @@ export function DocumentLines({
   onChange: (lines: LineDraft[]) => void;
 }) {
   const { copy, locale, money } = useStockScreen();
-  // Rows the user has confirmed (or that arrived complete) read as text; the rest are edited.
-  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(
-    () => new Set(lines.filter((line) => lineComplete(line, priced)).map((line) => line.key)),
-  );
+  const confirmed = lines.filter((line) => isConfirmed(line, priced));
+  const pending = lines.length - confirmed.length;
   const [snapshots, setSnapshots] = useState<Record<string, LineDraft>>({});
   const catalogItems = [...new Map(items.map((row) => [row.catalogItemId, row])).values()];
   const variantsOf = (catalogItemId: string | null) =>
@@ -160,18 +161,12 @@ export function DocumentLines({
 
   const edit = (line: LineDraft) => {
     setSnapshots((current) => ({ ...current, [line.key]: line }));
-    setConfirmed((current) => {
-      const next = new Set(current);
-      next.delete(line.key);
-      return next;
-    });
+    update(line.key, { confirmed: false });
   };
-  const confirm = (line: LineDraft) => setConfirmed((current) => new Set(current).add(line.key));
   const cancel = (line: LineDraft) => {
     const before = snapshots[line.key];
     if (before) {
       onChange(lines.map((l) => (l.key === line.key ? before : l)));
-      confirm(line);
       return;
     }
     remove(line);
@@ -244,7 +239,7 @@ export function DocumentLines({
         <tbody className="divide-y divide-[var(--color-border)]">
           {lines.flatMap((line) => {
             const { options, option, baseUnit } = unitOptionOf(line, profiles);
-            const done = confirmed.has(line.key);
+            const done = isConfirmed(line, priced);
             const total = priced && lineComplete(line, true) ? money(orderTotal([line])) : '\u2014';
             if (done) {
               return [
@@ -380,7 +375,7 @@ export function DocumentLines({
                       leftIcon={
                         <Check className="size-4 text-[var(--color-success)]" aria-hidden="true" />
                       }
-                      onClick={() => confirm(line)}
+                      onClick={() => update(line.key, { confirmed: true })}
                     />
                     <DButton
                       variant="ghost"
@@ -419,9 +414,14 @@ export function DocumentLines({
           })}
         </tbody>
       </table>
+      {pending > 0 ? (
+        <p role="status" className="px-4 py-2 text-sm text-[var(--color-text-muted)]">
+          {copy('{count} unconfirmed rows', { count: String(pending) })}
+        </p>
+      ) : null}
       {priced ? (
         <p className="border-t border-[var(--color-border)] px-4 py-3 text-right text-sm font-semibold">
-          {copy('Total of filled rows {total}', { total: money(orderTotal(lines)) })}
+          {copy('Total of filled rows {total}', { total: money(orderTotal(confirmed)) })}
         </p>
       ) : null}
     </div>

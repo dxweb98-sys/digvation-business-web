@@ -1,9 +1,18 @@
-import { DBadge, DDatePicker, DDialog, useToast } from '@digvation/ui';
+import {
+  DBadge,
+  DButton,
+  DConfirmDialog,
+  DDatePicker,
+  DDialog,
+  DInfoNote,
+  useToast,
+} from '@digvation/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { isSessionExpiredError } from '../../../../auth/backoffice-auth-context';
 import {
   ITEM_TARGET_KEY,
+  StockChangedElsewhere,
   StockProfileTab,
   inventoryFailure,
   useInventoryLocalization,
@@ -13,7 +22,11 @@ import {
   type StockTarget,
 } from '../../../inventory';
 import { useCatalogItemEditorData } from '../api/use-catalog-item-editor-data';
-import { useCatalogItemEditorSave } from '../api/use-catalog-item-editor-save';
+import {
+  useCatalogItemEditorSave,
+  type PersistedProduct,
+  type StockPlan,
+} from '../api/use-catalog-item-editor-save';
 import { useServiceComposition } from '../api/use-service-composition';
 import { deriveCatalogItemEditorValidation } from '../model/catalog-item-editor-validation';
 import { useCatalogItemEditor } from '../model/use-catalog-item-editor';
@@ -60,6 +73,7 @@ export function CatalogItemDialog({
   inventory,
   onClose,
   onSaved,
+  onStockSaved,
 }: {
   item: Item | null | undefined;
   initialTab?: 'additional' | 'pricing';
@@ -90,6 +104,8 @@ export function CatalogItemDialog({
     | undefined;
   onClose: () => void;
   onSaved: () => void;
+  /** A new Product and all of its stock settings were saved: show its stock. */
+  onStockSaved?: ((item: Item) => void) | undefined;
 }) {
   const fresh = item === null;
   const editorIdentity = item === undefined ? 'closed' : item === null ? 'new' : item.id;
@@ -289,21 +305,46 @@ export function CatalogItemDialog({
 
   const { showToast } = useToast();
   const { copy: inventoryCopy } = useInventoryLocalization();
-  const showStock = Boolean(inventory && item && item.type === 'PRODUCT');
+  // What a failed save of a new Product already persisted; the retry continues from there.
+  const [persisted, setPersisted] = useState<PersistedProduct | null>(null);
+  const [unknownResult, setUnknownResult] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const creating = fresh && editor.form.type === 'PRODUCT' && Boolean(inventory?.canConfigure);
+  const showStock = creating || Boolean(inventory && item && item.type === 'PRODUCT');
   const stockEditable = Boolean(showStock && inventory?.canConfigure);
   const stockVariants = useQuery({
     queryKey: ['catalog', 'variants', item?.id ?? 'new'],
     queryFn: () => api.listVariants(item!.id),
-    enabled: showStock,
+    enabled: showStock && !fresh,
   });
-  // Runtime requires a profile per variant once an item has variants (any status).
+  // Runtime requires a profile per variant once an item has variants (any status). Before the
+  // Product exists the editor's draft keys stand in for the identities.
   const stockTargets = useMemo<StockTarget[]>(() => {
+    if (creating) {
+      const drafts = canCreateVariants ? editor.form.variants : [];
+      return drafts.length
+        ? drafts.map((draft, index) => ({
+            key: draft.key,
+            variantId: persisted?.variantIds.get(draft.key) ?? null,
+            name: draft.name.trim() || `${inventoryCopy('Variant')} ${index + 1}`,
+          }))
+        : [{ key: ITEM_TARGET_KEY, variantId: null, name: editor.form.name.trim() }];
+    }
     if (!item || !stockVariants.data) return [];
     const variants = stockVariants.data.items;
     return variants.length
       ? variants.map((variant) => ({ key: variant.id, variantId: variant.id, name: variant.name }))
       : [{ key: ITEM_TARGET_KEY, variantId: null, name: item.name }];
-  }, [item, stockVariants.data]);
+  }, [
+    canCreateVariants,
+    creating,
+    editor.form.name,
+    editor.form.variants,
+    inventoryCopy,
+    item,
+    persisted,
+    stockVariants.data,
+  ]);
   const stock = useItemStockProfiles({
     api: inventory?.api as InventoryApi,
     itemId: item?.id ?? null,
@@ -313,18 +354,28 @@ export function CatalogItemDialog({
   const [stockTarget, setStockTarget] = useState(ITEM_TARGET_KEY);
   const [stockIssues, setStockIssues] = useState(false);
   const [stockSaving, setStockSaving] = useState(false);
+  const [stockDialogOpen, setStockDialogOpen] = useState(false);
   const activeStockTarget = stockTargets.some((target) => target.key === stockTarget)
     ? stockTarget
     : (stockTargets[0]?.key ?? ITEM_TARGET_KEY);
   const showStockFailure = (error: unknown) => {
     if (isSessionExpiredError(error)) return;
+    if (error instanceof StockChangedElsewhere) {
+      showToast({
+        variant: 'warning',
+        title: inventoryCopy(
+          'These stock settings were changed elsewhere. Check what is shown, then save again.',
+        ),
+      });
+      return;
+    }
     const baseUnit = stock.saved.get(activeStockTarget)?.baseUnit ?? '';
     const failure = inventoryFailure(error, inventoryCopy, baseUnit);
     showToast({ variant: failure.conflict ? 'warning' : 'danger', title: failure.message });
     if (failure.conflict) void stock.refresh(stock.dirtyKeys);
   };
 
-  const save = useCatalogItemEditorSave({
+  const { save, createIssue, variantRejected } = useCatalogItemEditorSave({
     item,
     editor,
     api,
@@ -351,15 +402,106 @@ export function CatalogItemDialog({
     onClose,
   });
 
+  const stockPlan = (): StockPlan => ({
+    resume: persisted,
+    saveStock: async (created, variantIds) => {
+      await stock.saveAll({
+        itemId: created.id,
+        targets: stockTargets.map((target) => ({
+          ...target,
+          variantId: variantIds.get(target.key) ?? null,
+        })),
+      });
+    },
+    onDone: (created) => {
+      if (onStockSaved) onStockSaved(created);
+      else onClose();
+    },
+    onIncomplete: (progress, error) => {
+      setPersisted(progress);
+      setActiveEditorTab('stock');
+      const failed = (error as { stockTargetKey?: string }).stockTargetKey;
+      if (failed) setStockTarget(failed);
+      showStockFailure(error);
+    },
+    onUnknownResult: () => setUnknownResult(true),
+  });
+  const saveWithStock = async () => {
+    setStockSaving(true);
+    try {
+      await save(stockPlan());
+    } finally {
+      setStockSaving(false);
+    }
+  };
+  const close = () => {
+    if (saving || stockSaving) return;
+    if (stock.dirty || createIssue) setDiscarding(true);
+    else onClose();
+  };
+  const namesBy = (state: 'saved' | 'saving' | 'failed' | 'pending') =>
+    stockTargets
+      .filter((target) => stock.states[target.key] === state)
+      .map((target) => target.name);
+  const quoted = (names: readonly string[]) => names.map((name) => `“${name}”`).join(', ');
+  const outstandingNames = stockTargets
+    .filter((target) => stock.dirtyKeys.includes(target.key))
+    .map((target) => target.name);
+  const stockNotice = unknownResult ? (
+    <DInfoNote variant="warning" title={inventoryCopy('The result of saving is not known')}>
+      {inventoryCopy('Check the Catalog list before adding this product again.')}
+    </DInfoNote>
+  ) : persisted && stockSaving ? (
+    <DInfoNote variant="info" title={inventoryCopy('Saving stock settings')}>
+      {[
+        inventoryCopy('{saved} of {total} variants saved.', {
+          saved: namesBy('saved').length,
+          total: stockTargets.filter((target) => stock.states[target.key]).length,
+        }),
+        namesBy('saving').length
+          ? namesBy('pending').length
+            ? inventoryCopy('Saving variant {name}, then {next}.', {
+                name: quoted(namesBy('saving')),
+                next: quoted(namesBy('pending')),
+              })
+            : inventoryCopy('Saving variant {name}.', { name: quoted(namesBy('saving')) })
+          : '',
+      ].join(' ')}
+    </DInfoNote>
+  ) : persisted ? (
+    <DInfoNote variant="warning" title={inventoryCopy('The product was saved')}>
+      {namesBy('saved').length
+        ? [
+            inventoryCopy('{names} saved.', { names: quoted(namesBy('saved')) }),
+            namesBy('failed').length
+              ? inventoryCopy('{names} could not be saved.', {
+                  names: quoted(namesBy('failed')),
+                })
+              : '',
+            namesBy('pending').length
+              ? inventoryCopy('{names} has not been processed.', {
+                  names: quoted(namesBy('pending')),
+                })
+              : '',
+          ].join(' ')
+        : inventoryCopy('Stock settings are not saved yet. Check the settings below or try again.')}
+    </DInfoNote>
+  ) : creating && stockSaving ? (
+    <DInfoNote variant="info" title={inventoryCopy('Saving product')}>
+      {inventoryCopy('After the product is saved, the stock settings of each variant are saved.')}
+    </DInfoNote>
+  ) : null;
+
   return (
     <DDialog
       open={item !== undefined}
-      onClose={onClose}
+      onClose={close}
+      closeOnEscape={!stockDialogOpen}
       size="xl"
-      ariaLabel={fresh ? copy('Add item') : copy('Edit item')}
+      ariaLabel={fresh && !persisted ? copy('Add item') : copy('Edit item')}
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <span>{fresh ? copy('Add item') : copy('Edit item')}</span>
+          <span>{fresh && !persisted ? copy('Add item') : copy('Edit item')}</span>
           {!fresh && item ? (
             <>
               <DBadge variant="info">{item.code}</DBadge>
@@ -369,62 +511,99 @@ export function CatalogItemDialog({
         </span>
       }
       footer={
-        <DialogFooter
-          onClose={onClose}
-          onSave={() => {
-            const loyaltyInvalid = canConfigureLoyalty && loyaltyTouched && !loyaltyDraftValid;
+        createIssue || persisted || (creating && stockSaving) ? (
+          <div className="flex justify-end gap-2">
+            <DButton variant="secondary" disabled={stockSaving} onClick={close}>
+              {inventoryCopy(persisted || createIssue ? 'Close' : 'Cancel')}
+            </DButton>
+            {/* A conflict or lost access ends recovery: there is nothing left to send. */}
+            {!createIssue || createIssue === 'unknown' ? (
+              <DButton
+                disabled={saving || stockSaving || stock.hasIssues}
+                onClick={() =>
+                  void (persisted || (creating && stock.dirty) ? saveWithStock() : save())
+                }
+              >
+                {inventoryCopy(saving || stockSaving ? 'Saving…' : 'Try saving again')}
+              </DButton>
+            ) : null}
+          </div>
+        ) : (
+          <DialogFooter
+            onClose={close}
+            onSave={() => {
+              const loyaltyInvalid = canConfigureLoyalty && loyaltyTouched && !loyaltyDraftValid;
 
-            if (!validDefaultDuration || loyaltyInvalid) {
-              editor.actions.setShowIssues(true);
-              setActiveEditorTab('additional');
-              return;
-            }
-
-            const checkedAt = Date.now();
-            setPriceCheckedAt(checkedAt);
-            if (!validPrice || variantsHaveIssues || blocksPriceTransitionAt(checkedAt)) {
-              editor.actions.setShowIssues(true);
-              setActiveEditorTab('pricing');
-              return;
-            }
-
-            if (showComposition && compositionHasIssues) {
-              editor.actions.setShowIssues(true);
-              setActiveEditorTab('composition');
-              return;
-            }
-
-            if (stockEditable && stock.dirty) {
-              if (stock.hasIssues) {
-                setStockIssues(true);
-                setActiveEditorTab('stock');
+              if (!validDefaultDuration || loyaltyInvalid) {
+                editor.actions.setShowIssues(true);
+                setActiveEditorTab('additional');
                 return;
               }
-              void (async () => {
-                setStockSaving(true);
-                try {
-                  await stock.saveAll();
-                  showToast({ variant: 'success', title: inventoryCopy('Stock profile saved.') });
-                } catch (error) {
-                  setActiveEditorTab('stock');
-                  showStockFailure(error);
-                  return;
-                } finally {
-                  setStockSaving(false);
-                }
-                await save();
-              })();
-              return;
-            }
 
-            void save();
-          }}
-          disabled={saving || stockSaving || !name.trim()}
-        />
+              const checkedAt = Date.now();
+              setPriceCheckedAt(checkedAt);
+              if (!validPrice || variantsHaveIssues || blocksPriceTransitionAt(checkedAt)) {
+                editor.actions.setShowIssues(true);
+                setActiveEditorTab('pricing');
+                return;
+              }
+
+              if (showComposition && compositionHasIssues) {
+                editor.actions.setShowIssues(true);
+                setActiveEditorTab('composition');
+                return;
+              }
+
+              if (stockEditable && stock.dirty) {
+                if (stock.hasIssues) {
+                  setStockIssues(true);
+                  setActiveEditorTab('stock');
+                  return;
+                }
+                if (creating) {
+                  void saveWithStock();
+                  return;
+                }
+                void (async () => {
+                  setStockSaving(true);
+                  try {
+                    await stock.saveAll();
+                    showToast({ variant: 'success', title: inventoryCopy('Stock profile saved.') });
+                  } catch (error) {
+                    setActiveEditorTab('stock');
+                    showStockFailure(error);
+                    return;
+                  } finally {
+                    setStockSaving(false);
+                  }
+                  await save();
+                })();
+                return;
+              }
+
+              void save();
+            }}
+            disabled={saving || stockSaving || unknownResult || !name.trim()}
+          />
+        )
       }
     >
       <div className="space-y-5">
-        <fieldset disabled={pricingOnly}>
+        {createIssue ? (
+          <DInfoNote
+            variant="warning"
+            title={
+              createIssue === 'unknown'
+                ? inventoryCopy('The result of saving is not known')
+                : copy('Saving was stopped')
+            }
+          >
+            {createIssue === 'unknown'
+              ? copy('Try saving again. The same request is sent, so nothing is added twice.')
+              : copy('Check the Catalog list before adding this item again.')}
+          </DInfoNote>
+        ) : null}
+        <fieldset disabled={pricingOnly || Boolean(persisted) || Boolean(createIssue)}>
           <CatalogItemInformationSection
             editor={editor}
             fresh={fresh}
@@ -439,6 +618,7 @@ export function CatalogItemDialog({
         </fieldset>
 
         <CatalogPanel ariaLabel={copy('Item settings')}>
+          {/* The Product exists: only the stock settings are still being saved. */}
           <CatalogTabs
             value={activeEditorTab}
             ariaLabel={copy('Item settings')}
@@ -461,117 +641,151 @@ export function CatalogItemDialog({
                 ? [{ value: 'stock' as const, label: inventoryCopy('Stock') }]
                 : []),
             ]}
-            onChange={setActiveEditorTab}
+            onChange={(tab) => {
+              // A rejected variant has to stay correctable after the Product is saved.
+              if (!persisted || variantRejected) setActiveEditorTab(tab);
+            }}
           />
 
-          {activeEditorTab === 'stock' && showStock ? (
-            <div role="tabpanel" aria-label={inventoryCopy('Stock')}>
-              <StockProfileTab
-                stock={stock}
-                targets={stockTargets}
-                locations={inventory?.locations ?? []}
-                readOnly={!stockEditable || stockSaving}
-                showIssues={stockIssues}
-                activeTarget={activeStockTarget}
-                onActiveTargetChange={setStockTarget}
-                onCopied={(count) =>
-                  showToast({
-                    variant: 'success',
-                    title: inventoryCopy('Stock settings copied to {count} variants.', { count }),
-                  })
-                }
-                onCopyFailed={(error) => showStockFailure(error)}
-              />
-            </div>
-          ) : activeEditorTab === 'composition' && showComposition ? (
-            <div role="tabpanel" aria-label={copy('Service materials')}>
-              {serviceComposition.error ? (
-                <p role="alert" className="p-5 text-sm text-[var(--color-danger)]">
-                  {copy('Service materials could not be loaded.')}
-                </p>
-              ) : (
-                <CatalogItemCompositionSection
-                  composition={editor.composition}
-                  variants={editor.form.variants}
-                  infoByProduct={serviceComposition.infoByProduct}
-                  loading={!fresh && serviceComposition.loading}
-                  showIssues={showIssues}
-                  disabled={saving}
-                  api={api}
-                  inventoryApi={inventory?.api}
-                  currency={currency}
-                  effectiveAt={effectiveAt}
-                  locationId={compositionLocationId}
-                  onChange={editor.actions.setComposition}
+          {/* What was sent stays as it was until its result is known. */}
+          <fieldset disabled={Boolean(createIssue)}>
+            {activeEditorTab === 'stock' && showStock ? (
+              <div role="tabpanel" aria-label={inventoryCopy('Stock')}>
+                <StockProfileTab
+                  stock={stock}
+                  targets={stockTargets}
+                  notice={stockNotice}
+                  locations={inventory?.locations ?? []}
+                  readOnly={!stockEditable}
+                  saving={stockSaving}
+                  onDialogOpenChange={setStockDialogOpen}
+                  showIssues={stockIssues}
+                  activeTarget={activeStockTarget}
+                  onActiveTargetChange={setStockTarget}
+                  onCopied={(count) =>
+                    showToast({
+                      variant: 'success',
+                      title: inventoryCopy('Stock settings copied to {count} variants.', { count }),
+                    })
+                  }
+                  onCopyFailed={(error) => showStockFailure(error)}
                 />
-              )}
-            </div>
-          ) : activeEditorTab === 'additional' || !showSellingSection ? (
-            <div role="tabpanel" aria-label={copy('Additional information')}>
-              <CatalogItemAdditionalInfoSection
-                editor={editor}
-                validDefaultDuration={validDefaultDuration}
-                model={model}
-                canSellProducts={canSellProducts}
-                canManageProducts={canManageProducts}
-                canViewLoyalty={canViewLoyalty}
-                loyaltyRule={loyaltyRule}
-                loyaltyConfiguration={loyaltyConfiguration.data}
-                loyaltyLoading={
-                  loyaltyConfiguration.isLoading || (!fresh && loyaltyRules.isLoading)
-                }
-                canConfigureLoyalty={canConfigureLoyalty}
-                loyaltyDraftValid={loyaltyDraftValid}
-              />
-            </div>
-          ) : (
-            <div role="tabpanel" aria-label={copy('Pricing & variants')} className="p-5">
-              {showPrice ? (
-                <CatalogItemPricingSection
+              </div>
+            ) : activeEditorTab === 'composition' && showComposition ? (
+              <div role="tabpanel" aria-label={copy('Service materials')}>
+                {serviceComposition.error ? (
+                  <p role="alert" className="p-5 text-sm text-[var(--color-danger)]">
+                    {copy('Service materials could not be loaded.')}
+                  </p>
+                ) : (
+                  <CatalogItemCompositionSection
+                    composition={editor.composition}
+                    variants={editor.form.variants}
+                    infoByProduct={serviceComposition.infoByProduct}
+                    loading={!fresh && serviceComposition.loading}
+                    showIssues={showIssues}
+                    disabled={saving}
+                    api={api}
+                    inventoryApi={inventory?.api}
+                    currency={currency}
+                    effectiveAt={effectiveAt}
+                    locationId={compositionLocationId}
+                    onChange={editor.actions.setComposition}
+                  />
+                )}
+              </div>
+            ) : activeEditorTab === 'additional' || !showSellingSection ? (
+              <div role="tabpanel" aria-label={copy('Additional information')}>
+                <CatalogItemAdditionalInfoSection
+                  editor={editor}
+                  validDefaultDuration={validDefaultDuration}
+                  model={model}
+                  canSellProducts={canSellProducts}
+                  canManageProducts={canManageProducts}
+                  canViewLoyalty={canViewLoyalty}
+                  loyaltyRule={loyaltyRule}
+                  loyaltyConfiguration={loyaltyConfiguration.data}
+                  loyaltyLoading={
+                    loyaltyConfiguration.isLoading || (!fresh && loyaltyRules.isLoading)
+                  }
+                  canConfigureLoyalty={canConfigureLoyalty}
+                  loyaltyDraftValid={loyaltyDraftValid}
+                />
+              </div>
+            ) : (
+              <div role="tabpanel" aria-label={copy('Pricing & variants')} className="p-5">
+                {showPrice ? (
+                  <CatalogItemPricingSection
+                    editor={editor}
+                    model={model}
+                    currency={currency}
+                    fresh={fresh}
+                    canEditPrice={canEditPrice}
+                    canEditSellingMode={!pricingOnly}
+                    currentPriceLoading={currentPrice.isLoading}
+                    itemPriceError={itemPriceError}
+                    storedItemPrice={storedItemPrice}
+                    formatMoney={formatMoney}
+                  />
+                ) : null}
+
+                <CatalogItemVariantsSection
                   editor={editor}
                   model={model}
                   currency={currency}
                   fresh={fresh}
+                  canViewPricing={canViewPricing}
                   canEditPrice={canEditPrice}
-                  canEditSellingMode={!pricingOnly}
-                  currentPriceLoading={currentPrice.isLoading}
-                  itemPriceError={itemPriceError}
-                  storedItemPrice={storedItemPrice}
-                  formatMoney={formatMoney}
+                  canCreateVariants={canCreateVariants && !pricingOnly}
+                  canUpdateVariants={canUpdateVariants && !pricingOnly}
+                  variantPricesLoading={variantPricesLoading}
+                  inactiveVariantCount={inactiveVariantCount}
                 />
-              ) : null}
 
-              <CatalogItemVariantsSection
-                editor={editor}
-                model={model}
-                currency={currency}
-                fresh={fresh}
-                canViewPricing={canViewPricing}
-                canEditPrice={canEditPrice}
-                canCreateVariants={canCreateVariants && !pricingOnly}
-                canUpdateVariants={canUpdateVariants && !pricingOnly}
-                variantPricesLoading={variantPricesLoading}
-                inactiveVariantCount={inactiveVariantCount}
-              />
-
-              {!fresh && canEditPrice ? (
-                <div className="mt-5">
-                  <DDatePicker
-                    label={copy('Effective from')}
-                    value={selectedEffectiveFrom ?? scheduledPrice.defaultValue}
-                    onChange={(value) => {
-                      setPriceCheckedAt(Date.now());
-                      setScheduledPrice((current) => ({ ...current, value }));
-                    }}
-                    variant="date-time"
-                    placeholder={copy('Select the date the price takes effect')}
-                  />
-                </div>
-              ) : null}
-            </div>
-          )}
+                {!fresh && canEditPrice ? (
+                  <div className="mt-5">
+                    <DDatePicker
+                      label={copy('Effective from')}
+                      value={selectedEffectiveFrom ?? scheduledPrice.defaultValue}
+                      onChange={(value) => {
+                        setPriceCheckedAt(Date.now());
+                        setScheduledPrice((current) => ({ ...current, value }));
+                      }}
+                      variant="date-time"
+                      placeholder={copy('Select the date the price takes effect')}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </fieldset>
         </CatalogPanel>
       </div>
+      {discarding ? (
+        <DConfirmDialog
+          open
+          variant="danger"
+          title={
+            createIssue
+              ? copy('Close before saving finishes?')
+              : inventoryCopy('Close the stock settings?')
+          }
+          message={
+            createIssue
+              ? copy('Check the Catalog list before adding this item again.')
+              : persisted
+                ? inventoryCopy(
+                    'The product is saved. If you close, unsaved changes for {names} are lost.',
+                    { names: outstandingNames.join(', ') },
+                  )
+                : inventoryCopy('Unsaved stock settings will be lost.')
+          }
+          confirmLabel={inventoryCopy('Close anyway')}
+          cancelLabel={inventoryCopy('Back')}
+          onClose={() => setDiscarding(false)}
+          onConfirm={onClose}
+        />
+      ) : null}
     </DDialog>
   );
 }

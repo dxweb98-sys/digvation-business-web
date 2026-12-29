@@ -69,6 +69,7 @@ export function CatalogPage() {
   const [editorPricingOnly, setEditorPricingOnly] = useState(false);
   const [initialEditorTab, setInitialEditorTab] = useState<'additional' | 'pricing'>('additional');
   const [detailItem, setDetailItem] = useState<CatalogManagementItem | null>(null);
+  const [stockSavedItemId, setStockSavedItemId] = useState<string | null>(null);
   const [category, setCategory] = useState<Category | null | undefined>();
   const itemFilters = useFormState<ItemFilterState>({
     q: '',
@@ -461,6 +462,11 @@ export function CatalogPage() {
           setEditorPricingOnly(false);
         }}
         onSaved={refreshItems}
+        onStockSaved={(created) => {
+          setItem(undefined);
+          setStockSavedItemId(created.id);
+          setDetailItem({ ...created, variantCount: 0 });
+        }}
       />
       <CatalogItemDetailDialog
         key={`detail-${detailItem?.id ?? 'closed'}`}
@@ -498,8 +504,13 @@ export function CatalogPage() {
           void client.invalidateQueries({ queryKey: ['catalog', 'default-prices'] });
         }}
         onVariantsChanged={refreshItems}
-        onClose={() => setDetailItem(null)}
+        stockJustSaved={Boolean(detailItem && detailItem.id === stockSavedItemId)}
+        onClose={() => {
+          setDetailItem(null);
+          setStockSavedItemId(null);
+        }}
         onEdit={(selected, tab) => {
+          setStockSavedItemId(null);
           setDetailItem(null);
           setInitialEditorTab(tab ?? 'additional');
           setEditorPricingOnly(tab === 'pricing' && !can('updateCatalog'));

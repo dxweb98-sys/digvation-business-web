@@ -1,4 +1,4 @@
-import { DButton, DSelect, useToast } from '@digvation/ui';
+import { DAutocomplete, DButton, DSelect, useToast } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
@@ -37,25 +37,38 @@ export function SupplierPicker({
     enabled,
   });
 
+  const options = [
+    ...(current && !suppliers.data?.items.some((s) => s.id === current.id) ? [current] : []),
+    ...(suppliers.data?.items ?? []),
+  ].map((s) => ({ value: s.id, label: s.name }));
+  const select = (next: string | number | null) => onChange(next === null ? null : String(next));
+  const placeholder = copy('Search supplier...');
   return (
     <>
       <div>
-        <DSelect
-          label={copy(required ? 'Supplier' : 'Supplier (optional)')}
-          placeholder={copy('Search supplier...')}
-          value={value}
-          searchable
-          clearable={!required}
-          loading={suppliers.isLoading}
-          emptyMessage={copy('No supplier yet.')}
-          options={[
-            ...(current && !suppliers.data?.items.some((s) => s.id === current.id)
-              ? [current]
-              : []),
-            ...(suppliers.data?.items ?? []),
-          ].map((s) => ({ value: s.id, label: s.name }))}
-          onValueChange={(next) => onChange(next === null ? null : String(next))}
-        />
+        {required ? (
+          <DSelect
+            label={copy('Supplier')}
+            placeholder={placeholder}
+            value={value}
+            searchable
+            clearable={false}
+            loading={suppliers.isLoading}
+            emptyMessage={copy('No supplier yet.')}
+            options={options}
+            onValueChange={select}
+          />
+        ) : (
+          <DAutocomplete
+            label={copy('Supplier (optional)')}
+            placeholder={placeholder}
+            value={value}
+            options={options}
+            onChange={select}
+            loading={suppliers.isLoading}
+            renderEmpty={() => copy('No supplier yet.')}
+          />
+        )}
         {canAdd ? (
           <DButton variant="link" size="sm" onClick={() => setAdding(true)}>
             {copy('Not listed? Add a new supplier')}

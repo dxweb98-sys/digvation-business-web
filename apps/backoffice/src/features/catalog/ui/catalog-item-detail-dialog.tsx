@@ -37,6 +37,8 @@ import {
 } from '../model/catalog-price-history';
 import { sellingModel, sellingModelCopy } from '../model/catalog-selling';
 import { sameAmount } from '../item-editor/model/variant-price-draft';
+import { CatalogItemStockSettings } from './catalog-item-stock-settings';
+import { useInventoryLocalization } from '../../inventory/localization/use-inventory-localization';
 import { CatalogItemThumbnail } from './catalog-item-thumbnail';
 import { CatalogServiceMaterials, type MaterialRow } from './catalog-service-materials';
 import type { InventoryApi } from '../../inventory/api/inventory-api';
@@ -93,6 +95,7 @@ export function CatalogItemDetailDialog({
   canCancelPricing,
   onPricingChanged,
   onVariantsChanged,
+  stockJustSaved = false,
   onClose,
   onEdit,
 }: {
@@ -117,6 +120,8 @@ export function CatalogItemDetailDialog({
   canCancelPricing: boolean;
   onPricingChanged: () => void;
   onVariantsChanged: () => void;
+  /** Opens on the stock settings that were just saved with a new Product. */
+  stockJustSaved?: boolean;
   onClose: () => void;
   onEdit: (item: CatalogManagementItem, tab?: 'pricing') => void;
 }) {
@@ -124,9 +129,10 @@ export function CatalogItemDetailDialog({
   const { showToast } = useToast();
   const { copy, formatMoney, locale } = useCatalogLocalization();
   const [showAllHistory, setShowAllHistory] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<'variants' | 'materials' | 'history'>(
-    'variants',
-  );
+  const { copy: inventoryCopy } = useInventoryLocalization();
+  const [activeDetailTab, setActiveDetailTab] = useState<
+    'variants' | 'materials' | 'history' | 'stock'
+  >(stockJustSaved ? 'stock' : 'variants');
   const [statusTarget, setStatusTarget] = useState<Variant | null>(null);
   const [changingStatus, setChangingStatus] = useState(false);
   const [activating, setActivating] = useState(false);
@@ -200,6 +206,7 @@ export function CatalogItemDetailDialog({
   );
   const hasVariants = activeVariants.length > 0;
   const isService = item.type === 'SERVICE';
+  const showStockSettings = Boolean(inventoryApi && item.type === 'PRODUCT');
   const overrides = new Map(
     (composition.data?.variantOverrides ?? [])
       .filter((entry) => entry.components.length > 0)
@@ -613,6 +620,16 @@ export function CatalogItemDetailDialog({
           ) : null}
         </CatalogPanel>
 
+        {stockJustSaved && showStockSettings && activeDetailTab === 'stock' ? (
+          <DInfoNote variant="success">
+            {variants.data?.items.length
+              ? inventoryCopy('Stock settings of {count} variants were saved.', {
+                  count: variants.data.items.length,
+                })
+              : inventoryCopy('Stock profile saved.')}
+          </DInfoNote>
+        ) : null}
+
         <CatalogPanel>
           <div className="border-b border-[var(--color-border)] px-4 pt-3">
             <div
@@ -663,10 +680,35 @@ export function CatalogItemDetailDialog({
                   {copy('Price history')}
                 </button>
               ) : null}
+              {showStockSettings ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDetailTab === 'stock'}
+                  onClick={() => setActiveDetailTab('stock')}
+                  className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                    activeDetailTab === 'stock'
+                      ? 'border-[var(--color-brand)] text-[var(--color-brand)]'
+                      : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {copy('Stock')}
+                </button>
+              ) : null}
             </div>
           </div>
 
-          {activeDetailTab === 'materials' && isService ? (
+          {activeDetailTab === 'stock' && showStockSettings ? (
+            <div role="tabpanel" aria-label={copy('Stock')} className="p-4">
+              <CatalogItemStockSettings
+                item={item}
+                variants={variants.data?.items ?? []}
+                api={inventoryApi!}
+                locationId={locationId ?? null}
+                locationName={locationName}
+              />
+            </div>
+          ) : activeDetailTab === 'materials' && isService ? (
             <div role="tabpanel" aria-label={copy('Materials')} className="p-4">
               <CatalogServiceMaterials
                 rows={materialRows}

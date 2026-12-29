@@ -4,6 +4,8 @@ export { StockLedgerApi } from './api/stock-ledger-api';
 export { formatQuantity } from './model/stock-units';
 export {
   useItemStockProfiles,
+  StockChangedElsewhere,
+  type StockSaveState,
   ITEM_TARGET_KEY,
   type StockTarget,
 } from './api/use-item-stock-profiles';

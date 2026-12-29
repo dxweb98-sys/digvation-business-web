@@ -2,25 +2,31 @@ import {
   DButton,
   DConnectionError,
   DDecimalInput,
-  DPillGroup,
   DSelect,
   DSkeleton,
   DToggle,
 } from '@digvation/ui';
-import { ChevronRight, Package } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ChevronRight, Copy, Gauge, Package } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import type { StockMeasureType, StockTrackingMethod } from '../api/inventory-api';
-import type { ItemStockProfiles, StockTarget } from '../api/use-item-stock-profiles';
+import {
+  ITEM_TARGET_KEY,
+  type ItemStockProfiles,
+  type StockSaveState,
+  type StockTarget,
+} from '../api/use-item-stock-profiles';
 import { useInventoryLocalization } from '../localization/use-inventory-localization';
 import {
   changeMeasure,
   draftBaseUnit,
+  draftHasIssues,
   isDraftDirty,
   minimumIssue,
   type StockProfileDraft,
 } from '../model/stock-profile-draft';
 import { MEASURE_TYPES } from '../model/stock-units';
+import './stock-packaging-table.css';
 import { CopyStockSettingsDialog } from './copy-stock-settings-dialog';
 import { PendingTrackingNote } from './pending-tracking-note';
 import { StockPackagingTable } from './stock-packaging-table';
@@ -41,6 +47,13 @@ const TRACKING_CHOICE: Array<{ value: StockTrackingMethod; label: string }> = [
   { value: 'PER_TRANSACTION', label: 'Automatically when used' },
   { value: 'PERIODIC', label: 'From stock count' },
 ];
+
+const STATE_LABEL: Record<StockSaveState, string> = {
+  saving: 'Saving',
+  saved: 'Saved',
+  failed: 'Could not be saved',
+  pending: 'Not processed yet',
+};
 
 const CARD = 'rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]';
 
@@ -89,7 +102,11 @@ function AdvancedSettings({
   const locked = Boolean(draft.profile?.locked);
   const [open, setOpen] = useState(locked || draft.measureType !== 'COUNT');
   const tracking = TRACKING_CHOICE.find((choice) => choice.value === draft.trackingMethod);
-  const summary = `${copy(tracking?.label ?? TRACKING_CHOICE[0]!.label)}. ${copy('Measured by')} ${copy(MEASURE_LABEL[draft.measureType])}.`;
+  const choice = tracking ?? TRACKING_CHOICE[0]!;
+  const summary = `${copy(
+    choice.value === 'PERIODIC' ? choice.label : 'Stock goes down automatically when used',
+  )}. ${copy('Measured by')} ${copy(MEASURE_LABEL[draft.measureType])}.`;
+  const compactSummary = `${copy(choice.label)} · ${draftBaseUnit(draft)}`;
   return (
     <div className={CARD}>
       <button
@@ -103,7 +120,10 @@ function AdvancedSettings({
             {copy('Advanced settings')}
           </span>
           {open ? null : (
-            <span className="block text-xs text-[var(--color-text-muted)]">{summary}</span>
+            <span className="block text-xs text-[var(--color-text-muted)]">
+              <span className="stock-summary-wide">{summary}</span>
+              <span className="stock-summary-narrow">{compactSummary}</span>
+            </span>
           )}
         </span>
         <ChevronRight
@@ -201,6 +221,10 @@ function MinimumStockSection({
   if (!single) return null;
   return (
     <section className={`${CARD} space-y-3 p-4`}>
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text)]">
+        <Gauge className="size-4" aria-hidden="true" />
+        {copy('Quantity')}
+      </h3>
       {locations.length === 1 ? (
         <>
           {field(single, copy('Minimum stock'))}
@@ -210,9 +234,9 @@ function MinimumStockSection({
         </>
       ) : (
         <>
-          <h3 className="text-sm font-semibold text-[var(--color-text)]">
+          <p className="text-sm font-medium text-[var(--color-text)]">
             {copy('Minimum stock per location')}
-          </h3>
+          </p>
           <div className="overflow-hidden rounded-xl border border-[var(--color-border)]">
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)] bg-[var(--color-surface-muted)]/60 px-3 py-2 text-xs font-medium text-[var(--color-text-muted)]">
               <span>{copy('Location')}</span>
@@ -231,7 +255,7 @@ function MinimumStockSection({
         </>
       )}
       <p className="text-xs text-[var(--color-text-muted)]">
-        {copy('Opening stock is filled in on the Stock page.')}
+        {copy('Opening stock is filled in on Inventory.')}
       </p>
     </section>
   );
@@ -252,6 +276,9 @@ export function StockProfileTab({
   onActiveTargetChange,
   onCopied,
   onCopyFailed,
+  notice,
+  saving = false,
+  onDialogOpenChange,
 }: {
   stock: ItemStockProfiles;
   targets: readonly StockTarget[];
@@ -262,18 +289,39 @@ export function StockProfileTab({
   onActiveTargetChange: (key: string) => void;
   onCopied: (count: number) => void;
   onCopyFailed: (error: unknown, baseUnit: string) => void;
+  /** What happened to the last save, shown above the settings. */
+  notice?: ReactNode;
+  /** A save is running: fields and actions stay visible but cannot be used. */
+  saving?: boolean;
+  /** A dialog opened from this tab owns Escape; the surrounding dialog must ignore it. */
+  onDialogOpenChange?: (open: boolean) => void;
 }) {
   const { copy } = useInventoryLocalization();
   const [copyOpen, setCopyOpen] = useState(false);
-  const hasVariants = targets.some((target) => target.variantId !== null);
+  const [packagingOpen, setPackagingOpen] = useState(false);
+  const dialogOpen = copyOpen || packagingOpen;
+  useEffect(() => {
+    onDialogOpenChange?.(dialogOpen);
+    return () => onDialogOpenChange?.(false);
+  }, [dialogOpen, onDialogOpenChange]);
+  const hasVariants = targets.some((target) => target.key !== ITEM_TARGET_KEY);
   const target = targets.find((candidate) => candidate.key === activeTarget) ?? targets[0];
   const activeDraft = target ? stock.draftOf(target.key) : null;
+  // Before the item exists the copy fills drafts; a saved item copies its saved settings.
+  const creating = targets.some(
+    (candidate) => candidate.variantId === null && candidate.key !== ITEM_TARGET_KEY,
+  );
   const canCopy = Boolean(
     target &&
-    stock.saved.has(target.key) &&
     activeDraft &&
-    !isDraftDirty(activeDraft) &&
-    targets.length > 1,
+    targets.length > 1 &&
+    (creating
+      ? !draftHasIssues(activeDraft)
+      : stock.saved.has(target.key) && !isDraftDirty(activeDraft)),
+  );
+  const recovering = Object.keys(stock.states).length > 0;
+  const suggestions = targets.flatMap(
+    (candidate) => stock.draftOf(candidate.key)?.units.map((unit) => unit.name) ?? [],
   );
 
   let body: ReactNode;
@@ -289,7 +337,7 @@ export function StockProfileTab({
     const toggle = (
       <TrackingCard
         checked={tracked}
-        readOnly={readOnly}
+        readOnly={readOnly || saving}
         onChange={(on) => {
           if (!draft) {
             if (on) stock.startTracking(target.key);
@@ -304,22 +352,35 @@ export function StockProfileTab({
     );
     const update = (next: StockProfileDraft) => stock.setDraft(target.key, next);
     const variantRow = hasVariants ? (
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-[var(--color-text-muted)]">{copy('Variant')}</span>
-          <DPillGroup
-            aria-label={copy('Variant')}
-            options={targets.map((candidate) => ({
-              value: candidate.key,
-              label: candidate.name,
-            }))}
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-[2]">
+          <DSelect
+            label={copy('Variant')}
+            searchable
             value={target.key}
-            onChange={onActiveTargetChange}
+            options={targets.map((candidate) => {
+              const state = stock.states[candidate.key];
+              return {
+                value: candidate.key,
+                label: state ? `${candidate.name} · ${copy(STATE_LABEL[state])}` : candidate.name,
+              };
+            })}
+            onValueChange={(value) =>
+              value === null ? undefined : onActiveTargetChange(String(value))
+            }
           />
         </div>
-        {readOnly ? null : (
-          <DButton variant="ghost" size="sm" disabled={!canCopy} onClick={() => setCopyOpen(true)}>
-            {copy('Copy to other variants')}
+        {readOnly || recovering || targets.length < 2 ? null : (
+          <DButton
+            variant="soft"
+            className="shrink-0 sm:flex-1"
+            leftIcon={<Copy className="size-4" />}
+            disabled={!canCopy}
+            aria-label={copy('Copy to other variants')}
+            onClick={() => setCopyOpen(true)}
+          >
+            <span className="hidden sm:inline">{copy('Copy to other variants')}</span>
+            <span className="sm:hidden">{copy('Copy')}</span>
           </DButton>
         )}
       </div>
@@ -327,23 +388,36 @@ export function StockProfileTab({
     body =
       draft && tracked ? (
         <>
+          {recovering ? variantRow : null}
           {toggle}
           <PendingTrackingNote profile={draft.profile} />
-          <AdvancedSettings key={target.key} draft={draft} readOnly={readOnly} onChange={update} />
-          {variantRow}
+          {/* The recovery boards show only what can still be fixed. */}
+          {recovering ? null : (
+            <AdvancedSettings
+              key={`advanced-${target.key}`}
+              draft={draft}
+              readOnly={readOnly || saving}
+              onChange={update}
+            />
+          )}
+          {recovering ? null : variantRow}
           <MinimumStockSection
             draft={draft}
             locations={locations}
-            readOnly={readOnly}
+            readOnly={readOnly || saving}
             showIssues={showIssues}
             onChange={update}
           />
           <StockPackagingTable
-            key={target.key}
+            key={`packaging-${target.key}`}
             draft={draft}
+            variantName={hasVariants ? target.name : undefined}
+            suggestions={suggestions}
             readOnly={readOnly}
+            disabled={saving}
             showIssues={showIssues}
             onChange={update}
+            onDialogOpenChange={setPackagingOpen}
           />
         </>
       ) : (
@@ -356,6 +430,7 @@ export function StockProfileTab({
 
   return (
     <section className="space-y-4 p-5">
+      {notice}
       {body}
       {target && copyOpen ? (
         <CopyStockSettingsDialog
