@@ -89,6 +89,11 @@ export interface DeploymentBootstrapConfig {
   workspaceResolution: WorkspaceResolutionConfig;
   applications: ApplicationAvailabilityConfig;
   operationalApplication?: OperationalApplicationIdentity | undefined;
+  /**
+   * Turn on only once the deployed Runtime honours Idempotency-Key on Catalog creates; an older
+   * Runtime ignores the header and a retry would create a duplicate.
+   */
+  catalogCreateRetry?: boolean | undefined;
   branding: BrandingConfig;
   theme: ThemeConfig;
   defaults: DeploymentBootstrapDefaults;

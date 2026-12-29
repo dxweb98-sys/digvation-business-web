@@ -28,6 +28,7 @@ export const runtimeConfigSchema = z.object({
     backoffice: z.boolean(),
   }),
   operationalApplication: z.enum(['POS_SALON_APP']).optional(),
+  catalogCreateRetry: z.boolean().optional(),
   branding: z.object({
     mode: z.enum(['DIGVATION_DEFAULT', 'WHITE_LABEL']),
     productName: z.string().min(1),

@@ -751,10 +751,6 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     id: 'Terkunci karena sudah ada stok masuk atau keluar.',
     en: 'Locked because stock has moved in or out.',
   },
-  'Opening stock is filled in on the Stock page.': {
-    id: 'Stok awal diisi di halaman Stok.',
-    en: 'Opening stock is filled in on the Stock page.',
-  },
   'Opening stock is filled in on Inventory.': {
     id: 'Stok awal diisi di Inventory',
     en: 'Opening stock is filled in on Inventory.',

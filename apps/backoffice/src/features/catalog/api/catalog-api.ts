@@ -163,6 +163,9 @@ export interface CreateCatalogItemInput extends Omit<
 }
 
 const page = '?limit=50&offset=0';
+const keyed = (idempotencyKey?: string) =>
+  idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {};
+
 export class CatalogApi {
   private readonly itemImages = new Map<string, CatalogItemImage | null>();
 
@@ -179,8 +182,8 @@ export class CatalogApi {
   getItem(id: string) {
     return this.client.get<Item>(`/api/v1/catalog/items/${id}`);
   }
-  createItem(input: CreateCatalogItemInput) {
-    return this.client.post<Item>('/api/v1/catalog/items', input);
+  createItem(input: CreateCatalogItemInput, idempotencyKey?: string) {
+    return this.client.post<Item>('/api/v1/catalog/items', input, keyed(idempotencyKey));
   }
   updateItem(
     item: Item,
@@ -244,8 +247,13 @@ export class CatalogApi {
   createVariant(
     itemId: string,
     input: { code?: string; name: string; status?: Variant['status'] },
+    idempotencyKey?: string,
   ) {
-    return this.client.post<Variant>(`/api/v1/catalog/items/${itemId}/variants`, input);
+    return this.client.post<Variant>(
+      `/api/v1/catalog/items/${itemId}/variants`,
+      input,
+      keyed(idempotencyKey),
+    );
   }
   updateVariant(
     itemId: string,

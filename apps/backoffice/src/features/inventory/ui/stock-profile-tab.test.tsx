@@ -200,7 +200,7 @@ describe('Catalog item Stok tab', () => {
       fireEvent.click(dialog.getByRole('switch', { name: 'Lacak stok barang ini' }));
     });
     expect(dialog.getByText('Pengaturan lanjutan')).toBeTruthy();
-    expect(dialog.getByText('Stok awal diisi di halaman Stok.')).toBeTruthy();
+    expect(dialog.getByText('Stok awal diisi di Inventory')).toBeTruthy();
     expect(dialog.queryByLabelText('Stok saat ini')).toBeNull();
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Simpan' }));
@@ -256,13 +256,13 @@ describe('Catalog item Stok tab', () => {
       inventory: { api, canConfigure: true },
     });
     await openStockTab(dialog);
-    expect(await dialog.findByRole('button', { name: '5N' })).toBeTruthy();
+    expect(await dialog.findByRole('button', { name: /Varian|5N/ })).toBeTruthy();
     await dialog.findByText('12 pack');
     act(() => {
       fireEvent.click(dialog.getByRole('button', { name: 'Salin ke varian lain' }));
     });
     const copyDialog = within(
-      await screen.findByRole('dialog', { name: 'Salin pengaturan stok 5N ke varian lain?' }),
+      await screen.findByRole('dialog', { name: 'Salin pengaturan stok 5N?' }),
     );
     act(() => {
       fireEvent.click(copyDialog.getByText('8N'));
@@ -300,44 +300,57 @@ describe('Catalog item Stok tab', () => {
     ).toBeTruthy();
   });
 
-  it('adds a packaging unit inline', async () => {
-    const dialog = renderDialog({
-      inventory: {
-        api: inventoryApi([savedProfile({ catalogVariantId: null })]),
-        canConfigure: true,
-      },
-    });
+  const openPackaging = async () => {
+    const api = inventoryApi([savedProfile({ catalogVariantId: null })]);
+    const dialog = renderDialog({ inventory: { api, canConfigure: true } });
     await openStockTab(dialog);
-    await dialog.findByText('12 pack');
+    await dialog.findAllByText('12 pack');
+    return dialog;
+  };
+  const click = (element: HTMLElement) =>
     act(() => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Tambah kemasan' }));
+      fireEvent.click(element);
     });
-    fireEvent.change(dialog.getByLabelText('Nama satuan'), { target: { value: 'dus' } });
-    fireEvent.change(dialog.getByLabelText('Isi'), { target: { value: '10' } });
-    act(() => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Simpan kemasan' }));
-    });
-    expect(dialog.getByText('dus')).toBeTruthy();
-    expect(dialog.getByText('10 karton')).toBeTruthy();
-    expect(dialog.getByText('2.400 pcs')).toBeTruthy();
+
+  it('adds packaging in its own dialog and only on confirm', async () => {
+    const dialog = await openPackaging();
+    click(dialog.getByRole('button', { name: 'Tambah kemasan' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Tambah kemasan' }));
+    const confirm = () => form.getByRole('button', { name: 'Tambahkan kemasan' });
+    expect(confirm().hasAttribute('disabled')).toBe(true);
+
+    fireEvent.change(form.getByLabelText('Isi per kemasan'), { target: { value: '0' } });
+    expect(form.getByRole('alert').textContent).toBe('Isi per kemasan harus lebih dari 0.');
+    click(form.getByRole('button', { name: 'Batal' }));
+    expect(dialog.getAllByRole('button', { name: /^Ubah kemasan/ }).length).toBeGreaterThan(0);
+    expect(dialog.queryByText('10 karton')).toBeNull();
   });
 
-  it('cancels a new packaging row without keeping it', async () => {
-    const dialog = renderDialog({
-      inventory: {
-        api: inventoryApi([savedProfile({ catalogVariantId: null })]),
-        canConfigure: true,
-      },
-    });
-    await openStockTab(dialog);
-    await dialog.findByText('12 pack');
-    act(() => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Tambah kemasan' }));
-    });
-    act(() => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Batal ubah kemasan' }));
-    });
-    expect(dialog.queryByLabelText('Nama satuan')).toBeNull();
-    expect(dialog.getAllByRole('button', { name: 'Ubah kemasan' })).toHaveLength(2);
+  it('refuses a conversion that would loop back on itself', async () => {
+    const dialog = await openPackaging();
+    click(dialog.getAllByRole('button', { name: 'Ubah kemasan pack' })[0]!);
+    const form = within(await screen.findByRole('dialog', { name: 'Ubah kemasan' }));
+    click(form.getByLabelText('Satuan isi'));
+    click(await screen.findByRole('option', { name: 'karton' }));
+    expect(form.getByRole('alert').textContent).toContain('konversi tidak berputar');
+    expect(form.getByRole('button', { name: 'Simpan perubahan' }).hasAttribute('disabled')).toBe(
+      true,
+    );
+  });
+
+  it('keeps packaging that others count from, and deletes the rest after confirming', async () => {
+    const dialog = await openPackaging();
+    click(dialog.getAllByRole('button', { name: 'Hapus kemasan pack' })[0]!);
+    let confirm = within(await screen.findByRole('dialog', { name: 'Hapus kemasan pack?' }));
+    expect(confirm.getByText(/karton dihitung dari pack/)).toBeTruthy();
+    click(confirm.getByRole('button', { name: 'Mengerti' }));
+    expect(dialog.getAllByRole('button', { name: 'Hapus kemasan pack' }).length).toBeGreaterThan(0);
+
+    click(dialog.getAllByRole('button', { name: 'Hapus kemasan karton' })[0]!);
+    confirm = within(await screen.findByRole('dialog', { name: 'Hapus kemasan karton?' }));
+    click(confirm.getByRole('button', { name: 'Hapus kemasan' }));
+    await waitFor(() =>
+      expect(dialog.queryByRole('button', { name: 'Hapus kemasan karton' })).toBeNull(),
+    );
   });
 });

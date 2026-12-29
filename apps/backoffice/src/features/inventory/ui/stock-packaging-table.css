@@ -1,0 +1,39 @@
+/* Plain classes: Tailwind responsive variants lose to the Design System stylesheet here. */
+.stock-packaging-head {
+  display: none;
+}
+
+.stock-packaging-wide,
+.stock-packaging-optional,
+.stock-summary-wide {
+  display: none;
+}
+
+.stock-packaging-narrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .stock-packaging-optional,
+  .stock-summary-wide {
+    display: inline;
+  }
+
+  .stock-summary-narrow {
+    display: none;
+  }
+
+  .stock-packaging-head,
+  .stock-packaging-wide {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 1fr 0.9fr 5rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .stock-packaging-narrow {
+    display: none;
+  }
+}

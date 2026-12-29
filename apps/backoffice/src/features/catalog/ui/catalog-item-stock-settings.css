@@ -1,0 +1,14 @@
+/* Plain classes: Tailwind responsive variants lose to the Design System stylesheet here. */
+.stock-summary-table {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .stock-summary-table {
+    display: block;
+  }
+
+  .stock-summary-cards {
+    display: none;
+  }
+}

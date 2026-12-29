@@ -110,12 +110,15 @@ function renderDialog(
     canSellProducts?: boolean;
     canManageProducts?: boolean;
     canSellServices?: boolean;
+    createRetry?: boolean;
   } = {},
 ) {
   const api = mocks as unknown as CatalogApi;
   const onClose = vi.fn();
   render(
-    <DeploymentBootstrapProvider config={bootstrap}>
+    <DeploymentBootstrapProvider
+      config={{ ...bootstrap, catalogCreateRetry: loyalty.createRetry === true }}
+    >
       <BackofficeLocalizationProvider>
         <QueryClientProvider client={new QueryClient()}>
           <DToastProvider>
@@ -373,6 +376,28 @@ describe('CatalogItemDialog variant pricing', () => {
     expect(api.changeVariantPrices).toHaveBeenCalledWith(
       expect.objectContaining({ amount: '18000', catalogVariantIds: ['v-1'] }),
     );
+  });
+
+  it('retries a new variant of an existing item under its key without saving the item twice', async () => {
+    const api = fakeApi();
+    api.createVariant.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { dialog, onClose } = renderDialog(api, existingItem, { createRetry: true });
+    const scope = () => within(dialog());
+    await openPricingTab(scope());
+    await scope().findByText('Varian wajib belum ditambahkan.');
+    await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Tambah varian' })));
+    await type(scope().getByLabelText('Nama varian 1'), 'Large');
+    await type(scope().getByLabelText('Harga Large'), '18000');
+    await act(async () => fireEvent.click(scope().getByRole('button', { name: 'Simpan' })));
+    await act(async () =>
+      fireEvent.click(scope().getByRole('button', { name: 'Coba simpan lagi' })),
+    );
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(api.updateItem).toHaveBeenCalledTimes(1);
+    expect(api.createVariant).toHaveBeenCalledTimes(2);
+    expect(api.createVariant.mock.calls[1]).toEqual(api.createVariant.mock.calls[0]);
+    expect(api.changeVariantPrices).toHaveBeenCalledTimes(1);
   });
 
   it('adds the first parent price to an existing item before saving the item, without touching variants', async () => {

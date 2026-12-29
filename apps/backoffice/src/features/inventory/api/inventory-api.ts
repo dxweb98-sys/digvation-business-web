@@ -127,12 +127,16 @@ export class InventoryApi {
     return this.client.get<StockProfile>(`/api/v1/inventory/stock-profiles/${id}`);
   }
 
-  /** Every profile of one Catalog item: the item's own or one per variant. */
+  /** Every profile of one Catalog item: the item's own or one per variant, over all pages. */
   async listItemProfiles(catalogItemId: string) {
-    const page = await this.client.get<Page<StockProfile>>(
-      `/api/v1/inventory/stock-profiles?${buildQueryString({ catalogItemId, limit: 100, offset: 0 })}`,
-    );
-    return page.items;
+    const items: StockProfile[] = [];
+    for (;;) {
+      const page = await this.client.get<Page<StockProfile>>(
+        `/api/v1/inventory/stock-profiles?${buildQueryString({ catalogItemId, limit: 100, offset: items.length })}`,
+      );
+      items.push(...page.items);
+      if (page.items.length < 100) return items;
+    }
   }
 
   createProfile(input: {

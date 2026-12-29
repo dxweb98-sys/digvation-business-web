@@ -471,6 +471,23 @@ export const catalogEditorCopy: Record<string, { id: string; en: string }> = {
     id: 'Item tersimpan, tetapi harga, gambar, atau pengaturan terkait belum selesai diperbarui.',
     en: 'Item saved, but its price, image, or related settings were not fully updated.',
   },
+  'Saving was stopped': { id: 'Penyimpanan dihentikan', en: 'Saving was stopped' },
+  'Try saving again. The same request is sent, so nothing is added twice.': {
+    id: 'Coba simpan lagi. Permintaan yang sama dikirim ulang, jadi tidak ada data ganda.',
+    en: 'Try saving again. The same request is sent, so nothing is added twice.',
+  },
+  'Check the Catalog list before adding this item again.': {
+    id: 'Periksa daftar Katalog sebelum menambahkan item ini lagi.',
+    en: 'Check the Catalog list before adding this item again.',
+  },
+  'Close before saving finishes?': {
+    id: 'Tutup sebelum penyimpanan selesai?',
+    en: 'Close before saving finishes?',
+  },
+  'You do not have permission to save this item. Ask the owner to check your role.': {
+    id: 'Anda tidak punya izin menyimpan item ini. Minta pemilik memeriksa peran Anda.',
+    en: 'You do not have permission to save this item. Ask the owner to check your role.',
+  },
   'The item could not be saved.': {
     id: 'Item tidak dapat disimpan.',
     en: 'The item could not be saved.',
