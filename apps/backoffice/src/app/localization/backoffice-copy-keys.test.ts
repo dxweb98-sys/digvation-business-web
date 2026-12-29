@@ -53,7 +53,13 @@ function dictionariesFor(path: string, source: string): Dictionary[] {
   if (!scope) return [backofficeCopy];
   // A file in a feature folder that only uses the base hook never reads the feature dictionary.
   const usesBaseOnly = /\buseBackofficeLocalization\b/.test(source) && !source.includes(scope.hook);
-  return usesBaseOnly ? [backofficeCopy] : [scope.dictionary, backofficeCopy];
+  // A file can also read another feature's dictionary by using that feature's hook.
+  const borrowed = featureScopes
+    .filter((other) => other !== scope && source.includes(other.hook))
+    .map((other) => other.dictionary);
+  return usesBaseOnly
+    ? [...borrowed, backofficeCopy]
+    : [scope.dictionary, ...borrowed, backofficeCopy];
 }
 
 function missingCopyKeys() {
