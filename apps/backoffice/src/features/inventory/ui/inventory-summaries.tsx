@@ -30,10 +30,13 @@ export function HistorySummaryCards({
   const others = summary.documents - summary.receipts;
   const differences = summary.adjustments + summary.counts;
   const adjustment = summary.adjustmentValue ?? '0';
+  const received = money(summary.receiptValue ?? '0');
+  const receivedCompact = compactMoney(summary.receiptValue ?? '0', money, locale);
   return (
     <SummaryCards columns={4}>
       <SummaryKpi
-        icon={<PackageCheck className="size-5" />}
+        emphasis
+        icon={<PackageCheck aria-hidden="true" />}
         tone="brand"
         label={copy('Documents · {days} days', { days: String(summary.days) })}
         value={String(summary.documents)}
@@ -43,42 +46,40 @@ export function HistorySummaryCards({
         })}
       />
       <SummaryKpi
-        icon={<TrendingDown className="size-5" />}
+        icon={<TrendingDown aria-hidden="true" />}
         tone="warning"
-        label={copy('Waiting for price')}
+        label={copy('Not posted yet')}
         value={String(summary.waitingForPrice)}
-        note={summary.waitingForPrice ? copy('Price not filled in') : undefined}
-        noteTone="warning"
+        note={copy('Price or confirmation')}
       />
       {canReadCost ? (
         <>
           <SummaryKpi
-            icon={<PackageX className="size-5" />}
+            icon={<PackageX aria-hidden="true" />}
             tone="danger"
             label={copy('Adjustment value')}
             value={compactMoney(adjustment, money, locale)}
             note={copy('From {count} documents', { count: String(summary.adjustments) })}
-            noteTone={adjustment.startsWith('-') ? 'danger' : undefined}
           />
           <SummaryKpi
-            icon={<Wallet className="size-5" />}
+            icon={<Wallet aria-hidden="true" />}
             tone="success"
             label={copy('Goods received value')}
-            value={compactMoney(summary.receiptValue ?? '0', money, locale)}
-            note={copy('Completed documents')}
+            value={receivedCompact}
+            note={received === receivedCompact ? undefined : received}
           />
         </>
       ) : (
         <>
           <SummaryKpi
-            icon={<PackageX className="size-5" />}
+            icon={<PackageX aria-hidden="true" />}
             tone="danger"
             label={copy('Stock differences')}
             value={String(differences)}
             note={copy('Counts and adjustments')}
           />
           <SummaryKpi
-            icon={<Wallet className="size-5" />}
+            icon={<Wallet aria-hidden="true" />}
             tone="success"
             label={copy('Goods received')}
             value={String(summary.receipts)}
@@ -106,23 +107,23 @@ export function CountSummaryCards({
   return (
     <SummaryCards columns={3}>
       <SummaryKpi
-        icon={<PackageCheck className="size-5" />}
+        emphasis
+        icon={<PackageCheck aria-hidden="true" />}
         tone="brand"
         label={copy('In progress')}
         value={String(summary.inProgress)}
         note={copy('Counting and reviewing')}
       />
       <SummaryKpi
-        icon={<TrendingDown className="size-5" />}
+        icon={<TrendingDown aria-hidden="true" />}
         tone="warning"
         label={copy('Needs review')}
         value={String(summary.reviewing)}
         note={summary.reviewing ? copy('Differences not posted yet') : undefined}
-        noteTone="warning"
       />
       {canReadCost && last && last.varianceValue != null ? (
         <SummaryKpi
-          icon={<PackageX className="size-5" />}
+          icon={<PackageX aria-hidden="true" />}
           tone="danger"
           label={copy('Last count difference')}
           value={compactMoney(last.varianceValue, money, locale)}
@@ -130,11 +131,10 @@ export function CountSummaryCards({
             number: last.number,
             count: String(last.differingLines),
           })}
-          noteTone={last.varianceValue.startsWith('-') ? 'danger' : undefined}
         />
       ) : (
         <SummaryKpi
-          icon={<Wallet className="size-5" />}
+          icon={<Wallet aria-hidden="true" />}
           tone="success"
           label={copy('Last posted')}
           value={last?.postedAt ? formatDateOnly(last.postedAt.slice(0, 10)) : '—'}
@@ -159,31 +159,31 @@ export function PurchaseOrderSummaryCards({
   return (
     <SummaryCards columns={4}>
       <SummaryKpi
-        icon={<PackageCheck className="size-5" />}
+        emphasis
+        icon={<PackageCheck aria-hidden="true" />}
         tone="brand"
         label={copy('Draft')}
         value={String(summary.draft)}
         note={copy('Not sent to supplier')}
       />
       <SummaryKpi
-        icon={<TrendingDown className="size-5" />}
+        icon={<TrendingDown aria-hidden="true" />}
         tone="warning"
         label={copy('Waiting for goods')}
         value={String(summary.waiting)}
         note={summary.partiallyReceived ? copy('Not complete yet') : undefined}
-        noteTone="warning"
       />
       {canReadCost ? (
         <>
           <SummaryKpi
-            icon={<PackageX className="size-5" />}
+            icon={<PackageX aria-hidden="true" />}
             tone="danger"
             label={copy('Value still to arrive')}
             value={compactMoney(summary.outstandingValue ?? '0', money, locale)}
             note={copy('Left from {count} orders', { count: String(summary.waiting) })}
           />
           <SummaryKpi
-            icon={<Wallet className="size-5" />}
+            icon={<Wallet aria-hidden="true" />}
             tone="success"
             label={copy('Received this month')}
             value={
@@ -197,14 +197,14 @@ export function PurchaseOrderSummaryCards({
       ) : (
         <>
           <SummaryKpi
-            icon={<PackageX className="size-5" />}
+            icon={<PackageX aria-hidden="true" />}
             tone="danger"
             label={copy('Partly received')}
             value={String(summary.partiallyReceived)}
             note={copy('Waiting for the rest')}
           />
           <SummaryKpi
-            icon={<Wallet className="size-5" />}
+            icon={<Wallet aria-hidden="true" />}
             tone="success"
             label={copy('Received this month')}
             value={String(summary.receivedThisMonth)}

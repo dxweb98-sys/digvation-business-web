@@ -1,4 +1,7 @@
+import { DStatCard } from '@digvation/ui';
 import { type ReactNode } from 'react';
+
+import './stock-overview.css';
 
 const COMPACT_UNITS: Record<string, [number, string][]> = {
   id: [
@@ -27,63 +30,40 @@ export function compactMoney(amount: string, money: (amount: string) => string, 
   return `${value < 0 ? '-' : ''}${symbol} ${figure.replace('-', '')}${locale === 'id' ? ' ' : ''}${unit[1]}`;
 }
 
-const KPI_TONE = {
-  brand: 'bg-[var(--color-brand)]/10 text-[var(--color-brand)]',
-  warning: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
-  danger: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
-  success: 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
-} as const;
-
-/** A summary card above an Inventory list: icon tile, label, the figure, and a short note. */
+/** A summary card above an Inventory list, the same card as on Stok. */
 export function SummaryKpi({
   icon,
   tone,
   label,
   value,
   note,
-  noteTone,
+  emphasis,
 }: {
   icon: ReactNode;
-  tone: keyof typeof KPI_TONE;
+  tone: 'brand' | 'warning' | 'danger' | 'success';
   label: string;
   value: string;
   note?: string | undefined;
-  noteTone?: 'warning' | 'danger' | undefined;
+  emphasis?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-      <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${KPI_TONE[tone]}`}
-      >
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-[var(--color-text)]">{label}</p>
-        <p className="mt-1 truncate text-3xl font-semibold tabular-nums">{value}</p>
-        {note ? (
-          <p
-            className={
-              noteTone
-                ? `mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${KPI_TONE[noteTone]}`
-                : 'mt-2 text-xs text-[var(--color-text-muted)]'
-            }
-          >
-            {note}
-          </p>
-        ) : null}
-      </div>
-    </div>
+    <DStatCard
+      tone={emphasis ? 'emphasis' : 'default'}
+      {...(!emphasis && { accent: tone })}
+      icon={icon}
+      label={label}
+      value={value}
+      {...(note && { note })}
+    />
   );
 }
 
-/** Cards above a list: a swipeable row on a phone, a grid from tablet up. */
+/** Cards above a list, laid out like the Stok cards: two per row, one row from desktop up. */
 export function SummaryCards({ columns, children }: { columns: 2 | 3 | 4; children: ReactNode }) {
-  const grid = { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' }[columns];
-  return (
-    <div
-      className={`[display:flex] snap-x gap-4 overflow-x-auto pb-1 sm:[display:grid] grid-cols-2 sm:overflow-visible sm:pb-0 ${grid} [&>*]:min-w-[250px] [&>*]:snap-start sm:[&>*]:min-w-0`}
-    >
-      {children}
-    </div>
-  );
+  const grid = {
+    2: 'xl:grid-cols-2',
+    3: 'xl:grid-cols-3 max-xl:[&>*:last-child]:col-span-2',
+    4: 'xl:grid-cols-4',
+  }[columns];
+  return <div className={`stock-overview-summary grid grid-cols-2 ${grid}`}>{children}</div>;
 }
