@@ -1,0 +1,38 @@
+/* The item count sits at the left of the table header, the add button at the right.
+   The shared table has no slot for a title, so its empty search column gives way. */
+.adjustment-items div:has(+ div > [data-adjustment-header]) {
+  display: none;
+}
+
+.adjustment-items div:has(> [data-adjustment-header]) {
+  flex: 1;
+}
+
+/* The item check follows its board at each width: desktop, tablet, phone. */
+.adjustment-check-desktop,
+.adjustment-check-phone {
+  display: none;
+}
+.adjustment-check-tablet {
+  display: flex;
+}
+@media (min-width: 1024px) {
+  .adjustment-check-desktop {
+    display: flex;
+  }
+  .adjustment-check-tablet {
+    display: none;
+  }
+  /* The whole header bar goes: the desktop intro sits above the card. */
+  .adjustment-check-table div:has(> div > div > .adjustment-check-tablet) {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .adjustment-check-table {
+    display: none;
+  }
+  .adjustment-check-phone {
+    display: block;
+  }
+}

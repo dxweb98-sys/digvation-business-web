@@ -35,6 +35,10 @@ export const REASON_LABEL: Record<string, string> = {
   LOST: 'Lost',
   INTERNAL_USE: 'Internal use',
   CORRECTION: 'Correction',
+  FOUND_AGAIN: 'Found again',
+  RETURN: 'Returned goods',
+  // A movement only says that the business's own reason was used; the document names it.
+  TENANT_REASON: 'Business reason',
 };
 
 export const TRACKING_LABEL = {
@@ -50,6 +54,7 @@ const STATUS_META: Record<string, { label: string; variant: BadgeVariant }> = {
   SAVED: { label: 'Saved', variant: 'success' },
   CANCELLED: { label: 'Cancelled', variant: 'danger' },
   WAITING_FOR_PRICE: { label: 'Waiting for price', variant: 'warning' },
+  READY: { label: 'Ready to confirm', variant: 'info' },
 };
 
 export function docStatusLabel(value: string) {

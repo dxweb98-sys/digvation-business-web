@@ -8,6 +8,7 @@ import { multiplyDecimal } from './unit-chain';
 /** The editable lines of an order, in the unit and price it was ordered with. */
 export function draftLinesOf(order: PurchaseOrder, key: () => string): LineDraft[] {
   return order.lines.map((line) => ({
+    confirmed: isPositiveStockDecimal(line.unitPrice ?? ''),
     key: key(),
     catalogItemId: line.catalogItemId,
     stockProfileId: line.stockProfileId,
@@ -34,6 +35,15 @@ export function orderTotal(lines: readonly Pick<LineDraft, 'quantity' | 'price'>
         : total,
     0n,
   );
+  return decimalText(sum);
+}
+
+export function adjustedQuantity(current: string, amount: string, direction: 'IN' | 'OUT') {
+  const next = scaledUnits(current) + (direction === 'IN' ? 1n : -1n) * scaledUnits(amount);
+  return next < 0n ? null : decimalText(next);
+}
+
+function decimalText(sum: bigint) {
   const digits = sum.toString().padStart(SCALE + 1, '0');
   const whole = digits.slice(0, -SCALE);
   const fraction = digits.slice(-SCALE).replace(/0+$/, '');

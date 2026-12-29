@@ -14,7 +14,8 @@ export type StockState = 'IN_STOCK' | 'LOW' | 'OUT';
 export type StockDocumentType = 'OPENING_BALANCE' | 'RECEIPT' | 'ADJUSTMENT';
 export type StockDocumentStatus = 'WAITING_FOR_PRICE' | 'POSTED';
 export type StockAdjustmentDirection = 'IN' | 'OUT';
-export type StockAdjustmentReason = 'DAMAGED' | 'LOST' | 'INTERNAL_USE' | 'CORRECTION';
+export type StockAdjustmentReason =
+  'DAMAGED' | 'LOST' | 'INTERNAL_USE' | 'CORRECTION' | 'FOUND_AGAIN' | 'RETURN';
 export type StockCountStatus = 'DRAFT' | 'COUNTING' | 'POSTED' | 'CANCELLED';
 /** The opening balance of an item at a location (decision 22). */
 export type OpeningBalanceStatus = 'NONE' | 'WAITING_FOR_PRICE' | 'POSTED';
@@ -53,6 +54,8 @@ export interface StockRow extends StockItemView {
   sellingLocationId: string;
   /** Base unit, decimal string. */
   quantity: string;
+  /** False while the item has no cost price, so an adjustment of it has to wait. */
+  hasValuation?: boolean;
   minimumStock: string | null;
   state: StockState;
   /** An opening balance (posted or waiting for price) exists at this location. */
@@ -115,6 +118,50 @@ export interface StockDocumentLine extends StockItemView {
   unitPrice?: string | null;
   unitCost?: string | null;
   value?: string | null;
+  /** Adjustment lines only. Stock facts are in the base unit, projected while the document waits. */
+  direction?: StockAdjustmentDirection;
+  reason?: { code: StockAdjustmentReason | null; id: string | null; name: string | null };
+  hasValuation?: boolean;
+  stockBefore?: string;
+  stockAfter?: string;
+}
+
+/** A waiting adjustment: READY once every added item has a cost. Null or absent once posted. */
+export type AdjustmentConfirmationState = 'AWAITING_COST' | 'READY';
+
+export interface AdjustmentReview {
+  documentId: string;
+  version: number;
+  reviewToken: string;
+  confirmationState: AdjustmentConfirmationState;
+  lines: AdjustmentReviewLine[];
+}
+
+export interface AdjustmentReviewLine {
+  lineId: string;
+  stockProfileId: string;
+  currentQuantity: string;
+  signedQuantity: string;
+  projectedQuantity: string;
+  hasValuation: boolean;
+  blockers: ('VALUATION_MISSING' | 'INSUFFICIENT_STOCK' | 'NOT_TRACKED')[];
+  requiresAcknowledgment: boolean;
+  openingBalance: {
+    status: 'POSTED' | 'WAITING_FOR_PRICE';
+    documentNumber: string;
+    postedAt: string | null;
+    quantity: string;
+  } | null;
+  stockCounts: {
+    countId: string;
+    countNumber: string;
+    postedAt: string;
+    countedAt: string;
+    countedQuantity: string;
+    varianceQuantity: string;
+    /** PERIODIC_CONSUMPTION: the shortfall is usage, not a variance. */
+    movementType?: StockMovementType | null;
+  }[];
 }
 
 export interface StockDocument {
@@ -141,7 +188,26 @@ export interface StockDocument {
   version: number;
   lineCount: number;
   value?: string | null;
+  confirmationState?: AdjustmentConfirmationState | null;
   lines?: StockDocumentLine[];
+}
+
+export interface AdjustmentReasonRecord {
+  id: string;
+  direction: StockAdjustmentDirection;
+  name: string;
+  active: boolean;
+  version: number;
+}
+
+export interface AdjustmentLineInput {
+  stockProfileId: string;
+  quantity: string;
+  unitId?: string;
+  standardUnit?: string;
+  direction: StockAdjustmentDirection;
+  reason?: StockAdjustmentReason;
+  reasonId?: string;
 }
 
 export interface StockCountLine extends StockItemView {
@@ -209,6 +275,7 @@ export interface StockHistoryEntry {
   recordedBy: ActorView;
   value?: string | null;
   usedValue?: string | null;
+  confirmationState?: AdjustmentConfirmationState | null;
 }
 
 /** Cards above Riwayat; the values come only with the cost permission. */
@@ -322,15 +389,62 @@ export class StockLedgerApi {
     return this.client.post<StockDocument>(`${BASE}/stock-documents/${kind}`, input);
   }
 
-  createAdjustment(input: {
-    sellingLocationId: string;
-    documentDate?: string;
-    direction: StockAdjustmentDirection;
-    reason: StockAdjustmentReason;
-    note?: string;
-    lines: DocumentLineInput[];
-  }) {
-    return this.client.post<StockDocument>(`${BASE}/stock-documents/adjustments`, input);
+  /** The key makes a retry of the same request return the first document, not a second one. */
+  createAdjustment(
+    input: {
+      sellingLocationId: string;
+      documentDate?: string;
+      note?: string;
+      lines: AdjustmentLineInput[];
+    },
+    idempotencyKey: string,
+  ) {
+    return this.client.post<StockDocument>(`${BASE}/stock-documents/adjustments`, input, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  /** Replaces the note and lines of a waiting adjustment; it never posts. */
+  updateAdjustment(
+    document: Pick<StockDocument, 'id' | 'version'>,
+    input: { note?: string; lines: AdjustmentLineInput[] },
+    idempotencyKey: string,
+  ) {
+    return this.client.put<StockDocument>(
+      `${BASE}/stock-documents/adjustments/${document.id}`,
+      { expectedVersion: document.version, ...input },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  reviewAdjustment(id: string) {
+    return this.client.get<AdjustmentReview>(`${BASE}/stock-documents/adjustments/${id}/review`);
+  }
+
+  postAdjustment(
+    review: Pick<AdjustmentReview, 'documentId' | 'version' | 'reviewToken'>,
+    acknowledgedLineIds: string[],
+  ) {
+    return this.client.post<StockDocument>(
+      `${BASE}/stock-documents/adjustments/${review.documentId}/post`,
+      { expectedVersion: review.version, reviewToken: review.reviewToken, acknowledgedLineIds },
+    );
+  }
+
+  deleteAdjustment(document: Pick<StockDocument, 'id' | 'version'>) {
+    return this.client.delete<void>(
+      `${BASE}/stock-documents/adjustments/${document.id}?${buildQueryString({ expectedVersion: document.version })}`,
+    );
+  }
+
+  listAdjustmentReasons(direction: StockAdjustmentDirection) {
+    return this.client.get<AdjustmentReasonRecord[]>(
+      `${BASE}/adjustment-reasons?${buildQueryString({ direction })}`,
+    );
+  }
+
+  createAdjustmentReason(input: { direction: StockAdjustmentDirection; name: string }) {
+    return this.client.post<AdjustmentReasonRecord>(`${BASE}/adjustment-reasons`, input);
   }
 
   savePrices(

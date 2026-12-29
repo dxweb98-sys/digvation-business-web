@@ -9,6 +9,7 @@ import type {
   StockHistoryEntry,
   StockHistoryType,
 } from '../api/stock-ledger-api';
+import { AdjustmentDocumentDialog } from './adjustment-document-dialog';
 import { PrintListButton } from './print-list-button';
 import { printList } from './print-page';
 import { documentKeys, StockDocumentDialog } from './stock-document-dialogs';
@@ -18,12 +19,17 @@ import { StockShell } from './stock-shell';
 import { DOCUMENT_LABEL, DocStatus, docStatusLabel, Stacked, useStockScreen } from './stock-ui';
 
 /** Riwayat status: a posted document and a finished stock count both read Selesai. */
-export function historyStatus(entry: Pick<StockHistoryEntry, 'kind' | 'status'>) {
+export function historyStatus(
+  entry: Pick<StockHistoryEntry, 'kind' | 'status' | 'confirmationState'>,
+) {
   if (entry.kind === 'COUNT') return 'SAVED';
-  return entry.status === 'POSTED' ? 'SAVED' : entry.status;
+  if (entry.status === 'POSTED') return 'SAVED';
+  return entry.confirmationState === 'READY' ? 'READY' : entry.status;
 }
 
-function historyStatusLabel(entry: Pick<StockHistoryEntry, 'kind' | 'status'>) {
+function historyStatusLabel(
+  entry: Pick<StockHistoryEntry, 'kind' | 'status' | 'confirmationState'>,
+) {
   return docStatusLabel(historyStatus(entry));
 }
 
@@ -40,6 +46,7 @@ function StockHistory() {
   const { copy, ledger, can, canReadCost, money, locationId, formatDateOnly, formatDateWithTime } =
     useStockScreen();
   const [countId, setCountId] = useState<string | null>(null);
+  const [adjustmentId, setAdjustmentId] = useState<string | null>(null);
   const pagination = usePaginationState({ initialPageSize: 20 });
   const [type, setType] = useState<StockHistoryType | null>(null);
   const [status, setStatus] = useState<StockDocumentStatus | null>(null);
@@ -72,6 +79,15 @@ function StockHistory() {
       pagination.resetPage();
       set(value);
     };
+  /** An adjustment value is a change, so a gain carries its sign. */
+  const gain = (entry: StockHistoryEntry) => entry.type === 'ADJUSTMENT' && Number(entry.value) > 0;
+  const valueText = (entry: StockHistoryEntry) => `${gain(entry) ? '+' : ''}${money(entry.value!)}`;
+  const valueTone = (entry: StockHistoryEntry) =>
+    String(entry.value).startsWith('-')
+      ? 'text-[var(--color-danger)]'
+      : gain(entry)
+        ? 'text-[var(--color-success)]'
+        : '';
   /** The document date, with the time it was recorded when Runtime sends it. */
   const documentStamp = (entry: StockHistoryEntry) =>
     entry.recordedAt
@@ -107,9 +123,7 @@ function StockHistory() {
     {
       key: 'by',
       label: copy('Recorded by'),
-      render: (entry) => (
-        <span className="whitespace-nowrap">{entry.recordedBy.display ?? '—'}</span>
-      ),
+      render: (entry) => <span className="whitespace-nowrap">{entry.recordedBy.display}</span>,
     },
     ...(canReadCost
       ? [
@@ -119,13 +133,9 @@ function StockHistory() {
             align: 'right' as const,
             render: (entry: StockHistoryEntry) =>
               entry.value ? (
-                <span
-                  className={`whitespace-nowrap ${String(entry.value).startsWith('-') ? 'text-[var(--color-danger)]' : ''}`}
-                >
-                  {money(entry.value)}
-                </span>
+                <span className={`whitespace-nowrap ${valueTone(entry)}`}>{valueText(entry)}</span>
               ) : (
-                '—'
+                <span className="whitespace-nowrap">{money('0')}</span>
               ),
           },
         ]
@@ -179,8 +189,8 @@ function StockHistory() {
                     `${entry.number} · ${documentStamp(entry)}`,
                     typeLabel(entry),
                     entry.firstItemName ?? String(entry.lineCount),
-                    entry.recordedBy.display ?? '—',
-                    ...(canReadCost ? [entry.value ? money(entry.value) : '—'] : []),
+                    entry.recordedBy.display ?? '',
+                    ...(canReadCost ? [entry.value ? valueText(entry) : money('0')] : []),
                     copy(historyStatusLabel(entry)),
                   ]),
                 )
@@ -222,7 +232,10 @@ function StockHistory() {
               icon: <Pencil aria-hidden="true" className="size-4" />,
               onClick: (entry) => setOpen({ id: entry.id, mode: 'complete' }),
               show: (entry) =>
-                canComplete && entry.kind === 'DOCUMENT' && entry.status === 'WAITING_FOR_PRICE',
+                canComplete &&
+                entry.kind === 'DOCUMENT' &&
+                entry.type !== 'ADJUSTMENT' &&
+                entry.status === 'WAITING_FOR_PRICE',
             },
             {
               label: copy('View document'),
@@ -230,7 +243,9 @@ function StockHistory() {
               onClick: (entry) =>
                 entry.kind === 'COUNT'
                   ? setCountId(entry.id)
-                  : setOpen({ id: entry.id, mode: 'view' }),
+                  : entry.type === 'ADJUSTMENT'
+                    ? setAdjustmentId(entry.id)
+                    : setOpen({ id: entry.id, mode: 'view' }),
             },
           ]}
           pagination={{
@@ -254,6 +269,13 @@ function StockHistory() {
           canComplete && open ? () => setOpen({ id: open.id, mode: 'complete' }) : undefined
         }
       />
+      {adjustmentId ? (
+        <AdjustmentDocumentDialog
+          key={adjustmentId}
+          documentId={adjustmentId}
+          onClose={() => setAdjustmentId(null)}
+        />
+      ) : null}
       <StockCountDialog countId={countId} onClose={() => setCountId(null)} />
     </div>
   );

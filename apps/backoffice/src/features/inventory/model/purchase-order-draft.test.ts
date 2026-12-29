@@ -45,6 +45,7 @@ describe('Purchase order draft', () => {
       } as unknown as PurchaseOrder,
       () => `k${++n}`,
     );
+    expect(lines.map((line) => line.confirmed)).toEqual([true, false]);
     expect(lines.map(({ stockProfileId, unit, price }) => [stockProfileId, unit, price])).toEqual([
       ['p1', 'unit:u1', '98000'],
       ['p2', 'std:kg', ''],

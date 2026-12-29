@@ -1,4 +1,5 @@
 import {
+  DInput,
   DButton,
   DConfirmDialog,
   DCurrencyInput,
@@ -6,10 +7,6 @@ import {
   DDialog,
   DInfoNote,
   DSelect,
-  DTabs,
-  DTabsList,
-  DTabsTrigger,
-  DTextarea,
   useToast,
 } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,21 +19,20 @@ import {
   RecordDialogTitle,
   RecordInfoTile,
 } from '../../../shared/ui/record-dialog';
-import type { StockAdjustmentReason, StockDocument, StockRow } from '../api/stock-ledger-api';
+import type { StockDocument, StockRow } from '../api/stock-ledger-api';
 import { inventoryFailure } from '../model/inventory-errors';
-import { costPerBaseUnitPreview, inInLineUnitText } from '../model/stock-quantity';
+import { costPerBaseUnitPreview } from '../model/stock-quantity';
 import { isPositiveStockDecimal } from '../model/stock-units';
 import {
-  DocumentLines,
   emptyLine,
   lineInputs,
   linesComplete,
-  unitOptionOf,
-  useLineProfiles,
+  useLineProfileState,
   type LineDraft,
 } from './document-lines';
 import { OrderLinesTable } from './order-lines-table';
 import { escapeHtml, printPage, printTable } from './print-page';
+import { StockLines } from './stock-lines';
 import { stockKeys } from './stock-page';
 import { SupplierPicker } from './supplier-picker';
 import { DOCUMENT_LABEL, DocStatus, Stacked, useStockScreen } from './stock-ui';
@@ -62,12 +58,14 @@ function useDocumentSaved() {
 }
 
 function LocationAndDate({
+  showHint = true,
   location,
   date,
   dateLabel,
   onLocation,
   onDate,
 }: {
+  showHint?: boolean;
   location: string;
   date: string;
   dateLabel: string;
@@ -77,19 +75,29 @@ function LocationAndDate({
   const { copy, locations, locationName, businessTimezone } = useStockScreen();
   return (
     <>
-      <DSelect
-        label={copy('Location')}
-        value={location}
-        options={locations.map((l) => ({ value: l.id, label: locationName(l.id) }))}
-        onValueChange={(value) => (value === null ? undefined : onLocation(String(value)))}
-      />
       <DDatePicker
         label={dateLabel}
+        clearable={false}
         value={date}
         maxDate={businessToday(businessTimezone)}
-        hint={copy('For the record only. Stock changes when the document is posted.')}
+        hint={
+          showHint
+            ? copy('For the record only. Stock changes when the document is posted.')
+            : undefined
+        }
         onChange={onDate}
       />
+      {locations.length === 1 ? (
+        <DInput label={copy('Location')} value={locationName(location)} readOnly />
+      ) : (
+        <DSelect
+          label={copy('Location')}
+          clearable={false}
+          value={location}
+          options={locations.map((l) => ({ value: l.id, label: locationName(l.id) }))}
+          onValueChange={(value) => (value === null ? undefined : onLocation(String(value)))}
+        />
+      )}
     </>
   );
 }
@@ -117,7 +125,8 @@ export function ReceiptDialog({
   const opening = kind === 'OPENING_BALANCE';
   const [location, setLocation] = useState(screen.locationId);
   const [date, setDate] = useState(() => businessToday(businessTimezone));
-  const [lines, setLines] = useState<LineDraft[]>(() => [
+  const [lines, setLines] = useState<LineDraft[]>([]);
+  const initialDraft = () =>
     initialRow
       ? {
           ...emptyLine(),
@@ -126,8 +135,7 @@ export function ReceiptDialog({
           quantity: initialQuantity ?? '',
           unit: `std:${initialRow.baseUnit}`,
         }
-      : emptyLine(),
-  ]);
+      : null;
   const [supplierId, setSupplierId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const stock = useQuery({
@@ -141,9 +149,29 @@ export function ReceiptDialog({
       (!initialRow || row.stockProfileId === initialRow.stockProfileId) &&
       (!opening || row.openingBalanceStatus === 'NONE'),
   );
-  const profiles = useLineProfiles(inventory, lines);
+  const [draft, setDraft] = useState<LineDraft | null>(initialDraft);
+  const { profiles, failed: profileFailed } = useLineProfileState(
+    inventory,
+    draft ? [...lines, draft] : lines,
+  );
+  const blocked =
+    saving ||
+    stock.isError ||
+    profileFailed ||
+    !!draft ||
+    !location ||
+    !date ||
+    !linesComplete(lines, canReadCost) ||
+    lines.some(
+      (l) =>
+        !profiles.has(l.stockProfileId!) ||
+        !items.some((r) => r.stockProfileId === l.stockProfileId),
+    );
 
+  const [saveError, setSaveError] = useState('');
   const save = async () => {
+    setSaveError('');
+    if (blocked) return;
     setSaving(true);
     try {
       const input = {
@@ -168,7 +196,7 @@ export function ReceiptDialog({
     } catch (error) {
       if (isSessionExpiredError(error)) return;
       const failure = inventoryFailure(error, copy, '');
-      showToast({ variant: failure.conflict ? 'warning' : 'danger', title: failure.message });
+      setSaveError(failure.message || copy('Could not save. Try again.'));
     } finally {
       setSaving(false);
     }
@@ -177,13 +205,16 @@ export function ReceiptDialog({
   return (
     <DDialog
       open={open}
+      closeOnEscape={!draft}
+      closeOnOverlay={!draft}
       onClose={onClose}
       size="xl"
+      className={opening ? 'w-full! max-w-[720px]!' : 'w-full! max-w-[640px]!'}
       title={<RecordDialogTitle title={copy(opening ? 'Opening balance' : 'Receive stock')} />}
       description={copy(
         opening
           ? 'Record the stock you had before using Inventory. Recorded once per item.'
-          : 'Record goods received from a supplier. Stock increases when you save.',
+          : 'Record goods received from a supplier. Stock increases when the document is posted.',
       )}
       footer={
         <RecordDialogFooter
@@ -191,55 +222,68 @@ export function ReceiptDialog({
           onClose={onClose}
           onSave={() => void save()}
           saving={saving}
-          disabled={
-            !linesComplete(lines, canReadCost) ||
-            (Boolean(initialRow) &&
-              !items.some((item) => item.stockProfileId === initialRow?.stockProfileId))
-          }
+          disabled={blocked}
           saveLabel={
             canReadCost
-              ? copy(opening ? 'Post opening balance' : 'Post receipt')
+              ? copy(opening ? 'Save opening balance' : 'Save receipt')
               : copy('Save as waiting for price')
           }
         />
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-3 sm:px-1">
         {opening && onImport ? (
           <DButton variant="outline" onClick={onImport}>
             {copy('Import')}
           </DButton>
         ) : null}
-        <div className="grid gap-4 sm:grid-cols-3">
-          {opening ? null : (
-            <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
-          )}
+        {opening ? null : (
+          <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
+        )}
+        <div className="grid items-start gap-4 sm:grid-cols-2">
           <LocationAndDate
+            showHint={false}
             location={location}
             date={date}
             dateLabel={copy(opening ? 'Balance date' : 'Received on')}
             onLocation={(id) => {
               setLocation(id);
-              if (!initialRow) setLines([emptyLine()]);
+              setLines([]);
             }}
             onDate={setDate}
           />
         </div>
-        <DocumentLines
+        {saveError && (
+          <p className="text-sm text-[var(--color-danger)]" role="alert">
+            {saveError}
+          </p>
+        )}
+        <StockLines
+          busy={saving}
+          draft={draft}
+          setDraft={setDraft}
+          loading={stock.isLoading}
+          failed={stock.isError || profileFailed}
           lines={lines}
           items={items}
           profiles={profiles}
           priced={canReadCost}
-          measured={!opening}
-          onChange={setLines}
+          opening={opening}
+          single={!!initialRow}
+          onChange={(next) => {
+            setSaveError('');
+            setLines(next);
+          }}
         />
-        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-          {copy(
-            opening
-              ? 'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.'
-              : 'Receipts are recorded manually and do not use a purchase order. Units can be chosen as agreed on the document.',
-          )}
-        </p>
+        {canReadCost || !opening ? (
+          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+            {copy(
+              opening
+                ? 'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.'
+                : 'Select Add item to record the quantity and packaging unit.',
+            )}
+          </p>
+        ) : null}
         {canReadCost ? null : (
           <DInfoNote variant="info">
             {copy(
@@ -253,157 +297,6 @@ export function ReceiptDialog({
 }
 
 /** Adjustment with a reason (D4); a shortfall is shown on the quantity of its line (decision 6). */
-export function AdjustmentDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const screen = useStockScreen();
-  const { copy, locale, ledger, inventory, businessTimezone } = screen;
-  const { showToast } = useToast();
-  const saved = useDocumentSaved();
-  const [location, setLocation] = useState(screen.locationId);
-  const [date, setDate] = useState(() => businessToday(businessTimezone));
-  const [direction, setDirection] = useState<'IN' | 'OUT'>('IN');
-  const [reason, setReason] = useState<StockAdjustmentReason | null>(null);
-  const [reasonMissing, setReasonMissing] = useState(false);
-  const [note, setNote] = useState('');
-  const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
-  const [saving, setSaving] = useState(false);
-  const stock = useQuery({
-    queryKey: stockKeys.list(location),
-    queryFn: () => ledger.listStock(location),
-    enabled: open && Boolean(location),
-  });
-  const profiles = useLineProfiles(inventory, lines);
-
-  const save = async () => {
-    if (!reason) {
-      setReasonMissing(true);
-      return;
-    }
-    setSaving(true);
-    try {
-      await ledger.createAdjustment({
-        sellingLocationId: location,
-        documentDate: date,
-        direction,
-        reason,
-        ...(note.trim() ? { note: note.trim() } : {}),
-        lines: lineInputs(lines, profiles, { priced: false, measured: false }),
-      });
-      saved();
-      showToast({ variant: 'success', title: copy('Adjustment posted.') });
-      onClose();
-    } catch (error) {
-      if (isSessionExpiredError(error)) return;
-      const failure = inventoryFailure(error, copy, '');
-      const details = failure.details;
-      if (failure.code === 'ADJUSTMENT_BELOW_ZERO' && details) {
-        setLines((current) =>
-          current.map((line) => {
-            if (line.stockProfileId !== details.stockProfileId) return line;
-            const { option, baseUnit } = unitOptionOf(line, profiles);
-            const amount = (value: unknown) =>
-              inInLineUnitText(String(value), option, baseUnit, locale);
-            return {
-              ...line,
-              error: copy('Not enough stock: {available} available, {requested} requested.', {
-                available: amount(details.available),
-                requested: amount(details.requested),
-              }),
-            };
-          }),
-        );
-        return;
-      }
-      showToast({ variant: failure.conflict ? 'warning' : 'danger', title: failure.message });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <DDialog
-      open={open}
-      onClose={onClose}
-      size="xl"
-      title={<RecordDialogTitle title={copy('Stock adjustment')} />}
-      description={copy('Add or remove stock without a price. The value follows the current cost.')}
-      footer={
-        <RecordDialogFooter
-          outlineCancel
-          onClose={onClose}
-          onSave={() => void save()}
-          saving={saving}
-          disabled={!linesComplete(lines, false)}
-          saveLabel={copy('Post adjustment')}
-        />
-      }
-    >
-      <div className="space-y-4">
-        <DTabs
-          defaultValue="IN"
-          value={direction}
-          onValueChange={(value) => setDirection(value as 'IN' | 'OUT')}
-        >
-          <DTabsList>
-            <DTabsTrigger value="IN">{copy('Add')}</DTabsTrigger>
-            <DTabsTrigger value="OUT">{copy('Reduce')}</DTabsTrigger>
-          </DTabsList>
-        </DTabs>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <DSelect
-            label={copy('Reason')}
-            value={reason}
-            searchable
-            error={reasonMissing && !reason ? copy('Choose a reason.') : undefined}
-            options={[
-              { value: 'DAMAGED', label: copy('Damaged') },
-              { value: 'LOST', label: copy('Lost') },
-              { value: 'INTERNAL_USE', label: copy('Internal use') },
-              { value: 'CORRECTION', label: copy('Correction') },
-            ]}
-            onValueChange={(value) =>
-              setReason(value === null ? null : (value as StockAdjustmentReason))
-            }
-          />
-          <LocationAndDate
-            location={location}
-            date={date}
-            dateLabel={copy('Date')}
-            onLocation={(id) => {
-              setLocation(id);
-              setLines([emptyLine()]);
-            }}
-            onDate={setDate}
-          />
-        </div>
-        <DocumentLines
-          lines={lines}
-          items={stock.data?.items ?? []}
-          profiles={profiles}
-          priced={false}
-          showStock
-          onChange={setLines}
-        />
-        <DTextarea
-          label={copy('Note')}
-          value={note}
-          maxLength={500}
-          onChange={setNote}
-          placeholder={copy('For example: Tube leaked when opened')}
-        />
-        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-          {copy(
-            'Added stock is valued at the current average cost, so the cost does not change. A reduction cannot take stock below zero.',
-          )}
-        </p>
-      </div>
-    </DDialog>
-  );
-}
-
-/**
- * Complete price (D6) of a document waiting for price, and the read-only view of any document.
- * Posting is enabled once every line has a price; "Delete draft" asks first.
- */
 export function StockDocumentDialog({
   documentId,
   mode,
@@ -509,6 +402,7 @@ export function StockDocumentDialog({
       <DDialog
         open={Boolean(documentId)}
         onClose={onClose}
+        closeOnEscape={!confirmDelete}
         size="xl"
         title={
           <RecordDialogTitle
@@ -674,7 +568,7 @@ export function StockDocumentDialog({
             {doc.status === 'WAITING_FOR_PRICE' && !complete ? (
               <p className="text-xs leading-5 text-[var(--color-text-muted)]">
                 {copy(
-                  'Stock has increased. Value and cost are calculated once the price is filled in.',
+                  'Stock increases only after the price is entered and the document is posted.',
                 )}
               </p>
             ) : null}
