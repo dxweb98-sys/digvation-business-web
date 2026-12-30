@@ -53,6 +53,8 @@ const nowLocalMinute = () => {
 export function CatalogItemDialog({
   item,
   initialTab = 'additional',
+  initialName,
+  requireTracking = false,
   pricingOnly = false,
   categories,
   currency,
@@ -77,6 +79,10 @@ export function CatalogItemDialog({
 }: {
   item: Item | null | undefined;
   initialTab?: 'additional' | 'pricing';
+  /** Name a new item starts with. */
+  initialName?: string | undefined;
+  /** A new Product must be tracked in stock, so the form that asked for it can select it. */
+  requireTracking?: boolean;
   pricingOnly?: boolean;
   categories: Category[];
   currency: string;
@@ -124,7 +130,7 @@ export function CatalogItemDialog({
     value: EditorTab;
   }>({
     identity: editorIdentity,
-    value: initialTab,
+    value: requireTracking ? 'stock' : initialTab,
   });
   const activeEditorTab =
     editorTabState.identity === editorIdentity ? editorTabState.value : initialTab;
@@ -134,13 +140,17 @@ export function CatalogItemDialog({
   const { copy, formatMoney } = useCatalogLocalization();
   const editor = useCatalogItemEditor(item);
 
+  const { setFormField } = editor.actions;
+  useEffect(() => {
+    if (fresh && initialName) setFormField('name', initialName);
+  }, [fresh, initialName, setFormField]);
+
   // Service-only clients start a new item as a Service; Products may still be
   // catalogued as components even when direct Product selling is not enabled.
   useEffect(() => {
-    if (fresh && !canManageProducts && canSellServices)
-      editor.actions.setFormField('type', 'SERVICE');
+    if (fresh && !canManageProducts && canSellServices) setFormField('type', 'SERVICE');
     if (fresh && !canSellProducts && editor.form.type === 'PRODUCT' && editor.form.directlySellable)
-      editor.actions.setFormField('directlySellable', false);
+      setFormField('directlySellable', false);
   }, [
     fresh,
     canSellProducts,
@@ -148,7 +158,7 @@ export function CatalogItemDialog({
     canSellServices,
     editor.form.type,
     editor.form.directlySellable,
-    editor.actions.setFormField,
+    setFormField,
   ]);
 
   const { name } = editor.form;
@@ -551,6 +561,15 @@ export function CatalogItemDialog({
               if (showComposition && compositionHasIssues) {
                 editor.actions.setShowIssues(true);
                 setActiveEditorTab('composition');
+                return;
+              }
+
+              if (requireTracking && !stock.dirty) {
+                setActiveEditorTab('stock');
+                showToast({
+                  variant: 'warning',
+                  title: inventoryCopy('Turn on stock tracking so this item can be selected.'),
+                });
                 return;
               }
 

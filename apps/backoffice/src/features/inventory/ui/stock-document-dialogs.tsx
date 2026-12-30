@@ -35,6 +35,7 @@ import { escapeHtml, printPage, printTable } from './print-page';
 import { StockLines } from './stock-lines';
 import { stockKeys } from './stock-page';
 import { SupplierPicker } from './supplier-picker';
+import { useItemCreate } from './use-item-create';
 import { DOCUMENT_LABEL, DocStatus, Stacked, useStockScreen } from './stock-ui';
 
 export const documentKeys = { all: ['inventory', 'stock-documents'] as const };
@@ -150,6 +151,7 @@ export function ReceiptDialog({
       (!opening || row.openingBalanceStatus === 'NONE'),
   );
   const [draft, setDraft] = useState<LineDraft | null>(initialDraft);
+  const itemCreate = useItemCreate(location, stock.data?.items);
   const { profiles, failed: profileFailed } = useLineProfileState(
     inventory,
     draft ? [...lines, draft] : lines,
@@ -203,96 +205,101 @@ export function ReceiptDialog({
   };
 
   return (
-    <DDialog
-      open={open}
-      closeOnEscape={!draft}
-      closeOnOverlay={!draft}
-      onClose={onClose}
-      size="xl"
-      className={opening ? 'w-full! max-w-[720px]!' : 'w-full! max-w-[640px]!'}
-      title={<RecordDialogTitle title={copy(opening ? 'Opening balance' : 'Receive stock')} />}
-      description={copy(
-        opening
-          ? 'Record the stock you had before using Inventory. Recorded once per item.'
-          : 'Record goods received from a supplier. Stock increases when the document is posted.',
-      )}
-      footer={
-        <RecordDialogFooter
-          outlineCancel
-          onClose={onClose}
-          onSave={() => void save()}
-          saving={saving}
-          disabled={blocked}
-          saveLabel={
-            canReadCost
-              ? copy(opening ? 'Save opening balance' : 'Save receipt')
-              : copy('Save as waiting for price')
-          }
-        />
-      }
-    >
-      <div className="space-y-3 sm:px-1">
-        {opening && onImport ? (
-          <DButton variant="outline" onClick={onImport}>
-            {copy('Import')}
-          </DButton>
-        ) : null}
-        {opening ? null : (
-          <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
+    <>
+      <DDialog
+        open={open}
+        closeOnEscape={!draft && !itemCreate.creating}
+        closeOnOverlay={!draft && !itemCreate.creating}
+        onClose={onClose}
+        size="xl"
+        className={opening ? 'w-full! max-w-[720px]!' : 'w-full! max-w-[640px]!'}
+        title={<RecordDialogTitle title={copy(opening ? 'Opening balance' : 'Receive stock')} />}
+        description={copy(
+          opening
+            ? 'Record the stock you had before using Inventory. Recorded once per item.'
+            : 'Record goods received from a supplier. Stock increases when the document is posted.',
         )}
-        <div className="grid items-start gap-4 sm:grid-cols-2">
-          <LocationAndDate
-            showHint={false}
-            location={location}
-            date={date}
-            dateLabel={copy(opening ? 'Balance date' : 'Received on')}
-            onLocation={(id) => {
-              setLocation(id);
-              setLines([]);
-            }}
-            onDate={setDate}
+        footer={
+          <RecordDialogFooter
+            outlineCancel
+            onClose={onClose}
+            onSave={() => void save()}
+            saving={saving}
+            disabled={blocked}
+            saveLabel={
+              canReadCost
+                ? copy(opening ? 'Save opening balance' : 'Save receipt')
+                : copy('Save as waiting for price')
+            }
           />
+        }
+      >
+        <div className="space-y-3 sm:px-1">
+          {opening && onImport ? (
+            <DButton variant="outline" onClick={onImport}>
+              {copy('Import')}
+            </DButton>
+          ) : null}
+          {opening ? null : (
+            <SupplierPicker value={supplierId} onChange={setSupplierId} enabled={open} />
+          )}
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <LocationAndDate
+              showHint={false}
+              location={location}
+              date={date}
+              dateLabel={copy(opening ? 'Balance date' : 'Received on')}
+              onLocation={(id) => {
+                setLocation(id);
+                setLines([]);
+              }}
+              onDate={setDate}
+            />
+          </div>
+          {saveError && (
+            <p className="text-sm text-[var(--color-danger)]" role="alert">
+              {saveError}
+            </p>
+          )}
+          <StockLines
+            busy={saving}
+            draft={draft}
+            setDraft={setDraft}
+            loading={stock.isLoading}
+            failed={stock.isError || profileFailed}
+            lines={lines}
+            items={items}
+            profiles={profiles}
+            priced={canReadCost}
+            opening={opening}
+            single={!!initialRow}
+            onCreate={initialRow ? undefined : itemCreate.create}
+            creating={itemCreate.creating}
+            onChange={(next) => {
+              setSaveError('');
+              setLines(next);
+            }}
+          />
+          {canReadCost || !opening ? (
+            <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+              {copy(
+                opening
+                  ? 'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.'
+                  : 'Select Add item to record the quantity and packaging unit.',
+              )}
+            </p>
+          ) : null}
+          {canReadCost ? null : (
+            <DInfoNote variant="info">
+              {copy(
+                'You cannot see purchase prices. This document is saved as Waiting for price; stock increases after a user with cost access fills in the price and posts it.',
+              )}
+            </DInfoNote>
+          )}
         </div>
-        {saveError && (
-          <p className="text-sm text-[var(--color-danger)]" role="alert">
-            {saveError}
-          </p>
-        )}
-        <StockLines
-          busy={saving}
-          draft={draft}
-          setDraft={setDraft}
-          loading={stock.isLoading}
-          failed={stock.isError || profileFailed}
-          lines={lines}
-          items={items}
-          profiles={profiles}
-          priced={canReadCost}
-          opening={opening}
-          single={!!initialRow}
-          onChange={(next) => {
-            setSaveError('');
-            setLines(next);
-          }}
-        />
-        {canReadCost || !opening ? (
-          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-            {copy(
-              opening
-                ? 'Opening balance cost becomes the starting average cost of the item. Units can be chosen as packed.'
-                : 'Select Add item to record the quantity and packaging unit.',
-            )}
-          </p>
-        ) : null}
-        {canReadCost ? null : (
-          <DInfoNote variant="info">
-            {copy(
-              'You cannot see purchase prices. This document is saved as Waiting for price; stock increases after a user with cost access fills in the price and posts it.',
-            )}
-          </DInfoNote>
-        )}
-      </div>
-    </DDialog>
+      </DDialog>
+      {itemCreate.dialog}
+    </>
   );
 }
 

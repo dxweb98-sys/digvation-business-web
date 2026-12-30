@@ -15,6 +15,12 @@ import {
 } from '../model/stock-quantity';
 import { orderTotal } from '../model/purchase-order-draft';
 import { isPositiveStockDecimal } from '../model/stock-units';
+import {
+  createdRow,
+  itemCreateProps,
+  keepEscapeInField,
+  type CreateItem,
+} from './item-create-option';
 import { useStockScreen } from './stock-ui';
 
 export interface LineDraft {
@@ -123,6 +129,7 @@ export function DocumentLines({
   measured = false,
   showStock = false,
   onChange,
+  onCreate,
 }: {
   lines: LineDraft[];
   /** Tracked stock rows the user may choose from. */
@@ -133,6 +140,8 @@ export function DocumentLines({
   /** Show the current stock under the item (adjustments). */
   showStock?: boolean;
   onChange: (lines: LineDraft[]) => void;
+  /** Offered when the typed name matches no item. */
+  onCreate?: CreateItem | undefined;
 }) {
   const { copy, locale, money } = useStockScreen();
   const confirmed = lines.filter((line) => isConfirmed(line, priced));
@@ -148,6 +157,7 @@ export function DocumentLines({
       lines.map((line) => (line.key === key ? { ...line, ...change, error: undefined } : line)),
     );
   const chooseItem = (line: LineDraft, catalogItemId: string | null) => {
+    if (catalogItemId !== null && !items.some((row) => row.catalogItemId === catalogItemId)) return;
     const own = items.find((row) => row.catalogItemId === catalogItemId && !row.catalogVariantId);
     update(line.key, {
       catalogItemId,
@@ -288,20 +298,37 @@ export function DocumentLines({
             const rows = [
               <tr key={line.key} className="bg-[var(--color-brand)]/5 align-top">
                 <td className="space-y-2 px-4 py-3">
-                  <DAutocomplete
-                    ariaLabel={copy('Item')}
-                    placeholder={copy('Search item')}
-                    value={line.catalogItemId}
-                    options={catalogItems
-                      .filter(
-                        (row) =>
-                          row.catalogItemId === line.catalogItemId ||
-                          variantsOf(row.catalogItemId).some((v) => !used.has(v.stockProfileId)) ||
-                          (!row.catalogVariantId && !used.has(row.stockProfileId)),
-                      )
-                      .map((row) => ({ value: row.catalogItemId, label: row.itemName }))}
-                    onChange={(value) => chooseItem(line, value === null ? null : String(value))}
-                  />
+                  <div {...keepEscapeInField}>
+                    <DAutocomplete
+                      ariaLabel={copy('Item')}
+                      placeholder={copy('Search item')}
+                      value={line.catalogItemId}
+                      options={catalogItems
+                        .filter(
+                          (row) =>
+                            row.catalogItemId === line.catalogItemId ||
+                            variantsOf(row.catalogItemId).some(
+                              (v) => !used.has(v.stockProfileId),
+                            ) ||
+                            (!row.catalogVariantId && !used.has(row.stockProfileId)),
+                        )
+                        .map((row) => ({ value: row.catalogItemId, label: row.itemName }))}
+                      {...itemCreateProps(
+                        copy,
+                        onCreate &&
+                          ((name) =>
+                            onCreate(name, (rows) =>
+                              update(line.key, {
+                                catalogItemId: rows[0]!.catalogItemId,
+                                stockProfileId: createdRow(rows)?.stockProfileId ?? null,
+                                unit: '',
+                                measured: '',
+                              }),
+                            )),
+                      )}
+                      onChange={(value) => chooseItem(line, value === null ? null : String(value))}
+                    />
+                  </div>
                   {variants.length ? (
                     <DSelect
                       aria-label={copy('Variant')}
