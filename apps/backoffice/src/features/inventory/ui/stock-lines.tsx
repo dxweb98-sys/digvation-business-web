@@ -23,6 +23,12 @@ import {
   type LineDraft,
 } from './document-lines';
 import { multiplyDecimal } from '../model/unit-chain';
+import {
+  createdRow,
+  itemCreateProps,
+  keepEscapeInField,
+  type CreateItem,
+} from './item-create-option';
 import { useStockScreen } from './stock-ui';
 
 type Props = Pick<
@@ -36,6 +42,10 @@ type Props = Pick<
   failed: boolean;
   opening?: boolean;
   single?: boolean;
+  /** Offered when the typed name matches no item. */
+  onCreate?: CreateItem | undefined;
+  /** The create editor is open above the line dialog. */
+  creating?: boolean;
 };
 
 export function CalculationRow({
@@ -99,6 +109,8 @@ export function StockLines({
   busy,
   loading,
   failed,
+  onCreate,
+  creating,
 }: Props) {
   const { copy, money, locale } = useStockScreen();
   const receipt = !opening;
@@ -165,6 +177,21 @@ export function StockLines({
   const update = (change: Partial<LineDraft>) => {
     if (activeDraft) setDraft({ ...activeDraft, error: undefined, ...change });
   };
+  const create =
+    onCreate && !loading && !failed && activeDraft
+      ? (name: string) =>
+          onCreate(name, (rows) =>
+            // Quantity and price already typed stay; units belong to the new item.
+            setDraft({
+              ...activeDraft,
+              catalogItemId: rows[0]!.catalogItemId,
+              stockProfileId: createdRow(rows)?.stockProfileId ?? null,
+              unit: '',
+              measured: '',
+              error: undefined,
+            }),
+          )
+      : undefined;
   function confirm(more: boolean) {
     if (!activeDraft) return;
     if (
@@ -316,6 +343,8 @@ export function StockLines({
         open={!!activeDraft}
         description={description}
         onClose={() => start(null)}
+        closeOnEscape={!creating}
+        closeOnOverlay={!creating}
         className={receipt ? 'w-full! max-w-[520px]!' : 'w-full! max-w-[560px]!'}
         title={copy(editing ? 'Edit item' : 'Add item')}
         footer={
@@ -352,29 +381,34 @@ export function StockLines({
             >
               <div className="space-y-3">
                 <div className={receipt && !variants.length ? 'relative' : 'space-y-1'}>
-                  <DAutocomplete
-                    label={copy('Item')}
-                    ariaLabel={copy('Item')}
-                    error={
-                      invalid && !selected && !variants.length ? copy('Choose an item.') : undefined
-                    }
-                    value={draft.catalogItemId}
-                    options={catalog.map((r) => ({ value: r.catalogItemId, label: r.itemName }))}
-                    placeholder={copy(loading ? 'Loading items' : 'Search item')}
-                    disabled={loading || failed}
-                    renderEmpty={() => copy('No matching items')}
-                    onChange={(v) =>
-                      update({
-                        catalogItemId: v === null ? null : String(v),
-                        stockProfileId:
-                          available.find((r) => r.catalogItemId === v && !r.catalogVariantId)
-                            ?.stockProfileId ?? null,
-                        unit: '',
-                        price: '',
-                        measured: '',
-                      })
-                    }
-                  />
+                  <div {...keepEscapeInField}>
+                    <DAutocomplete
+                      label={copy('Item')}
+                      ariaLabel={copy('Item')}
+                      error={
+                        invalid && !selected && !variants.length
+                          ? copy('Choose an item.')
+                          : undefined
+                      }
+                      value={draft.catalogItemId}
+                      options={catalog.map((r) => ({ value: r.catalogItemId, label: r.itemName }))}
+                      placeholder={copy(loading ? 'Loading items' : 'Search item')}
+                      disabled={loading || failed}
+                      {...itemCreateProps(copy, create)}
+                      onChange={(v) =>
+                        (v === null || catalog.some((r) => r.catalogItemId === v)) &&
+                        update({
+                          catalogItemId: v === null ? null : String(v),
+                          stockProfileId:
+                            available.find((r) => r.catalogItemId === v && !r.catalogVariantId)
+                              ?.stockProfileId ?? null,
+                          unit: '',
+                          price: '',
+                          measured: '',
+                        })
+                      }
+                    />
+                  </div>
                   {!(invalid && !selected && !variants.length) && (
                     <p
                       className={

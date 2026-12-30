@@ -84,7 +84,11 @@ function backend() {
 
 function renderNewItem(
   { catalog, inventory }: ReturnType<typeof backend>,
-  { canConfigure = true, createRetry = false } = {},
+  {
+    canConfigure = true,
+    createRetry = false,
+    fromForm = false,
+  }: { canConfigure?: boolean; createRetry?: boolean; fromForm?: boolean } = {},
 ) {
   const onClose = vi.fn();
   const onStockSaved = vi.fn();
@@ -95,6 +99,7 @@ function renderNewItem(
           <DToastProvider>
             <CatalogItemDialog
               item={null}
+              {...(fromForm ? { initialName: 'Teh', requireTracking: true } : {})}
               categories={[]}
               currency="IDR"
               api={catalog as unknown as CatalogApi}
@@ -187,6 +192,24 @@ describe('adding a Product with its stock settings', () => {
     await waitFor(() => expect(view.onClose).toHaveBeenCalled());
     expect(view.onStockSaved).not.toHaveBeenCalled();
     expect(server.inventory.createProfile).not.toHaveBeenCalled();
+  });
+
+  it('opened from a form, starts on Stok with the typed name and requires tracking', async () => {
+    const server = backend();
+    const view = renderNewItem(server, { fromForm: true });
+    expect(view.dialog().getByRole('tab', { name: 'Stok' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    await save(view);
+    expect(server.catalog.createItem).not.toHaveBeenCalled();
+
+    await click(view.dialog().getByRole('switch', { name: 'Lacak stok barang ini' }));
+    await save(view);
+    await waitFor(() => expect(view.onStockSaved).toHaveBeenCalledWith(item));
+    expect(server.catalog.createItem).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Teh' }),
+    );
+    expect(server.inventory.createProfile).toHaveBeenCalledTimes(1);
   });
 
   it('has no Stok tab without configure permission', () => {

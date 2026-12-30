@@ -1129,6 +1129,33 @@ export const inventoryCopy: Record<string, { id: string; en: string }> = {
     en: '{received} goods received, {others} others',
   },
   'Not posted yet': { id: 'Belum diposting', en: 'Not posted yet' },
+  'Create item “{name}”': { id: 'Buat item “{name}”', en: 'Create item “{name}”' },
+  'Turn on stock tracking so this item can be selected.': {
+    id: 'Nyalakan lacak stok agar item ini bisa dipilih.',
+    en: 'Turn on stock tracking so this item can be selected.',
+  },
+  'An item with this name already exists': {
+    id: 'Item dengan nama ini sudah ada',
+    en: 'An item with this name already exists',
+  },
+  '“{name}” is already in Catalog. It may be missing here because it is on another line or not tracked in stock. Creating it again adds a second item.':
+    {
+      id: '“{name}” sudah ada di Katalog. Mungkin tidak muncul di sini karena sudah ada di baris lain atau stoknya belum dilacak. Membuatnya lagi akan menambah item kedua.',
+      en: '“{name}” is already in Catalog. It may be missing here because it is on another line or not tracked in stock. Creating it again adds a second item.',
+    },
+  'Create another item': { id: 'Buat item lain', en: 'Create another item' },
+  'Catalog could not be checked. Try again.': {
+    id: 'Katalog belum bisa diperiksa. Coba lagi.',
+    en: 'Catalog could not be checked. Try again.',
+  },
+  'The item is saved in Catalog but is not tracked in stock yet.': {
+    id: 'Item tersimpan di Katalog tetapi belum dilacak stoknya.',
+    en: 'The item is saved in Catalog but is not tracked in stock yet.',
+  },
+  'The item is saved, but the list could not be read. Search it again.': {
+    id: 'Item tersimpan, tetapi daftar belum bisa dibaca. Cari lagi itemnya.',
+    en: 'The item is saved, but the list could not be read. Search it again.',
+  },
   'Price or confirmation': { id: 'Harga atau konfirmasi', en: 'Price or confirmation' },
   'Adjustment value': { id: 'Nilai penyesuaian', en: 'Adjustment value' },
   'From {count} documents': { id: 'Dari {count} dokumen', en: 'From {count} documents' },

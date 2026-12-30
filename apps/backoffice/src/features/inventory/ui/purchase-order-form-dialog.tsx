@@ -12,6 +12,7 @@ import {
   linesComplete,
   useLineProfiles,
 } from './document-lines';
+import { useItemCreate } from './use-item-create';
 import { usePurchaseOrderScreen } from './purchase-order-shared';
 import { businessToday } from './stock-document-dialogs';
 import { stockKeys } from './stock-page';
@@ -52,6 +53,7 @@ export function PurchaseOrderFormDialog({
     enabled: Boolean(location),
   });
   const profiles = useLineProfiles(inventory, lines);
+  const itemCreate = useItemCreate(location, stock.data?.items);
 
   const save = async () => {
     if (!supplierId) return;
@@ -82,72 +84,78 @@ export function PurchaseOrderFormDialog({
   };
 
   return (
-    <DDialog
-      open
-      onClose={saving ? () => undefined : onClose}
-      size="xl"
-      title={
-        <RecordDialogTitle title={copy(order ? 'Edit purchase order' : 'Create purchase order')} />
-      }
-      description={copy(
-        'Order goods from a supplier. Goods that arrive are recorded from the order.',
-      )}
-      footer={
-        <RecordDialogFooter
-          outlineCancel
-          onClose={onClose}
-          onSave={() => void save()}
-          saving={saving}
-          disabled={!supplierId || !linesComplete(lines, true)}
-          saveLabel={copy('Save order')}
-        />
-      }
-    >
-      <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <DDatePicker
-            label={copy('Order date')}
-            value={date}
-            maxDate={businessToday(businessTimezone)}
-            onChange={setDate}
+    <>
+      <DDialog
+        open
+        onClose={saving || itemCreate.creating ? () => undefined : onClose}
+        size="xl"
+        title={
+          <RecordDialogTitle
+            title={copy(order ? 'Edit purchase order' : 'Create purchase order')}
           />
-          <SupplierPicker
-            required
-            enabled
-            value={supplierId}
-            onChange={setSupplierId}
-            {...(order ? { current: order.supplier } : {})}
+        }
+        description={copy(
+          'Order goods from a supplier. Goods that arrive are recorded from the order.',
+        )}
+        footer={
+          <RecordDialogFooter
+            outlineCancel
+            onClose={onClose}
+            onSave={() => void save()}
+            saving={saving}
+            disabled={!supplierId || !linesComplete(lines, true)}
+            saveLabel={copy('Save order')}
           />
-          <DSelect
-            label={copy('Location')}
-            value={location}
-            disabled={Boolean(order)}
-            options={locations.map((l) => ({ value: l.id, label: locationName(l.id) }))}
-            onValueChange={(value) => {
-              if (value === null) return;
-              setLocation(String(value));
-              setLines([emptyLine()]);
-            }}
+        }
+      >
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <DDatePicker
+              label={copy('Order date')}
+              value={date}
+              maxDate={businessToday(businessTimezone)}
+              onChange={setDate}
+            />
+            <SupplierPicker
+              required
+              enabled
+              value={supplierId}
+              onChange={setSupplierId}
+              {...(order ? { current: order.supplier } : {})}
+            />
+            <DSelect
+              label={copy('Location')}
+              value={location}
+              disabled={Boolean(order)}
+              options={locations.map((l) => ({ value: l.id, label: locationName(l.id) }))}
+              onValueChange={(value) => {
+                if (value === null) return;
+                setLocation(String(value));
+                setLines([emptyLine()]);
+              }}
+            />
+          </div>
+          <DTextarea
+            label={copy('Note')}
+            value={note}
+            maxLength={NOTE_LIMIT}
+            onChange={setNote}
+            placeholder={copy('For example: Deliver on Tuesday')}
           />
+          <DocumentLines
+            lines={lines}
+            items={stock.data?.items ?? []}
+            profiles={profiles}
+            priced
+            onChange={setLines}
+            onCreate={itemCreate.create}
+          />
+          <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+            {copy('The order is saved as a draft until you mark it as ordered.')}
+          </p>
         </div>
-        <DTextarea
-          label={copy('Note')}
-          value={note}
-          maxLength={NOTE_LIMIT}
-          onChange={setNote}
-          placeholder={copy('For example: Deliver on Tuesday')}
-        />
-        <DocumentLines
-          lines={lines}
-          items={stock.data?.items ?? []}
-          profiles={profiles}
-          priced
-          onChange={setLines}
-        />
-        <p className="text-xs leading-5 text-[var(--color-text-muted)]">
-          {copy('The order is saved as a draft until you mark it as ordered.')}
-        </p>
-      </div>
-    </DDialog>
+      </DDialog>
+      {itemCreate.dialog}
+    </>
   );
 }

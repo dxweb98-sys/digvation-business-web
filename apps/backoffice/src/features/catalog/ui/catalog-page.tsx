@@ -1,5 +1,4 @@
 import { useRuntime } from '@digvation/business-runtime';
-import { hasSessionFeature } from '@digvation/business-auth';
 import {
   DButton,
   DDataTable,
@@ -17,23 +16,17 @@ import { useMemo, useState } from 'react';
 import { BackofficePage, BackofficePageHeader } from '../../../app/layout/backoffice-page';
 import { CatalogCategoryDialog } from '../category';
 import { CatalogItemDialog } from '../item-editor';
+import { useCatalogItemDialogAccess } from '../item-editor/api/use-catalog-item-dialog-access';
 import { useFormState } from '../../../shared/forms/use-form-state';
 import { useListQuery } from '../../../shared/query/use-list-query';
 import { usePaginationState } from '../../../shared/query/use-pagination-state';
-import { canPerformBackofficeAction, type BackofficeAction } from '../../../auth/backoffice-access';
 import { useBackofficeAuth } from '../../../auth/backoffice-auth-context';
-import {
-  CatalogApi,
-  type CatalogManagementItem,
-  type Category,
-  type Item,
-} from '../api/catalog-api';
+import { type CatalogManagementItem, type Category, type Item } from '../api/catalog-api';
 import { CatalogItemDetailDialog } from './catalog-item-detail-dialog';
-import { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import { CatalogItemThumbnail } from './catalog-item-thumbnail';
 import { useCatalogLocalization } from '../localization/use-catalog-localization';
 import { useBusinessLocation } from '../../../app/providers/business-location-context';
-import { InventoryApi, StockLedgerApi } from '../../inventory';
+import { StockLedgerApi } from '../../inventory';
 import { PriceLabel, Status, humanize } from './catalog-shared';
 
 type ItemFilterState = {
@@ -53,17 +46,26 @@ const keys = {
 };
 
 export function CatalogPage() {
-  const { session, createApiClient } = useBackofficeAuth();
+  const { createApiClient } = useBackofficeAuth();
   const { copy } = useCatalogLocalization();
-  const { apiBaseUrl, currency } = useRuntime();
-  const api = useMemo(
-    () => new CatalogApi(createApiClient(apiBaseUrl)),
-    [apiBaseUrl, createApiClient],
-  );
-  const loyaltyApi = useMemo(
-    () => new LoyaltyApi(createApiClient(apiBaseUrl)),
-    [apiBaseUrl, createApiClient],
-  );
+  const { apiBaseUrl } = useRuntime();
+  const access = useCatalogItemDialogAccess();
+  const {
+    session,
+    api,
+    loyaltyApi,
+    currency,
+    inventory,
+    selectedLocationId,
+    can,
+    canSellProducts,
+    canManageProducts,
+    canSellServices,
+    canConfigureComposition,
+    canViewLoyalty,
+    canConfigureLoyalty,
+  } = access;
+  const { locations: accessibleLocations } = useBusinessLocation();
   const client = useQueryClient();
   const [item, setItem] = useState<Item | null | undefined>();
   const [editorPricingOnly, setEditorPricingOnly] = useState(false);
@@ -84,23 +86,6 @@ export function CatalogPage() {
   const categoryPagination = usePaginationState({ initialPageSize: 10 });
   const [pricingEffectiveAt, setPricingEffectiveAt] = useState(() => new Date().toISOString());
 
-  const can = (action: BackofficeAction) =>
-    Boolean(session && canPerformBackofficeAction(session, action));
-  const hasLoyaltyCapability = Boolean(
-    session && hasSessionFeature(session.access, 'LOYALTY_POINTS'),
-  );
-  const canSellProducts = Boolean(
-    session && hasSessionFeature(session.access, 'POS_PRODUCT_SALES'),
-  );
-  const canManageProducts = Boolean(
-    canSellProducts || (session && hasSessionFeature(session.access, 'INVENTORY')),
-  );
-  const canSellServices = Boolean(
-    session && hasSessionFeature(session.access, 'POS_SERVICE_SALES'),
-  );
-  const canConfigureComposition = Boolean(
-    session && hasSessionFeature(session.access, 'CATALOG_SERVICE_COMPOSITION'),
-  );
   // Inventory can manage Catalog Products independently of POS selling.
   const availableItemType: Item['type'] | '' | null =
     canManageProducts && canSellServices
@@ -110,34 +95,10 @@ export function CatalogPage() {
         : canSellServices
           ? 'SERVICE'
           : null;
-  const canViewLoyalty = hasLoyaltyCapability && can('viewLoyalty');
-  const { locations: accessibleLocations, selectedLocationId } = useBusinessLocation();
-  const inventoryApi = useMemo(
-    () => new InventoryApi(createApiClient(apiBaseUrl)),
-    [apiBaseUrl, createApiClient],
-  );
-  // Entitlement, not business type, decides: the Stok tab needs the INVENTORY grant and inventory:read.
   const stockApi = useMemo(
     () => new StockLedgerApi(createApiClient(apiBaseUrl)),
     [apiBaseUrl, createApiClient],
   );
-  const inventory = useMemo(
-    () =>
-      session && hasSessionFeature(session.access, 'INVENTORY') && can('readInventory')
-        ? {
-            api: inventoryApi,
-            canConfigure: can('configureInventory'),
-            locations: accessibleLocations.map((location) => ({
-              id: location.id,
-              name: location.name ?? location.displayName ?? location.code,
-            })),
-          }
-        : undefined,
-    // `can` reads the session only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, inventoryApi, accessibleLocations],
-  );
-  const canConfigureLoyalty = hasLoyaltyCapability && can('configureLoyalty');
 
   const categoryOptions = useQuery({
     queryKey: keys.categoryOptions,
