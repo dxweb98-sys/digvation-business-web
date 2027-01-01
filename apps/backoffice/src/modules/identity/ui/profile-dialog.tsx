@@ -6,6 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 
 import { normalizeBackofficeApiError } from '../../../app/api/backoffice-api-error';
 import { useBackofficeLocalization } from '../../../app/localization/backoffice-localization';
+import { getAppVersion } from '../../../app/version/app-version';
 import { isSessionExpiredError, useBackofficeAuth } from '../../../auth/backoffice-auth-context';
 import {
   RecordDialogFooter,
@@ -166,7 +167,10 @@ function ProfileContent({
             saveLabel={copy('Save changes')}
           />
         ) : (
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {copy('Version')} {getAppVersion().version}
+            </p>
             <DButton variant="secondary" onClick={onClose}>
               {copy('Close')}
             </DButton>

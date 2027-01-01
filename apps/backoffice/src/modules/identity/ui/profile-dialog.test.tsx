@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getAppVersion } from '../../../app/version/app-version';
 import { BackofficeLocalizationProvider } from '../../../app/localization/backoffice-localization-base';
 import { ProfileDialog } from './profile-dialog';
 
@@ -102,6 +103,7 @@ describe('ProfileDialog (Owner)', () => {
 
     await waitFor(() => expect(document.body.textContent).toContain('siti@example.com'));
     expect(field(/Nama tampilan/)).toBeNull();
+    expect(document.body.textContent).toContain(`Versi ${getAppVersion().version}`);
 
     fireEvent.click(
       [...document.body.querySelectorAll('button')].find((node) =>
