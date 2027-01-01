@@ -32,7 +32,7 @@ export function MemberDetailDialog({
   canViewLoyalty,
   canEdit,
   canAdjustPoints = false,
-  formatDate,
+  formatDateTime,
   onEdit,
   onAdjustPoints,
   onClose,
@@ -43,7 +43,7 @@ export function MemberDetailDialog({
   canEdit: boolean;
   /** Loyalty Points capability plus loyalty:configure; Runtime enforces it regardless. */
   canAdjustPoints?: boolean;
-  formatDate: (value: string) => string;
+  formatDateTime: (value: string) => string;
   onEdit: (member: Member) => void;
   onAdjustPoints?: (member: Member) => void;
   onClose: () => void;
@@ -76,9 +76,18 @@ export function MemberDetailDialog({
             ? copy.ledgerImportPoints
             : entry.type === 'Manual adjustment'
               ? copy.ledgerManualAdjustment
-              : entry.type,
+              : entry.type === 'Points expired'
+                ? copy.ledgerPointExpiry
+                : entry.type,
     },
-    { key: 'createdAt', label: copy.historyDate, render: (entry) => formatDate(entry.createdAt) },
+    {
+      key: 'createdAt',
+      label: copy.historyDate,
+      render: (entry) =>
+        entry.effectiveAt
+          ? `${formatDateTime(entry.effectiveAt)} ${entry.effectiveTimezone ?? ''}`
+          : formatDateTime(entry.createdAt),
+    },
     { key: 'reason', label: copy.ledgerReason, render: (entry) => entry.reason || '-' },
     {
       key: 'pointsDelta',

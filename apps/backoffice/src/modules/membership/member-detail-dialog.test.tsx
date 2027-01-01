@@ -46,7 +46,7 @@ function renderDetail(canViewLoyalty: boolean, history: Ledger[] = [earned]) {
         api={api}
         canViewLoyalty={canViewLoyalty}
         canEdit
-        formatDate={(value) => `date:${value.slice(0, 10)}`}
+        formatDateTime={(value) => `date:${value.slice(0, 10)}`}
         onEdit={vi.fn()}
         onClose={vi.fn()}
       />
@@ -168,7 +168,7 @@ describe('MemberDetailDialog point adjustments', () => {
             canViewLoyalty
             canEdit
             canAdjustPoints={canAdjustPoints}
-            formatDate={(value) => value}
+            formatDateTime={(value) => value}
             onEdit={vi.fn()}
             onAdjustPoints={onAdjust}
             onClose={vi.fn()}

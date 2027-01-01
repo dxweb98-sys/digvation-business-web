@@ -13,6 +13,7 @@ import { ProductCommissionApi } from '../../../modules/commission/product-commis
 import { ProductCommissionSection } from '../../../modules/commission/product-commission-section';
 import { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import { LoyaltyConfigurationSection } from '../../../modules/loyalty/loyalty-configuration-section';
+import { LoyaltyResetSection } from '../../../modules/loyalty/loyalty-reset-section';
 import { CatalogApi } from '../../catalog/api/catalog-api';
 import { BusinessSettingsApi } from '../api/business-settings-api';
 import { NAMESPACE_LABELS, formatNumberingSerial } from '../model/business-numbering';
@@ -255,6 +256,9 @@ export function BusinessPage({ view = 'overview' }: { view?: BusinessView }) {
                 <LoyaltyConfigurationSection api={loyaltyApi} canConfigure={canConfigureLoyalty} />
               ) : null}
             </div>
+            {canViewLoyalty && canConfigureLoyalty ? (
+              <LoyaltyResetSection api={loyaltyApi} />
+            ) : null}
           </section>
         ) : null}
 
