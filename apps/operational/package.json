@@ -1,6 +1,6 @@
 {
   "name": "@digvation/business-operational-pos",
-  "version": "0.1.0-alpha.2",
+  "version": "1.8.1",
   "private": true,
   "type": "module",
   "scripts": {
