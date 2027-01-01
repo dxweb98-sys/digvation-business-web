@@ -34,7 +34,8 @@ type LedgerType =
   | 'REDEEM_REVERSAL'
   | 'OPENING_BALANCE'
   | 'IMPORT_POINTS'
-  | 'MANUAL_ADJUSTMENT';
+  | 'MANUAL_ADJUSTMENT'
+  | 'POINT_EXPIRY';
 type LedgerResponse = {
   id: string;
   type: LedgerType;
@@ -46,6 +47,8 @@ type LedgerResponse = {
   /** Operator reason; set for MANUAL_ADJUSTMENT only. */
   reason?: string | null;
   createdAt: string;
+  effectiveAt?: string | null;
+  effectiveTimezone?: string | null;
 };
 export interface Ledger {
   id: string;
@@ -56,13 +59,16 @@ export interface Ledger {
     | 'Redeemed points restored'
     | 'Opening balance'
     | 'Imported points'
-    | 'Manual adjustment';
+    | 'Manual adjustment'
+    | 'Points expired';
   pointsDelta: string;
   balanceAfter: string;
   sourceSaleId: string | null;
   reversesLedgerEntryId: string | null;
   reason?: string | null;
   createdAt: string;
+  effectiveAt?: string | null;
+  effectiveTimezone?: string | null;
 }
 const ledgerTypeLabel: Record<LedgerType, Ledger['type']> = {
   EARN: 'Points earned',
@@ -72,6 +78,7 @@ const ledgerTypeLabel: Record<LedgerType, Ledger['type']> = {
   OPENING_BALANCE: 'Opening balance',
   IMPORT_POINTS: 'Imported points',
   MANUAL_ADJUSTMENT: 'Manual adjustment',
+  POINT_EXPIRY: 'Points expired',
 };
 export type MemberImportAction =
   | 'CREATE_CUSTOMER_AND_MEMBERSHIP'

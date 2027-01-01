@@ -1,6 +1,7 @@
 import { DBadge, DButton, DSkeleton } from '@digvation/ui';
 import {
   ChevronDown,
+  Clock,
   Coins,
   House,
   Minus,
@@ -26,6 +27,8 @@ export interface PointEntry {
   pointsDelta: string;
   reference: string | null;
   createdAt: string;
+  effectiveAt?: string | null;
+  effectiveTimezone?: string | null;
 }
 export interface TransactionLine {
   name: string;
@@ -56,6 +59,8 @@ const POINT_LABEL: Record<string, string> = {
   EARN_REVERSAL: 'Poin dibatalkan',
   REDEEM_REVERSAL: 'Poin dikembalikan',
   OPENING_BALANCE: 'Saldo awal',
+  POINT_EXPIRY: 'Poin hangus',
+  MANUAL_ADJUSTMENT: 'Penyesuaian poin',
 };
 
 export const formatNumber = (value: string | number) =>
@@ -210,7 +215,21 @@ const POINT_ICON: Record<string, { Icon: LucideIcon; tone: string }> = {
   EARN_REVERSAL: { Icon: Undo2, tone: 'is-reversal' },
   REDEEM_REVERSAL: { Icon: Undo2, tone: 'is-reversal' },
   OPENING_BALANCE: { Icon: Wallet, tone: 'is-earn' },
+  POINT_EXPIRY: { Icon: Clock, tone: 'is-redeem' },
 };
+
+/** Points keep the decimals they were recorded with. */
+const formatPoints = (value: string) =>
+  new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(Number(value) || 0);
+
+/** An expiry is dated by when it took effect, in the business timezone. */
+const formatEffective = (at: string, timeZone: string) =>
+  `Berlaku ${new Intl.DateTimeFormat('id-ID', {
+    timeZone,
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+  }).format(new Date(at))} (${timeZone})`;
 
 export function PointRow({ entry }: { entry: PointEntry }) {
   const delta = Number(entry.pointsDelta);
@@ -227,14 +246,22 @@ export function PointRow({ entry }: { entry: PointEntry }) {
         <b>{POINT_LABEL[entry.type] ?? entry.type}</b>
         <span className="row-sub">
           {/* An opening balance was migrated, not earned in a transaction: no reference. */}
-          {entry.type === 'OPENING_BALANCE'
-            ? 'Saldo awal migrasi'
-            : displayReference(entry.reference)}{' '}
-          · {formatDate(entry.createdAt)}
+          {entry.type === 'POINT_EXPIRY' && entry.effectiveAt && entry.effectiveTimezone ? (
+            formatEffective(entry.effectiveAt, entry.effectiveTimezone)
+          ) : (
+            <>
+              {entry.type === 'OPENING_BALANCE'
+                ? 'Saldo awal migrasi · '
+                : entry.type === 'MANUAL_ADJUSTMENT'
+                  ? null
+                  : `${displayReference(entry.reference)} · `}
+              {formatDate(entry.createdAt)}
+            </>
+          )}
         </span>
       </span>
       <strong className={delta >= 0 ? 'delta-up' : 'delta-down'}>
-        {`${delta >= 0 ? '+' : ''}${formatNumber(entry.pointsDelta)}`}
+        {`${delta >= 0 ? '+' : ''}${formatPoints(entry.pointsDelta)}`}
       </strong>
     </li>
   );

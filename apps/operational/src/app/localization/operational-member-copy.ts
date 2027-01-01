@@ -60,6 +60,7 @@ const memberCopy: Record<string, LocalizedCopy> = {
     'en-US': 'Migrated opening balance',
   },
   'Imported points': { 'id-ID': 'Poin dari import', 'en-US': 'Imported points' },
+  'Points expired': { 'id-ID': 'Poin hangus', 'en-US': 'Points expired' },
   'Manual points adjustment': {
     'id-ID': 'Penyesuaian poin manual',
     'en-US': 'Manual points adjustment',
