@@ -5,7 +5,6 @@ import {
   DDialog,
   DSelect,
   DSkeleton,
-  DTimePicker,
   useToast,
 } from '@digvation/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -66,12 +65,10 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
   const [saving, setSaving] = useState(false);
   const [interval, setIntervalValue] = useState(NEVER);
   const [firstDate, setFirstDate] = useState('');
+  // Not editable here: the stored time is sent back unchanged.
   const [time, setTime] = useState('00:00');
   const [preview, setPreview] = useState<LoyaltyResetPreview | null>(null);
-  const [overdue, setOverdue] = useState<LoyaltyResetPreview | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  // One key per confirmation, so a repeated click or retry is the same request.
-  const [requestKey, setRequestKey] = useState('');
   const runs = useQuery({
     queryKey: runsKey,
     queryFn: () => api.listResetRuns(),
@@ -107,11 +104,6 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
     forgetPreview();
   };
 
-  const changeTime = (value: string) => {
-    setTime(value || '00:00');
-    forgetPreview();
-  };
-
   const fail = (error: unknown, fallback: string) => {
     if (isSessionExpiredError(error)) return;
     const failure = normalizeBackofficeApiError(error, fallback);
@@ -123,15 +115,12 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
         'The reset for that date is already done. Choose another date.',
       ),
       LOYALTY_RESET_PREVIEW_STALE: copy('Points or the schedule changed. Review the impact again.'),
-      LOYALTY_RESET_OWNER_REQUIRED: copy('Only the Owner can run the reset.'),
-      LOYALTY_RESET_NOTHING_DUE: copy('No reset is due right now.'),
       LOYALTY_RESET_HISTORY_AMBIGUOUS: copy(
         'The point history of a member needs checking before a reset can run.',
       ),
     };
     showToast({ variant: 'danger', title: refusals[failure.code] ?? failure.safeMessage });
     forgetPreview();
-    setOverdue(null);
     void queryClient.invalidateQueries({ queryKey: scheduleKey });
   };
 
@@ -176,27 +165,6 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
       setOpen(false);
       showToast({ variant: 'success', title: copy('Reset schedule saved.') });
     }, copy('Reset schedule could not be saved.'));
-
-  const reviewOverdue = () =>
-    act(async () => {
-      setConfirmed(false);
-      setRequestKey(crypto.randomUUID());
-      setOverdue(await api.previewReset({}));
-    }, copy('The impact could not be calculated.'));
-
-  const runOverdue = () =>
-    act(async () => {
-      if (!overdue) return;
-      await api.runReset({
-        idempotencyKey: requestKey,
-        previewFingerprint: overdue.fingerprint,
-        expiresAt: overdue.expiresAt,
-        acknowledged: true,
-      });
-      void queryClient.invalidateQueries({ queryKey: ['loyalty', 'reset-schedule'] });
-      setOverdue(null);
-      showToast({ variant: 'success', title: copy('Reset is being processed.') });
-    }, copy('The reset could not be run.'));
 
   const impact = (value: LoyaltyResetPreview) => (
     <div className="rounded-(--radius-control) border border-(--color-border) p-3 text-sm">
@@ -299,13 +267,6 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
               />
             </div>
           </>
-        ) : null}
-        {data?.ownerActionAllowed && data.resetEligible && data.resetIntervalMonths !== null ? (
-          <div className="mt-4">
-            <DButton variant="secondary" size="sm" onClick={() => void reviewOverdue()}>
-              {copy('Run reset now')}
-            </DButton>
-          </div>
         ) : null}
         {runs.data?.length ? (
           <div className="mt-5">
@@ -438,16 +399,6 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
               placeholder={copy('Select the first reset date')}
             />
           )}
-          {off ? null : (
-            <DTimePicker
-              label={copy('Reset time')}
-              value={time}
-              onChange={changeTime}
-              minuteStep={1}
-              clearable={false}
-              hint={copy('In the business timezone. The default is 00:00.')}
-            />
-          )}
           {!off && preview ? impact(preview) : null}
           {needsConfirmation ? (
             <div className="space-y-2">
@@ -460,33 +411,6 @@ export function LoyaltyResetSection({ api }: { api: LoyaltyApi }) {
             </div>
           ) : null}
         </div>
-      </DDialog>
-      <DDialog
-        open={overdue !== null}
-        onClose={() => !saving && setOverdue(null)}
-        title={copy('Run reset now')}
-        description={copy('Points earned from the reset date and time on are kept.')}
-        footer={
-          <div className="flex justify-end gap-2">
-            <DButton variant="secondary" onClick={() => setOverdue(null)} disabled={saving}>
-              {copy('Cancel')}
-            </DButton>
-            {overdue?.pastDue ? (
-              <DButton onClick={() => void runOverdue()} loading={saving} disabled={!confirmed}>
-                {copy('Run reset')}
-              </DButton>
-            ) : null}
-          </div>
-        }
-      >
-        {overdue?.pastDue ? (
-          <div className="space-y-4">
-            {impact(overdue)}
-            {acknowledge(copy('I understand that expired points cannot be brought back.'))}
-          </div>
-        ) : (
-          <p className="text-sm">{copy('No reset is due right now.')}</p>
-        )}
       </DDialog>
     </RecordPanel>
   );

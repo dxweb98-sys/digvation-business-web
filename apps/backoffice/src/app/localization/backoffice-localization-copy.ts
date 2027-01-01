@@ -1881,15 +1881,10 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     id: 'Poin atau jadwal sudah berubah. Tinjau dampaknya lagi.',
     en: 'Points or the schedule changed. Review the impact again.',
   },
-  'Only the Owner can run the reset.': {
-    id: 'Hanya Owner yang bisa menjalankan reset.',
-    en: 'Only the Owner can run the reset.',
-  },
   'The impact could not be calculated.': {
     id: 'Dampak reset tidak bisa dihitung.',
     en: 'The impact could not be calculated.',
   },
-  'Reset is being processed.': { id: 'Reset sedang diproses.', en: 'Reset is being processed.' },
   'The point history of a member needs checking before a reset can run.': {
     id: 'Riwayat poin salah satu member perlu diperiksa sebelum reset bisa dijalankan.',
     en: 'The point history of a member needs checking before a reset can run.',
@@ -1900,15 +1895,10 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     id: 'Jam {requested} terlewati di zona waktu ini; reset memakai {resolved}.',
     en: 'The clock skipped {requested}; the reset used {resolved}.',
   },
-  'The reset could not be run.': {
-    id: 'Reset tidak bisa dijalankan.',
-    en: 'The reset could not be run.',
-  },
   'Estimated impact': { id: 'Perkiraan dampak', en: 'Estimated impact' },
   'Members affected': { id: 'Member terdampak', en: 'Members affected' },
   'Points expiring': { id: 'Poin hangus', en: 'Points expiring' },
   'Points remaining': { id: 'Poin tersisa', en: 'Points remaining' },
-  'Run reset now': { id: 'Jalankan reset sekarang', en: 'Run reset now' },
   'Reset history': { id: 'Riwayat reset', en: 'Reset history' },
   'Not finished yet.': { id: 'Belum selesai.', en: 'Not finished yet.' },
   '{members} members, {points} points expired': {
@@ -1920,19 +1910,6 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
   'Run on schedule': { id: 'Dijalankan sesuai jadwal', en: 'Run on schedule' },
   'Affected members': { id: 'Daftar member terdampak', en: 'Affected members' },
   'Review impact': { id: 'Tinjau dampak', en: 'Review impact' },
-  'Points earned from the reset date and time on are kept.': {
-    id: 'Poin yang diperoleh sejak tanggal dan jam reset tetap disimpan.',
-    en: 'Points earned from the reset date and time on are kept.',
-  },
-  'Run reset': { id: 'Jalankan reset', en: 'Run reset' },
-  'I understand that expired points cannot be brought back.': {
-    id: 'Saya mengerti poin yang hangus tidak bisa dikembalikan.',
-    en: 'I understand that expired points cannot be brought back.',
-  },
-  'No reset is due right now.': {
-    id: 'Belum ada reset yang jatuh tempo.',
-    en: 'No reset is due right now.',
-  },
   'Periodic point reset': { id: 'Reset poin berkala', en: 'Periodic point reset' },
   'Change schedule': { id: 'Ubah jadwal', en: 'Change schedule' },
   Never: { id: 'Tidak pernah', en: 'Never' },
@@ -1990,10 +1967,5 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
   'Points were already reset on that date. Choose another date.': {
     id: 'Tanggal ini sudah pernah direset dan poinnya sudah hangus. Pilih tanggal lain.',
     en: 'Points were already reset on that date. Choose another date.',
-  },
-  'Reset time': { id: 'Jam reset', en: 'Reset time' },
-  'In the business timezone. The default is 00:00.': {
-    id: 'Di zona waktu bisnis. Bawaannya 00.00.',
-    en: 'In the business timezone. The default is 00:00.',
   },
 };

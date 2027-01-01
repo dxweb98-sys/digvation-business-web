@@ -136,14 +136,6 @@ export class LoyaltyApi {
   }) {
     return this.client.post<LoyaltyResetPreview>('/api/v1/loyalty/reset-schedule/preview', input);
   }
-  runReset(input: {
-    idempotencyKey: string;
-    previewFingerprint: string;
-    expiresAt: string;
-    acknowledged: true;
-  }) {
-    return this.client.post<LoyaltyResetRun[]>('/api/v1/loyalty/reset-schedule/run', input);
-  }
   listResetRuns() {
     return this.client.get<LoyaltyResetRun[]>('/api/v1/loyalty/reset-schedule/runs');
   }

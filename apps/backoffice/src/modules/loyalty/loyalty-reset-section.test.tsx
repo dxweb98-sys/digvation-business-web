@@ -47,7 +47,6 @@ function renderSection(schedule: LoyaltyResetSchedule) {
       fingerprint: 'f1',
       expiresAt: '2027-01-01T01:00:00Z',
     }),
-    runReset: vi.fn().mockResolvedValue([]),
   };
   renderWithProviders(<LoyaltyResetSection api={api as unknown as LoyaltyApi} />);
   return api;
@@ -116,28 +115,11 @@ describe('Loyalty point reset schedule', () => {
     );
   });
 
-  it('offers the Owner to run an overdue reset after acknowledging it', async () => {
-    const api = renderSection({ ...yearly, ownerActionAllowed: true });
+  it('offers no manual run and no time field in this release', async () => {
+    renderSection({ ...yearly, ownerActionAllowed: true });
+    const dialog = await openDialog();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Jalankan reset sekarang' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Jalankan reset sekarang' }));
-    fireEvent.click(dialog.getByRole('checkbox'));
-    fireEvent.click(dialog.getByRole('button', { name: 'Jalankan reset' }));
-
-    await waitFor(() =>
-      expect(api.runReset).toHaveBeenCalledWith({
-        idempotencyKey: expect.any(String),
-        previewFingerprint: 'f1',
-        expiresAt: '2027-01-01T01:00:00Z',
-        acknowledged: true,
-      }),
-    );
-  });
-
-  it('hides run-now from anyone who is not the Owner', async () => {
-    renderSection(yearly);
-
-    await screen.findByText('Setiap 12 bulan');
     expect(screen.queryByRole('button', { name: 'Jalankan reset sekarang' })).toBeNull();
+    expect(dialog.queryByText('Waktu reset')).toBeNull();
   });
 });
