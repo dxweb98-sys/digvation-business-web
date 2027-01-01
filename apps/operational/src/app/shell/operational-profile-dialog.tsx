@@ -3,6 +3,7 @@ import { AtSign, Mail, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useOperationalLocalization } from '../localization/operational-localization';
+import { getAppVersion } from '../version/app-version';
 import { OperationalProfileApi, type OperationalSelfProfile } from './operational-profile-api';
 
 /** Every Operational user receives this read-only account overview from Runtime. */
@@ -65,7 +66,10 @@ export function OperationalProfileDialog({
       title={copy('Profile')}
       className="w-full max-w-md"
       footer={
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-(--color-text-muted)">
+            {copy('Version')} {getAppVersion().version}
+          </p>
           <DButton variant="secondary" onClick={onClose}>
             {copy('Close')}
           </DButton>

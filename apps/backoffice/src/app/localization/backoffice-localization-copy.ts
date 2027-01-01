@@ -414,6 +414,7 @@ export const backofficeCopy: Record<string, { id: string; en: string }> = {
     en: 'No catalog categories are available.',
   },
   Close: { id: 'Tutup', en: 'Close' },
+  Version: { id: 'Versi', en: 'Version' },
   Price: { id: 'Harga', en: 'Price' },
   'Manage variant price': { id: 'Kelola harga varian', en: 'Manage variant price' },
   Add: { id: 'Tambah', en: 'Add' },
