@@ -11,6 +11,7 @@ import { ProductCommissionApi } from '../../../modules/commission/product-commis
 import { ProductCommissionSection } from '../../../modules/commission/product-commission-section';
 import { LoyaltyApi } from '../../../modules/loyalty/loyalty-api';
 import { LoyaltyConfigurationSection } from '../../../modules/loyalty/loyalty-configuration-section';
+import { LoyaltyResetSection } from '../../../modules/loyalty/loyalty-reset-section';
 import { CatalogApi } from '../../catalog/api/catalog-api';
 import { BusinessSettingsApi } from '../api/business-settings-api';
 import { useBusinessLocalization } from '../localization/use-business-localization';
@@ -211,7 +212,10 @@ export function BusinessPage() {
 
         {canViewLoyalty ? (
           <DTabsContent value="loyalty" className="mt-5">
-            <LoyaltyConfigurationSection api={loyaltyApi} canConfigure={canConfigureLoyalty} />
+            <div className="space-y-5">
+              <LoyaltyConfigurationSection api={loyaltyApi} canConfigure={canConfigureLoyalty} />
+              {canConfigureLoyalty ? <LoyaltyResetSection api={loyaltyApi} /> : null}
+            </div>
           </DTabsContent>
         ) : null}
 

@@ -11,7 +11,9 @@ export type PointLedgerType =
   /** Points from a Member import row for an already-existing Member. */
   | 'IMPORT_POINTS'
   /** Operator correction; the sign of `pointsDelta` is the direction. */
-  | 'MANUAL_ADJUSTMENT';
+  | 'MANUAL_ADJUSTMENT'
+  /** Unused points removed by a periodic reset. */
+  | 'POINT_EXPIRY';
 
 export interface MemberCustomer {
   id: string;
@@ -48,6 +50,8 @@ export interface PointLedgerEntry {
   sourceSaleId: string | null;
   reversesLedgerEntryId: string | null;
   createdAt: string;
+  effectiveAt?: string | null;
+  effectiveTimezone?: string | null;
 }
 
 export interface MemberTransaction {

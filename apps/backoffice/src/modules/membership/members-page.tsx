@@ -39,7 +39,7 @@ const PAGE_SIZE = 20;
 export function MembersPage() {
   const { session, createApiClient } = useBackofficeAuth();
   const { apiBaseUrl } = useRuntime();
-  const { formatDate } = useBackofficeLocalization();
+  const { formatDate, formatDateTime } = useBackofficeLocalization();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const api = useMemo(
@@ -227,6 +227,7 @@ export function MembersPage() {
           canAdjustPoints={canAdjustPoints}
           onAdjustPoints={(member) => setAdjusting(member)}
           formatDate={formatDate}
+          formatDateTime={formatDateTime}
           onEdit={(member) => {
             setDetailId(null);
             setEditing(member);
