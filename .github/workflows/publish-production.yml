@@ -38,6 +38,10 @@ jobs:
           set -euo pipefail
           VERSION='${{ inputs.version }}'
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Version must be MAJOR.MINOR.PATCH'; exit 1; }
+          for app in backoffice operational; do
+            PACKAGE_VERSION="$(jq -r .version "apps/$app/package.json")"
+            test "$PACKAGE_VERSION" = "$VERSION" || { echo "apps/$app/package.json is $PACKAGE_VERSION, not $VERSION; bump it before publishing"; exit 1; }
+          done
           git fetch --no-tags origin main
           test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" || { echo 'main advanced; restart release'; exit 1; }
           if gh release view "v$VERSION" >/dev/null 2>&1; then
