@@ -1,11 +1,13 @@
 import type { ApiClient } from '@digvation/business-api';
 
 import type {
-  DashboardDailySummary,
   DashboardDataset,
   DashboardFilterState,
   DashboardOperationalAccess,
   DashboardReportType,
+  RevenueTrend,
+  RevenueTrendCompare,
+  RevenueTrendGranularity,
 } from './dashboard.types';
 
 export class DashboardApi {
@@ -13,13 +15,6 @@ export class DashboardApi {
 
   operationalAccess(): Promise<DashboardOperationalAccess> {
     return this.api.get<DashboardOperationalAccess>('/api/v1/operational-access/context');
-  }
-
-  dailySummary(locationId: string): Promise<DashboardDailySummary> {
-    const params = new URLSearchParams({ sellingLocationId: locationId });
-    return this.api.get<DashboardDailySummary>(
-      `/api/v1/reports/dashboard-summary?${params.toString()}`,
-    );
   }
 
   report(
@@ -37,5 +32,24 @@ export class DashboardApi {
     });
 
     return this.api.get<DashboardDataset>(`/api/v1/reports/${type}?${params.toString()}`);
+  }
+
+  revenueTrend(query: {
+    dateFrom: string;
+    dateTo: string;
+    granularity: RevenueTrendGranularity;
+    compare: RevenueTrendCompare;
+    locationId?: string;
+  }): Promise<RevenueTrend> {
+    const params = new URLSearchParams({
+      dateFrom: query.dateFrom,
+      dateTo: query.dateTo,
+      granularity: query.granularity,
+      compare: query.compare,
+      ...(query.locationId ? { sellingLocationId: query.locationId } : {}),
+    });
+    return this.api.get<RevenueTrend>(
+      `/api/v1/reports/business-performance/revenue-trend?${params.toString()}`,
+    );
   }
 }

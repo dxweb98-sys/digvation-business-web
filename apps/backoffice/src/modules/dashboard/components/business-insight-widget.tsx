@@ -1,5 +1,4 @@
 import { DCard } from '@digvation/ui';
-import { Lightbulb } from 'lucide-react';
 
 import { useBackofficeLocalization } from '../../../app/localization/backoffice-localization';
 import { useDashboardI18n } from '../dashboard-i18n';
@@ -36,8 +35,9 @@ export function BusinessInsightWidget({
   const average = numeric(current?.summary.averageTransactionValue);
   const previousRevenue = numeric(previous?.summary.finalRevenue);
   const previousTransactions = numeric(previous?.summary.transactionCount);
-  const revenueChange = change(revenue, previousRevenue);
-  const transactionChange = change(transactions, previousTransactions);
+  const hasBase = previous !== undefined;
+  const revenueChange = hasBase ? change(revenue, previousRevenue) : null;
+  const transactionChange = hasBase ? change(transactions, previousTransactions) : null;
   const paymentPoints = [
     ...(current?.analytics.breakdowns?.paymentMethod ?? current?.analytics.breakdown ?? []),
   ];
@@ -48,18 +48,26 @@ export function BusinessInsightWidget({
   const revenueInsight =
     revenueChange === null
       ? revenue > 0
-        ? locale === 'id'
-          ? `Pendapatan mencapai ${formatMoney(String(revenue), currency)} tanpa pembanding pada bulan sebelumnya.`
-          : `Revenue reached ${formatMoney(String(revenue), currency)} with no comparable revenue in the previous month.`
+        ? hasBase
+          ? locale === 'id'
+            ? `Pendapatan mencapai ${formatMoney(String(revenue), currency)} tanpa pembanding pada periode sebelumnya.`
+            : `Revenue reached ${formatMoney(String(revenue), currency)} with no comparable revenue in the previous period.`
+          : locale === 'id'
+            ? `Pendapatan mencapai ${formatMoney(String(revenue), currency)}.`
+            : `Revenue reached ${formatMoney(String(revenue), currency)}.`
         : text('noRevenueMonth')
       : `${revenueChange >= 0 ? text('revenueHigher') : text('revenueLower')} ${Math.abs(revenueChange).toFixed(1)}% ${text('previousMonthSuffix')}`;
 
   const transactionInsight =
     transactionChange === null
       ? transactions > 0
-        ? locale === 'id'
-          ? `${integer.format(transactions)} transaksi tercatat, sementara bulan sebelumnya belum memiliki transaksi.`
-          : `${integer.format(transactions)} transactions were recorded while the previous month had none.`
+        ? hasBase
+          ? locale === 'id'
+            ? `${integer.format(transactions)} transaksi tercatat, sementara periode sebelumnya belum memiliki transaksi.`
+            : `${integer.format(transactions)} transactions were recorded while the previous period had none.`
+          : locale === 'id'
+            ? `${integer.format(transactions)} transaksi tercatat.`
+            : `${integer.format(transactions)} transactions were recorded.`
         : text('noTransactionsMonth')
       : `${transactionChange >= 0 ? text('transactionHigher') : text('transactionLower')} ${Math.abs(transactionChange).toFixed(1)}% ${text('previousMonthSuffix')}`;
 
@@ -79,10 +87,8 @@ export function BusinessInsightWidget({
     >
       <DashboardCardHeader
         title={text('businessInsight')}
-        subtitle={text('insightComparison')}
-        icon={<Lightbulb aria-hidden="true" className="size-4" />}
+        subtitle={hasBase ? text('insightComparison') : undefined}
         actionHref={seeAllHref}
-        tone="violet"
       />
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">

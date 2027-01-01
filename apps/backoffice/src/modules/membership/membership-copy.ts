@@ -126,6 +126,7 @@ const copy = {
     adjustLoadingBalance: 'Memuat saldo poin…',
     ledgerImportPoints: 'Import data member lama',
     ledgerManualAdjustment: 'Penyesuaian manual',
+    ledgerPointExpiry: 'Poin hangus',
     ledgerReason: 'Alasan',
     // Opening points on enrollment
     openingPointsField: 'Poin awal (opsional)',
@@ -265,6 +266,7 @@ const copy = {
     adjustLoadingBalance: 'Loading point balance…',
     ledgerImportPoints: 'Legacy member import',
     ledgerManualAdjustment: 'Manual adjustment',
+    ledgerPointExpiry: 'Points expired',
     ledgerReason: 'Reason',
     openingPointsField: 'Opening points (optional)',
     openingPointsFieldHint:
